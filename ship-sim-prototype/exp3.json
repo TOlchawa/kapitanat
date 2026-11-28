@@ -1,0 +1,773 @@
+{
+ "canal": {
+  "feeder": {
+   "5": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.8,
+     "maxSquat": 0.02,
+     "minUkc": 15.48,
+     "uEndKn": 5
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 7,
+     "maxSquat": 0.02,
+     "minUkc": 15.48,
+     "uEndKn": 4.95
+    }
+   },
+   "8": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.6,
+     "maxSquat": 0.05,
+     "minUkc": 15.45,
+     "uEndKn": 8
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.6,
+     "maxSquat": 0.05,
+     "minUkc": 15.45,
+     "uEndKn": 7.96
+    }
+   },
+   "11": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.5,
+     "maxSquat": 0.09,
+     "minUkc": 15.41,
+     "uEndKn": 10.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.5,
+     "maxSquat": 0.09,
+     "minUkc": 15.41,
+     "uEndKn": 10.96
+    }
+   },
+   "14": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.4,
+     "maxSquat": 0.15,
+     "minUkc": 15.35,
+     "uEndKn": 13.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 100,
+     "minBankB": 4.35,
+     "maxRudDeg": 4.4,
+     "maxSquat": 0.15,
+     "minUkc": 15.35,
+     "uEndKn": 13.96
+    }
+   }
+  },
+  "ulcv": {
+   "5": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 18.3,
+     "minBankM": 39.8,
+     "minBankB": 0.65,
+     "maxRudDeg": 7.2,
+     "maxSquat": 0.24,
+     "minUkc": 7.76,
+     "uEndKn": 4.94
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 24.6,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 35,
+     "maxSquat": 0.24,
+     "minUkc": 7.76,
+     "uEndKn": 4.75
+    }
+   },
+   "8": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 31.6,
+     "minBankM": 23.8,
+     "minBankB": 0.39,
+     "maxRudDeg": 13.2,
+     "maxSquat": 0.61,
+     "minUkc": 7.39,
+     "uEndKn": 7.86
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 43.1,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 20.3,
+     "maxSquat": 0.61,
+     "minUkc": 7.39,
+     "uEndKn": 7.8
+    }
+   },
+   "11": {
+    "ld": "laden",
+    "calm": {
+     "hit": "brzeg",
+     "maxY": 48.5,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 22.9,
+     "maxSquat": 1.15,
+     "minUkc": 6.85,
+     "uEndKn": 10.75
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 47.8,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 19.4,
+     "maxSquat": 1.15,
+     "minUkc": 6.85,
+     "uEndKn": 10.75
+    }
+   },
+   "14": {
+    "ld": "laden",
+    "calm": {
+     "hit": "brzeg",
+     "maxY": 59.3,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 20.3,
+     "maxSquat": 1.86,
+     "minUkc": 6.14,
+     "uEndKn": 13.65
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 45.9,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 27.3,
+     "maxSquat": 1.86,
+     "minUkc": 6.14,
+     "uEndKn": 13.52
+    }
+   }
+  },
+  "vlcc": {
+   "5": {
+    "ld": "ballast",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 80.9,
+     "minBankB": 1.39,
+     "maxRudDeg": 2.3,
+     "maxSquat": 0.04,
+     "minUkc": 14.96,
+     "uEndKn": 5
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 36.3,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 35,
+     "maxSquat": 0.04,
+     "minUkc": 14.96,
+     "uEndKn": 4.77
+    }
+   },
+   "8": {
+    "ld": "ballast",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 80.9,
+     "minBankB": 1.39,
+     "maxRudDeg": 2.3,
+     "maxSquat": 0.1,
+     "minUkc": 14.9,
+     "uEndKn": 7.99
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 53.7,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 35,
+     "maxSquat": 0.1,
+     "minUkc": 14.9,
+     "uEndKn": 7.77
+    }
+   },
+   "11": {
+    "ld": "ballast",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 80.9,
+     "minBankB": 1.39,
+     "maxRudDeg": 2.3,
+     "maxSquat": 0.19,
+     "minUkc": 14.81,
+     "uEndKn": 10.99
+    },
+    "wind10": {
+     "hit": "brzeg",
+     "maxY": 77.8,
+     "minBankM": 0,
+     "minBankB": 0,
+     "maxRudDeg": 25.5,
+     "maxSquat": 0.19,
+     "minUkc": 14.81,
+     "uEndKn": 10.86
+    }
+   },
+   "14": {
+    "ld": "ballast",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 80.9,
+     "minBankB": 1.39,
+     "maxRudDeg": 2.3,
+     "maxSquat": 0.31,
+     "minUkc": 14.69,
+     "uEndKn": 13.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 63.7,
+     "minBankM": 25.4,
+     "minBankB": 0.44,
+     "maxRudDeg": 15.9,
+     "maxSquat": 0.31,
+     "minUkc": 14.69,
+     "uEndKn": 13.93
+    }
+   }
+  },
+  "pctc": {
+   "5": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 3.7,
+     "maxSquat": 0.03,
+     "minUkc": 14.97,
+     "uEndKn": 5
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 30.3,
+     "minBankM": 65.7,
+     "minBankB": 1.88,
+     "maxRudDeg": 18,
+     "maxSquat": 0.03,
+     "minUkc": 14.97,
+     "uEndKn": 4.84
+    }
+   },
+   "8": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 3.7,
+     "maxSquat": 0.08,
+     "minUkc": 14.92,
+     "uEndKn": 7.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 15,
+     "minBankM": 85.1,
+     "minBankB": 2.43,
+     "maxRudDeg": 8.4,
+     "maxSquat": 0.08,
+     "minUkc": 14.92,
+     "uEndKn": 7.9
+    }
+   },
+   "11": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 3.6,
+     "maxSquat": 0.16,
+     "minUkc": 14.84,
+     "uEndKn": 10.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 4.9,
+     "maxSquat": 0.16,
+     "minUkc": 14.84,
+     "uEndKn": 10.92
+    }
+   },
+   "14": {
+    "ld": "laden",
+    "calm": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 3.6,
+     "maxSquat": 0.25,
+     "minUkc": 14.75,
+     "uEndKn": 13.99
+    },
+    "wind10": {
+     "hit": false,
+     "maxY": 10,
+     "minBankM": 92.1,
+     "minBankB": 2.63,
+     "maxRudDeg": 3.6,
+     "maxSquat": 0.25,
+     "minUkc": 14.75,
+     "uEndKn": 13.91
+    }
+   }
+  }
+ },
+ "squat": {
+  "feeder": {
+   "6": 0.03,
+   "8": 0.05,
+   "10": 0.07,
+   "12": 0.11,
+   "S": 0.038,
+   "h_over_T": 2.82
+  },
+  "ulcv": {
+   "6": 0.34,
+   "8": 0.61,
+   "10": 0.95,
+   "12": 1.37,
+   "S": 0.189,
+   "h_over_T": 1.5
+  },
+  "vlcc": {
+   "6": 0.56,
+   "8": 0.99,
+   "10": 1.55,
+   "12": 2.24,
+   "S": 0.245,
+   "h_over_T": 1.09
+  },
+  "pctc": {
+   "6": 0.05,
+   "8": 0.08,
+   "10": 0.13,
+   "12": 0.19,
+   "S": 0.06,
+   "h_over_T": 2.67
+  }
+ },
+ "berth": {
+  "feeder.laden": {
+   "0": {
+    "need": 1,
+    "t": 7.7,
+    "vC": 0.087,
+    "use": 0.32
+   },
+   "5": {
+    "need": 1,
+    "t": 7.9,
+    "vC": 0.085,
+    "use": 0.35
+   },
+   "10": {
+    "need": 1,
+    "t": 8.4,
+    "vC": 0.085,
+    "use": 0.46
+   },
+   "15": {
+    "need": 2,
+    "t": 8,
+    "vC": 0.084,
+    "use": 0.66
+   },
+   "20": {
+    "need": 2,
+    "t": 8.2,
+    "vC": 0.083,
+    "use": 0.93
+   }
+  },
+  "feeder.ballast": {
+   "0": {
+    "need": 1,
+    "t": 7.9,
+    "vC": 0.086,
+    "use": 0.19
+   },
+   "5": {
+    "need": 1,
+    "t": 8.1,
+    "vC": 0.083,
+    "use": 0.24
+   },
+   "10": {
+    "need": 1,
+    "t": 8.4,
+    "vC": 0.081,
+    "use": 0.37
+   },
+   "15": {
+    "need": 2,
+    "t": 8.4,
+    "vC": 0.08,
+    "use": 0.6
+   },
+   "20": {
+    "need": 2,
+    "t": 8.9,
+    "vC": 0.079,
+    "use": 0.93
+   }
+  },
+  "ulcv.laden": {
+   "0": {
+    "need": 1,
+    "t": 7.8,
+    "vC": 0.09,
+    "use": 1
+   },
+   "5": {
+    "need": 1,
+    "t": 8,
+    "vC": 0.09,
+    "use": 1
+   },
+   "10": {
+    "need": 1,
+    "t": 10,
+    "vC": 0.088,
+    "use": 1
+   },
+   "15": {
+    "need": 4,
+    "t": 8.1,
+    "vC": 0.089,
+    "use": 1
+   },
+   "20": {
+    "need": ">4",
+    "last": {
+     "ok": false,
+     "t": 50,
+     "timeout": true,
+     "tugUse": 1
+    }
+   }
+  },
+  "ulcv.ballast": {
+   "0": {
+    "need": 1,
+    "t": 7.4,
+    "vC": 0.091,
+    "use": 1
+   },
+   "5": {
+    "need": 1,
+    "t": 7.6,
+    "vC": 0.09,
+    "use": 1
+   },
+   "10": {
+    "need": 1,
+    "t": 9.7,
+    "vC": 0.089,
+    "use": 1
+   },
+   "15": {
+    "need": 4,
+    "t": 8.2,
+    "vC": 0.087,
+    "use": 1
+   },
+   "20": {
+    "need": ">4",
+    "last": {
+     "ok": false,
+     "t": 18.3,
+     "drift": true,
+     "tugUse": 1
+    }
+   }
+  },
+  "vlcc.laden": {
+   "0": {
+    "need": 2,
+    "t": 9,
+    "vC": 0.087,
+    "use": 1
+   },
+   "5": {
+    "need": 2,
+    "t": 9.1,
+    "vC": 0.087,
+    "use": 1
+   },
+   "10": {
+    "need": 2,
+    "t": 9.5,
+    "vC": 0.087,
+    "use": 1
+   },
+   "15": {
+    "need": 2,
+    "t": 10.7,
+    "vC": 0.087,
+    "use": 1
+   },
+   "20": {
+    "need": 4,
+    "t": 8.8,
+    "vC": 0.087,
+    "use": 1
+   }
+  },
+  "vlcc.ballast": {
+   "0": {
+    "need": 2,
+    "t": 7.3,
+    "vC": 0.091,
+    "use": 1
+   },
+   "5": {
+    "need": 2,
+    "t": 7.5,
+    "vC": 0.09,
+    "use": 1
+   },
+   "10": {
+    "need": 2,
+    "t": 7.9,
+    "vC": 0.089,
+    "use": 1
+   },
+   "15": {
+    "need": 4,
+    "t": 7.8,
+    "vC": 0.088,
+    "use": 1
+   },
+   "20": {
+    "need": ">4",
+    "last": {
+     "ok": false,
+     "t": 31,
+     "drift": true,
+     "tugUse": 1
+    }
+   }
+  },
+  "pctc.laden": {
+   "0": {
+    "need": 1,
+    "t": 7.6,
+    "vC": 0.088,
+    "use": 0.56
+   },
+   "5": {
+    "need": 1,
+    "t": 7.7,
+    "vC": 0.087,
+    "use": 0.65
+   },
+   "10": {
+    "need": 1,
+    "t": 9.8,
+    "vC": 0.086,
+    "use": 0.9
+   },
+   "15": {
+    "need": 2,
+    "t": 8.5,
+    "vC": 0.084,
+    "use": 1
+   },
+   "20": {
+    "need": 4,
+    "t": 8.3,
+    "vC": 0.082,
+    "use": 1
+   }
+  },
+  "pctc.ballast": {
+   "0": {
+    "need": 1,
+    "t": 7.6,
+    "vC": 0.088,
+    "use": 0.36
+   },
+   "5": {
+    "need": 1,
+    "t": 7.9,
+    "vC": 0.085,
+    "use": 0.46
+   },
+   "10": {
+    "need": 1,
+    "t": 10.5,
+    "vC": 0.083,
+    "use": 0.74
+   },
+   "15": {
+    "need": 2,
+    "t": 8.9,
+    "vC": 0.081,
+    "use": 1
+   },
+   "20": {
+    "need": 4,
+    "t": 9,
+    "vC": 0.078,
+    "use": 0.98
+   }
+  }
+ },
+ "energy": {
+  "feeder": {
+   "Cm": 1.74,
+   "Ce": 0.5,
+   "v0.05": 22,
+   "v0.1": 89,
+   "v0.15": 201,
+   "v0.3": 804
+  },
+  "ulcv": {
+   "Cm": 1.52,
+   "Ce": 0.5,
+   "v0.05": 251,
+   "v0.1": 1002,
+   "v0.15": 2255,
+   "v0.3": 9020
+  },
+  "vlcc": {
+   "Cm": 1.76,
+   "Ce": 0.56,
+   "v0.05": 441,
+   "v0.1": 1762,
+   "v0.15": 3965,
+   "v0.3": 15862
+  },
+  "pctc": {
+   "Cm": 1.51,
+   "Ce": 0.49,
+   "v0.05": 37,
+   "v0.1": 148,
+   "v0.15": 333,
+   "v0.3": 1331
+  }
+ },
+ "windTons": {
+  "feeder.laden": {
+   "0": 0,
+   "5": 4,
+   "10": 14,
+   "15": 32,
+   "20": 57
+  },
+  "feeder.ballast": {
+   "0": 0,
+   "5": 4,
+   "10": 17,
+   "15": 38,
+   "20": 68
+  },
+  "ulcv.laden": {
+   "0": 0,
+   "5": 20,
+   "10": 78,
+   "15": 176,
+   "20": 312
+  },
+  "ulcv.ballast": {
+   "0": 0,
+   "5": 24,
+   "10": 94,
+   "15": 212,
+   "20": 377
+  },
+  "vlcc.laden": {
+   "0": 0,
+   "5": 7,
+   "10": 26,
+   "15": 59,
+   "20": 104
+  },
+  "vlcc.ballast": {
+   "0": 0,
+   "5": 13,
+   "10": 52,
+   "15": 117,
+   "20": 208
+  },
+  "pctc.laden": {
+   "0": 0,
+   "5": 9,
+   "10": 34,
+   "15": 78,
+   "20": 138
+  },
+  "pctc.ballast": {
+   "0": 0,
+   "5": 9,
+   "10": 38,
+   "15": 85,
+   "20": 151
+  }
+ }
+}

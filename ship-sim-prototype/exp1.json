@@ -1,0 +1,267 @@
+{
+ "table": [
+  {
+   "ship": "feeder",
+   "ld": "laden",
+   "dispKt": 20.4,
+   "advL": 2.9,
+   "tdL": 3,
+   "uRel": 0.37,
+   "rDegS": 1.55,
+   "stopL": 8,
+   "stopKm": 1.2,
+   "stopMin": 4.3,
+   "zz10": 5,
+   "Tp": 0.74,
+   "Kp": 1.16,
+   "stab": 0
+  },
+  {
+   "ship": "feeder",
+   "ld": "ballast",
+   "dispKt": 13.2,
+   "advL": 2.9,
+   "tdL": 3,
+   "uRel": 0.43,
+   "rDegS": 1.59,
+   "stopL": 6.2,
+   "stopKm": 0.94,
+   "stopMin": 3.1,
+   "zz10": 5,
+   "Tp": 0.74,
+   "Kp": 1.26,
+   "stab": 0
+  },
+  {
+   "ship": "ulcv",
+   "ld": "laden",
+   "dispKt": 266.2,
+   "advL": 3.85,
+   "tdL": 4.94,
+   "uRel": 0.7,
+   "rDegS": 0.57,
+   "stopL": 12,
+   "stopKm": 4.8,
+   "stopMin": 14.9,
+   "zz10": 5.7,
+   "Tp": 1.57,
+   "Kp": 1.05,
+   "stab": 0
+  },
+  {
+   "ship": "ulcv",
+   "ld": "ballast",
+   "dispKt": 171.9,
+   "advL": 3.78,
+   "tdL": 4.99,
+   "uRel": 0.79,
+   "rDegS": 0.59,
+   "stopL": 9.3,
+   "stopKm": 3.7,
+   "stopMin": 10.7,
+   "zz10": 5.7,
+   "Tp": 1.54,
+   "Kp": 1.15,
+   "stab": 0
+  },
+  {
+   "ship": "vlcc",
+   "ld": "laden",
+   "dispKt": 358.2,
+   "advL": 4.05,
+   "tdL": 4.99,
+   "uRel": 0.77,
+   "rDegS": 0.48,
+   "stopL": 15,
+   "stopKm": 4.95,
+   "stopMin": 23.3,
+   "zz10": 6.7,
+   "Tp": 2.15,
+   "Kp": 1.1,
+   "stab": 0.001
+  },
+  {
+   "ship": "vlcc",
+   "ld": "ballast",
+   "dispKt": 134.2,
+   "advL": 3.89,
+   "tdL": 5.12,
+   "uRel": 0.96,
+   "rDegS": 0.53,
+   "stopL": 8.4,
+   "stopKm": 2.78,
+   "stopMin": 11.1,
+   "zz10": 6.5,
+   "Tp": 2.01,
+   "Kp": 1.32,
+   "stab": 0.001
+  },
+  {
+   "ship": "pctc",
+   "ld": "laden",
+   "dispKt": 40,
+   "advL": 3.53,
+   "tdL": 4.02,
+   "uRel": 0.48,
+   "rDegS": 1.03,
+   "stopL": 10,
+   "stopKm": 2,
+   "stopMin": 6.4,
+   "zz10": 4.9,
+   "Tp": 1.05,
+   "Kp": 1.01,
+   "stab": 0
+  },
+  {
+   "ship": "pctc",
+   "ld": "ballast",
+   "dispKt": 27,
+   "advL": 3.5,
+   "tdL": 4.02,
+   "uRel": 0.54,
+   "rDegS": 1.06,
+   "stopL": 8.2,
+   "stopKm": 1.64,
+   "stopMin": 4.9,
+   "zz10": 4.9,
+   "Tp": 1.05,
+   "Kp": 1.1,
+   "stab": 0
+  }
+ ],
+ "dt": {
+  "0.017": {
+   "advL": 4.05,
+   "tdL": 4.99,
+   "stopL": 14.99
+  },
+  "0.100": {
+   "advL": 4.05,
+   "tdL": 4.99,
+   "stopL": 14.99
+  },
+  "0.500": {
+   "advL": 4.03,
+   "tdL": 4.99,
+   "stopL": 14.98
+  },
+  "1.000": {
+   "advL": 4.01,
+   "tdL": 4.99,
+   "stopL": 14.97
+  },
+  "2.000": {
+   "advL": 3.97,
+   "tdL": 4.99,
+   "stopL": 14.93
+  }
+ },
+ "perf": {
+  "steps": 3000000,
+  "ms": 410,
+  "stepsPerSec": 7323477,
+  "shipHoursPerSec": 33.9
+ },
+ "kick": {
+  "vlcc": {
+   "headingAfter10minDeg": 3,
+   "maxRDegS": 0.006,
+   "headwayAt5minM": 11,
+   "uAt10minKn": 0.08
+  },
+  "ulcv": {
+   "headingAfter10minDeg": 16,
+   "maxRDegS": 0.034,
+   "headwayAt5minM": 43,
+   "uAt10minKn": 0.3
+  },
+  "feeder": {
+   "headingAfter10minDeg": 73,
+   "maxRDegS": 0.559,
+   "headwayAt5minM": 67,
+   "uAt10minKn": 0.3
+  }
+ },
+ "drift": {
+  "feeder.laden.10": {
+   "vKn": 0.78,
+   "driftM10min": 208,
+   "headingDeg": 7
+  },
+  "feeder.laden.15": {
+   "vKn": 1.18,
+   "driftM10min": 327,
+   "headingDeg": 6
+  },
+  "feeder.ballast.10": {
+   "vKn": 1.02,
+   "driftM10min": 283,
+   "headingDeg": 9
+  },
+  "feeder.ballast.15": {
+   "vKn": 1.55,
+   "driftM10min": 437,
+   "headingDeg": 7
+  },
+  "ulcv.laden.10": {
+   "vKn": 0.81,
+   "driftM10min": 178,
+   "headingDeg": 0
+  },
+  "ulcv.laden.15": {
+   "vKn": 1.24,
+   "driftM10min": 304,
+   "headingDeg": 0
+  },
+  "ulcv.ballast.10": {
+   "vKn": 1.08,
+   "driftM10min": 267,
+   "headingDeg": 0
+  },
+  "ulcv.ballast.15": {
+   "vKn": 1.62,
+   "driftM10min": 434,
+   "headingDeg": 0
+  },
+  "vlcc.laden.10": {
+   "vKn": 0.35,
+   "driftM10min": 61,
+   "headingDeg": -6
+  },
+  "vlcc.laden.15": {
+   "vKn": 0.65,
+   "driftM10min": 122,
+   "headingDeg": -6
+  },
+  "vlcc.ballast.10": {
+   "vKn": 1.02,
+   "driftM10min": 239,
+   "headingDeg": -5
+  },
+  "vlcc.ballast.15": {
+   "vKn": 1.52,
+   "driftM10min": 395,
+   "headingDeg": -3
+  },
+  "pctc.laden.10": {
+   "vKn": 1.02,
+   "driftM10min": 271,
+   "headingDeg": 9
+  },
+  "pctc.laden.15": {
+   "vKn": 1.54,
+   "driftM10min": 425,
+   "headingDeg": 7
+  },
+  "pctc.ballast.10": {
+   "vKn": 1.27,
+   "driftM10min": 346,
+   "headingDeg": 10
+  },
+  "pctc.ballast.15": {
+   "vKn": 1.92,
+   "driftM10min": 536,
+   "headingDeg": 7
+  }
+ }
+}

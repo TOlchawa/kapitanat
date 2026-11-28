@@ -1,0 +1,98 @@
+{
+ "feeder.laden": {
+  "kR": 2.744,
+  "kH": 1.31,
+  "cd": 1.2,
+  "kappa": 0.004,
+  "kz": 0.234,
+  "tDown": 30,
+  "tHold": 0,
+  "tAstUp": 30,
+  "tUp": 30,
+  "astern": 0.628
+ },
+ "ulcv.laden": {
+  "kR": 0.664,
+  "kH": 2.154,
+  "cd": 1.2,
+  "kappa": 0,
+  "kz": 0.3,
+  "tDown": 70,
+  "tHold": 25,
+  "tAstUp": 50,
+  "tUp": 70,
+  "astern": 0.441
+ },
+ "vlcc.laden": {
+  "kR": 0.894,
+  "kH": 2.807,
+  "cd": 1.2,
+  "kappa": 0,
+  "kz": 0.3,
+  "tDown": 90,
+  "tHold": 30,
+  "tAstUp": 60,
+  "tUp": 90,
+  "astern": 0.476
+ },
+ "pctc.laden": {
+  "kR": 1.539,
+  "kH": 1.508,
+  "cd": 1.2,
+  "kappa": 0.001,
+  "kz": 0.299,
+  "tDown": 50,
+  "tHold": 20,
+  "tAstUp": 40,
+  "tUp": 60,
+  "astern": 0.705
+ },
+ "feeder.ballast": {
+  "kR": 1.753,
+  "kH": 1.358,
+  "cd": 1.2,
+  "kappa": 0.023,
+  "kz": 0.256,
+  "tDown": 30,
+  "tHold": 0,
+  "tAstUp": 30,
+  "tUp": 30,
+  "astern": 0.628
+ },
+ "ulcv.ballast": {
+  "kR": 0.414,
+  "kH": 2.342,
+  "cd": 1.2,
+  "kappa": 0.002,
+  "kz": 0.3,
+  "tDown": 70,
+  "tHold": 25,
+  "tAstUp": 50,
+  "tUp": 70,
+  "astern": 0.441
+ },
+ "vlcc.ballast": {
+  "kR": 0.373,
+  "kH": 3.188,
+  "cd": 1.2,
+  "kappa": 0.001,
+  "kz": 0.298,
+  "tDown": 90,
+  "tHold": 30,
+  "tAstUp": 60,
+  "tUp": 90,
+  "astern": 0.476
+ },
+ "pctc.ballast": {
+  "kR": 1.008,
+  "kH": 1.56,
+  "cd": 1.2,
+  "kappa": 0.001,
+  "kz": 0.3,
+  "tDown": 50,
+  "tHold": 20,
+  "tAstUp": 40,
+  "tUp": 60,
+  "astern": 0.705
+ }
+}

@@ -1,0 +1,1404 @@
+<title>Mostek Kapitanat</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Układ: ekran jednego pomostu. Mapa portu (Phaser) na całą wysokość, po prawej konsola sterowania.
+   Kolory kanoniczne: czerwony = lewa burta (port), zielony = prawa (starboard); bursztyn = przyszłość (predykcja);
+   fiolet = pomoc z zewnątrz (holowniki, ster dziobowy); morski błękit = akcent interfejsu. */
+:root{
+  --bg:#e8edef; --panel:#f5f8f8; --panel2:#e4ecee; --line:#c1cdd1; --fg:#13252d; --muted:#52666d;
+  --accent:#0a6987; --accentfg:#ffffff; --predict:#b45f00; --assist:#5a49cf; --port:#c4302b; --stbd:#1c8749; --danger:#c4302b;
+  --sea:#d2e6ee; --seagrid:#b2ccd8; --land:#e6dfc8; --landedge:#7a7157; --stone:#a39c85; --hull:#22333b; --hulledge:#0d1a20; --deck:#566b74; --bridge:#e8eff1;
+  --font-ui:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-cond:"Barlow Condensed","Arial Narrow","Barlow",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#081217; --panel:#0e1c23; --panel2:#142832; --line:#23414d; --fg:#d6e3e8; --muted:#8ba2ac;
+    --accent:#4cc3e3; --accentfg:#05222b; --predict:#f0b23c; --assist:#a094ff; --port:#ff6b61; --stbd:#4fd18b; --danger:#ff6b61;
+    --sea:#0b1a22; --seagrid:#15303c; --land:#1b2623; --landedge:#5d6e63; --stone:#3a4a47; --hull:#b4c4cb; --hulledge:#e8f1f4; --deck:#7f939c; --bridge:#1a2b33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#081217; --panel:#0e1c23; --panel2:#142832; --line:#23414d; --fg:#d6e3e8; --muted:#8ba2ac;
+  --accent:#4cc3e3; --accentfg:#05222b; --predict:#f0b23c; --assist:#a094ff; --port:#ff6b61; --stbd:#4fd18b; --danger:#ff6b61;
+  --sea:#0b1a22; --seagrid:#15303c; --land:#1b2623; --landedge:#5d6e63; --stone:#3a4a47; --hull:#b4c4cb; --hulledge:#e8f1f4; --deck:#7f939c; --bridge:#1a2b33;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 var(--font-ui);overflow-x:hidden}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+
+/* ---- nagłówek ---- */
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:6px}
+.brand-name{font-family:var(--font-cond);font-weight:600;font-size:22px;letter-spacing:.14em;text-transform:uppercase}
+.brand-sub{font-size:12px;color:var(--muted);letter-spacing:.04em}
+@media (max-width:1500px){.brand-sub{display:none}}
+.hdr-sel{display:flex;flex-wrap:wrap;gap:8px 12px;min-width:0}
+.fld{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fld span{font-family:var(--font-cond);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+select{height:30px;padding:0 26px 0 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);max-width:100%}
+.hdr-time{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.btn{height:30px;min-width:30px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"],.btn[aria-expanded="true"]{background:var(--accent);color:var(--accentfg);border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{height:28px;padding:0 9px;border:0;border-right:1px solid var(--line);background:var(--panel2);cursor:pointer;font-family:var(--font-mono);font-size:12px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+.clock{font-size:13px;min-width:56px;text-align:right;color:var(--muted)}
+
+/* ---- główny układ ---- */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.map{position:relative;min-height:0;overflow:hidden;background:var(--sea);touch-action:none}
+.map canvas{display:block}
+.panel{min-height:0;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line)}
+.panel-in{display:flex;flex-direction:column;gap:14px;padding-block:14px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sec h2{margin:0 0 6px;font-family:var(--font-cond);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h2 small{font:400 12px var(--font-ui);letter-spacing:0;text-transform:none}
+.note{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.ship-name{font-family:var(--font-cond);font-weight:600;font-size:20px;letter-spacing:.03em}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:6px}
+.kv div{display:flex;flex-direction:column}
+.kv dt{font-size:11px;color:var(--muted)}
+.kv dd{margin:0;font-family:var(--font-mono);font-size:13px}
+
+/* ---- telegraf ---- */
+.tele{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.tele-gauge{position:relative}
+.tele-gauge .trk{position:absolute;left:8px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--panel2)}
+.tele-gauge .fill{position:absolute;left:8px;width:4px;background:var(--accent);opacity:.55}
+.tele-gauge .mk{position:absolute;left:1px;width:18px;height:3px;margin-top:-1px;background:var(--accent);border-radius:2px}
+.tele-rows{display:flex;flex-direction:column;gap:2px}
+.tele-row{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer;font-family:var(--font-cond);font-size:15px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;text-align:left}
+.tele-row .sp{font-family:var(--font-mono);font-size:11px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.tele-row.stop{background:var(--panel2);font-weight:600}
+.tele-row:hover{border-color:var(--accent)}
+.tele-row[aria-pressed="true"]{background:var(--accent);color:var(--accentfg);border-color:var(--accent)}
+.tele-row[aria-pressed="true"] .sp{color:inherit;opacity:.85}
+.status{margin-top:8px;padding:6px 8px;border-radius:4px;background:var(--panel2);font-size:13px;display:flex;gap:8px;align-items:baseline}
+.status i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--stbd);transform:translateY(-1px)}
+.status[data-tone="ramp"] i{background:var(--predict)}
+.status[data-tone="wait"] i{background:var(--danger)}
+
+/* ---- ster ---- */
+.rud-scale{position:relative;height:30px;margin:0 9px}
+.rud-scale .half{position:absolute;top:14px;height:6px;border-radius:3px}
+.rud-scale .half.p{left:0;width:50%;background:color-mix(in srgb,var(--port) 40%,var(--panel2))}
+.rud-scale .half.s{left:50%;width:50%;background:color-mix(in srgb,var(--stbd) 40%,var(--panel2))}
+.rud-scale .tick{position:absolute;top:10px;width:1px;height:14px;background:var(--muted);opacity:.7}
+.rud-scale .tick.z{height:20px;top:7px;opacity:1;background:var(--fg)}
+.rud-scale .tl{position:absolute;top:-1px;transform:translateX(-50%);font:11px var(--font-mono);color:var(--muted)}
+.rud-scale .act{position:absolute;top:18px;width:0;height:0;margin-left:-7px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid var(--fg)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--panel2)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--panel2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+input[type=range].lr::-webkit-slider-runnable-track{background:linear-gradient(90deg,color-mix(in srgb,var(--port) 45%,var(--panel2)) 49%,var(--line) 49% 51%,color-mix(in srgb,var(--stbd) 45%,var(--panel2)) 51%)}
+input[type=range].lr::-moz-range-track{background:linear-gradient(90deg,color-mix(in srgb,var(--port) 45%,var(--panel2)) 49%,var(--line) 49% 51%,color-mix(in srgb,var(--stbd) 45%,var(--panel2)) 51%)}
+input[type=range].assist::-webkit-slider-thumb{background:var(--assist)}
+input[type=range].assist::-moz-range-thumb{background:var(--assist)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+.presets{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:6px}
+.presets button{height:26px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer;font:500 11px var(--font-mono)}
+.presets button.p{border-bottom:3px solid var(--port)}
+.presets button.s{border-bottom:3px solid var(--stbd)}
+.presets button.z{border-bottom:3px solid var(--muted)}
+.presets button[aria-pressed="true"]{background:var(--accent);color:var(--accentfg);border-color:var(--accent)}
+.readrow{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.readrow b{font-family:var(--font-mono);font-weight:500;color:var(--fg)}
+
+/* ---- siły boczne ---- */
+.force{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line)}
+.force:first-of-type{border-top:0;padding-top:0}
+.force-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.force-h strong{font-weight:600}
+.force-h .num{font-size:13px}
+.force-s{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.fbar{position:relative;height:5px;border-radius:3px;background:var(--panel2);margin:2px 9px 0}
+.fbar i{position:absolute;top:0;bottom:0;background:var(--assist);opacity:.8}
+.fbar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.force.off{opacity:.55}
+.zero{height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;font-size:12px}
+
+/* ---- wiatr ---- */
+.wind{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.wind label{display:flex;justify-content:space-between;font-size:13px}
+
+details.why{border-top:1px solid var(--line);padding-top:10px}
+details.why summary{cursor:pointer;font-family:var(--font-cond);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+details.why ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--fg)}
+details.why li::marker{color:var(--accent)}
+
+/* ---- nakładki na mapie ---- */
+.ov{position:absolute;z-index:3;pointer-events:none}
+.hud{top:12px;left:max(12px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(3,auto);gap:6px 16px;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line)}
+.hud div{display:flex;flex-direction:column;min-width:56px}
+.hud dt{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hud dd{margin:0;font-family:var(--font-mono);font-size:17px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.hud dd small{font-size:11px;color:var(--muted);font-weight:400}
+.hud .tag{display:inline-block;margin-left:2px;padding:0 5px;border-radius:3px;background:var(--fg);color:var(--panel);font:600 10px var(--font-cond);letter-spacing:.1em;vertical-align:2px}
+.pred{bottom:44px;left:max(12px,env(safe-area-inset-left,0px));padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);font-size:12px}
+.pred table{border-collapse:collapse}
+.pred th{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 2px 12px}
+.pred th:first-child,.pred td:first-child{text-align:left;padding-left:0}
+.pred td{font-family:var(--font-mono);text-align:right;padding:1px 0 1px 12px;font-variant-numeric:tabular-nums}
+.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px solid var(--predict);border-radius:2px;vertical-align:-1px}
+.pred .warn td{color:var(--danger)}
+.pred .okc td{color:var(--stbd)}
+.berth{bottom:14px;right:max(12px,env(safe-area-inset-right,0px));width:308px;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);font-size:12px}
+.berth h3{margin:0 0 4px;font:600 11px var(--font-cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.berth .verdict{margin:0 0 6px;font-weight:600;font-size:13px;line-height:1.25}
+.berth .verdict[data-tone="ok"]{color:var(--stbd)}
+.berth .verdict[data-tone="bad"]{color:var(--danger)}
+.berth .verdict[data-tone="warn"]{color:var(--predict)}
+.berth table{width:100%;border-collapse:collapse}
+.berth td{padding:2px 0;vertical-align:baseline}
+.berth td.v{font-family:var(--font-mono);text-align:right;padding:0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.berth td.s{text-align:right}
+.chip{display:inline-block;white-space:nowrap;min-width:84px;text-align:center;padding:0 6px;border-radius:3px;font:600 10px var(--font-cond);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.chip.ok{color:var(--stbd)}
+.chip.bad{color:var(--danger)}
+.chip.warn{color:var(--predict)}
+.berth .fc{margin:6px 0 0;color:var(--muted);line-height:1.3}
+.berth .fc b{font-weight:600}
+.berth .fc.ok b{color:var(--stbd)}
+.berth .fc.bad b{color:var(--danger)}
+.compass{top:12px;right:max(12px,env(safe-area-inset-right,0px));width:76px;text-align:center}
+.compass svg{display:block;width:76px;height:76px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:50%}
+.compass .wt{font:500 11px var(--font-mono);margin-top:3px;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.mapctl{top:126px;right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.mapctl .btn{width:34px;height:34px;padding:0;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+.mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+.scale{bottom:14px;left:max(12px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg)}
+.scale div{height:6px;border:2px solid var(--fg);border-top:0;margin-bottom:2px}
+.banner{left:50%;top:24%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--danger);pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.banner[data-tone="ok"]{border-color:var(--stbd)}
+.banner strong{display:block;font-family:var(--font-cond);font-size:18px;letter-spacing:.04em;text-transform:uppercase}
+.banner p{margin:4px 0 10px;font-size:13px}
+.banner .acts{display:flex;gap:8px;flex-wrap:wrap}
+.labels{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;font:500 11px var(--font-mono);padding:1px 5px;border-radius:3px;background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--predict);color:var(--predict)}
+.lab.warn{border-color:var(--danger);color:var(--danger);font-weight:600}
+.lab.okc{border-color:var(--stbd);color:var(--stbd);font-weight:600}
+.lab.gap{border-color:var(--accent);color:var(--accent);font-weight:600}
+.lab.ast{background:var(--fg);border-color:var(--fg);color:var(--panel);font-weight:600}
+.lab.geo{border:0;background:transparent;font:500 12px var(--font-cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.fatal{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:4;background:var(--sea)}
+
+.help{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.help-in{max-width:640px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.help h3{margin:0 0 8px;font-family:var(--font-cond);font-size:22px;letter-spacing:.04em}
+.help h4{margin:14px 0 4px;font-family:var(--font-cond);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.help p,.help li{font-size:14px}
+.help ul{margin:4px 0;padding-left:18px}
+.help kbd{font:12px var(--font-mono);padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;background:var(--panel2)}
+.help .acts{display:flex;justify-content:flex-end;margin-top:14px}
+
+@media (max-width:899px){
+  html,body{height:auto}
+  .app{height:auto;min-height:100%;grid-template-rows:auto auto}
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,60vh) auto}
+  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .panel-in{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .hdr-time{margin-left:0}
+  .pred{display:none}
+  .berth{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;bottom:34px}
+  .berth table,.berth .lim{display:none}      /* na telefonie zostaje werdykt z powodami i prognoza */
+  .hud{grid-template-columns:repeat(3,auto);gap:4px 12px;padding:6px 10px}
+  .hud dd{font-size:15px}
+  .mapctl{top:110px}
+}
+
+/* ---- tryb kompaktowy panelu: te same kontrolki, bez opisów, z ikonami ---- */
+.icbtn{display:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;cursor:pointer;align-items:center;justify-content:center}
+.icbtn:hover{background:var(--panel2)}
+.icbtn:active{background:var(--line)}
+.icbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ic{display:none;width:22px;height:22px;flex:none;color:var(--fg)}
+.ic .as{fill:var(--assist);stroke:none}
+:root[data-panel="compact"],:root[data-panel="compact"] body{height:100%}
+:root[data-panel="compact"] .app{height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+:root[data-panel="compact"] .main{grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:minmax(0,1fr)}
+:root[data-panel="compact"] .panel{overflow-y:auto;border-left:1px solid var(--line);border-top:0}
+:root[data-panel="compact"] .panel-in{gap:10px;padding:10px 8px 10px 8px;padding-right:max(8px,env(safe-area-inset-right,0px))}
+:root[data-panel="compact"] #secShip,:root[data-panel="compact"] .sec h2,:root[data-panel="compact"] details.why,:root[data-panel="compact"] .note,:root[data-panel="compact"] .readrow,:root[data-panel="compact"] .force-s,:root[data-panel="compact"] .force-h strong,:root[data-panel="compact"] .force-h .num,:root[data-panel="compact"] .status span,:root[data-panel="compact"] .wind .lt,:root[data-panel="compact"] .wind .num{display:none}
+:root[data-panel="compact"] .sec + .sec{border-top:1px solid var(--line);padding-top:10px}
+:root[data-panel="compact"] .tele{grid-template-columns:14px minmax(0,1fr);gap:6px}
+:root[data-panel="compact"] .tele-gauge .trk,:root[data-panel="compact"] .tele-gauge .fill{left:5px}
+:root[data-panel="compact"] .tele-gauge .mk{left:0;width:14px}
+:root[data-panel="compact"] .tele-row{height:20px;padding:0;justify-content:center}
+:root[data-panel="compact"] .tele-row .nm,:root[data-panel="compact"] .tele-row .sp{display:none}
+:root[data-panel="compact"] .tele-row::before{content:"";display:block;height:6px;width:calc(var(--w,0.1) * 100%);min-width:6px;border-radius:3px;background:currentColor;opacity:.75}
+:root[data-panel="compact"] .tele-row.astern::before{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 6px)}
+:root[data-panel="compact"] .tele-row.stop::before{width:8px;height:8px;min-width:0;border-radius:2px;opacity:1}
+:root[data-panel="compact"] .status{margin-top:4px;padding:0;justify-content:center;background:transparent}
+:root[data-panel="compact"] .status i{width:10px;height:10px}
+:root[data-panel="compact"] .rud-scale{height:20px;margin:0 9px 4px}
+:root[data-panel="compact"] .rud-scale .tl{display:none}
+:root[data-panel="compact"] .rud-scale .half{top:6px;height:5px}
+:root[data-panel="compact"] .rud-scale .tick{top:3px;height:10px}
+:root[data-panel="compact"] .rud-scale .tick.z{top:1px;height:14px}
+:root[data-panel="compact"] .rud-scale .act{top:11px}
+:root[data-panel="compact"] .presets{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+:root[data-panel="compact"] .presets button[data-a="-35"],:root[data-panel="compact"] .presets button[data-a="-10"],:root[data-panel="compact"] .presets button[data-a="10"],:root[data-panel="compact"] .presets button[data-a="35"]{display:none}
+:root[data-panel="compact"] .force{grid-template-columns:24px minmax(0,1fr);align-items:center;column-gap:4px;padding:2px 0;border-top:0}
+:root[data-panel="compact"] .force-h{grid-column:1;grid-row:1 / span 2}
+:root[data-panel="compact"] .force input{grid-column:2;grid-row:1}
+:root[data-panel="compact"] .force .fbar{grid-column:2;grid-row:2;margin:0 9px}
+:root[data-panel="compact"] .force .icbtn{display:flex}
+:root[data-panel="compact"] .force .ic,:root[data-panel="compact"] .wind .ic{display:block}
+:root[data-panel="compact"] .wind{grid-template-columns:24px minmax(0,1fr);align-items:center;gap:2px 4px}
+:root[data-panel="compact"] .wind label{justify-content:center}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
+
+<div class="app" id="app">
+  <header class="hdr">
+    <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">tryb szkoleniowy · port</span></div>
+    <div class="hdr-sel">
+      <label class="fld"><span>Statek</span><select id="selShip"></select></label>
+      <label class="fld"><span>Załadowanie</span><select id="selLoad"></select></label>
+      <label class="fld"><span>Scenariusz</span><select id="selScen"></select></label>
+    </div>
+    <div class="hdr-time">
+      <button class="btn" id="btnPause" aria-pressed="false" title="Pauza (spacja)">Pauza</button>
+      <div class="seg" id="segSpeed" role="group" aria-label="Przyspieszenie czasu"></div>
+      <span class="clock num" id="clock" title="Czas symulacji">00:00</span>
+      <button class="btn" id="btnRewind" title="Cofnij o 15 s symulacji (B)">↶ 15 s</button>
+      <button class="btn" id="btnReset" title="Zacznij scenariusz od nowa (R)">Od nowa</button>
+      <button class="btn" id="btnHelp" aria-expanded="false" title="Jak czytać ekran i skróty klawiszowe">?</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="map" id="map" aria-label="Port widziany z góry, północ u góry">
+      <div class="labels" id="labels"></div>
+      <dl class="ov hud" id="hud" aria-label="Przyrządy">
+        <div><dt>Prędkość</dt><dd><span id="hSog">0,0</span> <small>kn</small> <span class="tag" id="hAst" hidden>WSTECZ</span></dd></div>
+        <div><dt>Kurs</dt><dd><span id="hHdg">000</span><small>°</small></dd></div>
+        <div><dt>Zwrot ROT</dt><dd><span id="hRot">0,0</span> <small>°/min</small></dd></div>
+        <div><dt>Dziób bokiem</dt><dd><span id="hBow">0,00</span> <small>m/s</small></dd></div>
+        <div><dt>Rufa bokiem</dt><dd><span id="hStern">0,00</span> <small>m/s</small></dd></div>
+        <div><dt>Wzdłuż u</dt><dd><span id="hU">0,0</span> <small>kn</small></dd></div>
+      </dl>
+      <div class="ov pred" id="pred"></div>
+      <div class="ov berth" id="berth" hidden aria-live="polite"></div>
+      <div class="ov compass" id="compass">
+        <svg viewBox="-38 -38 76 76" aria-hidden="true">
+          <circle r="35" style="fill:none;stroke:var(--line);stroke-width:1"/>
+          <path d="M0 -33 L5 -22 L0 -25 L-5 -22 Z" style="fill:var(--fg)"/>
+          <text x="0" y="-14" text-anchor="middle" font-size="10" style="font-family:var(--font-mono);fill:var(--muted)">N</text>
+          <g id="windArrow"><line x1="0" y1="20" x2="0" y2="-8" style="stroke:var(--assist);stroke-width:3;stroke-linecap:round"/><path d="M0 -17 L-7 -6 L7 -6 Z" style="fill:var(--assist)"/></g>
+        </svg>
+        <div class="wt num" id="windTxt">cisza</div>
+      </div>
+      <div class="ov mapctl">
+        <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: zwiń lub rozwiń" title="Zwiń panel sterowania do wersji kompaktowej, żeby powiększyć mapę (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
+        <button class="btn" id="btnFollow" aria-pressed="true" aria-label="Kamera za statkiem" title="Kamera podąża za statkiem (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="4.5"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/></svg></button>
+        <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
+        <button class="btn" id="btnZin" aria-label="Przybliż" title="Przybliż (+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
+        <button class="btn" id="btnZout" aria-label="Oddal" title="Oddal (−)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
+      </div>
+      <div class="ov scale num" id="scale"><div id="scaleBar"></div><span id="scaleTxt"></span></div>
+      <div class="ov banner" id="banner" hidden role="status"></div>
+    </section>
+
+    <aside class="panel" aria-label="Sterowanie">
+      <div class="panel-in">
+        <section class="sec" id="secShip">
+          <h2>Statek <small id="scenName"></small></h2>
+          <div class="ship-name" id="shipName"></div>
+          <dl class="kv" id="shipKv"></dl>
+          <p class="note" id="scenHint"></p>
+        </section>
+
+        <section class="sec">
+          <h2>Maszyna <small>telegraf</small></h2>
+          <div class="tele">
+            <div class="tele-gauge" id="teleGauge"><div class="trk"></div><div class="fill" id="teleFill"></div><div class="mk" id="teleMk"></div></div>
+            <div class="tele-rows" id="teleRows" role="group" aria-label="Telegraf maszynowy"></div>
+          </div>
+          <div class="status" id="teleStatus" data-tone="ok"><i></i><span id="teleStatusTxt"></span></div>
+        </section>
+
+        <section class="sec">
+          <h2>Ster <small>zadany a rzeczywisty</small></h2>
+          <div class="rud-scale" id="rudScale"><div class="half p"></div><div class="half s"></div><div class="act" id="rudAct"></div></div>
+          <input type="range" id="rudSlider" class="lr" min="-35" max="35" step="1" value="0" aria-label="Kąt steru, ujemny to lewo">
+          <div class="presets" id="rudPresets"></div>
+          <div class="readrow"><span>Zadany <b id="rudOrdTxt">0°</b></span><span>Rzeczywisty <b id="rudActTxt">0,0°</b></span></div>
+        </section>
+
+        <section class="sec">
+          <h2>Pomoc boczna <small>nie obraca przy dużej prędkości</small></h2>
+          <div class="force" id="fThr">
+            <div class="force-h"><button type="button" class="icbtn" data-zero="thr" title="Ster dziobowy: kliknij, aby wyzerować" aria-label="Zeruj: ster dziobowy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><path d="M2 9h20M5 6.5L2 9l3 2.5M19 6.5L22 9l-3 2.5" class="aa"/></svg></button><strong>Ster dziobowy</strong><span class="num" id="thrTxt">0 %</span></div>
+            <input type="range" id="thrSlider" class="lr assist" min="-100" max="100" step="5" value="0" aria-label="Ster dziobowy">
+            <div class="force-s"><span id="thrInfo"></span><button class="zero" data-zero="thr">zeruj</button></div>
+          </div>
+          <div class="force" id="fBow">
+            <div class="force-h"><button type="button" class="icbtn" data-zero="bow" title="Holownik dziobowy: kliknij, aby wyzerować" aria-label="Zeruj: holownik dziobowy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><rect class="as" x="18" y="4.5" width="5" height="8" rx="1.8"/></svg></button><strong>Holownik dziobowy</strong><span class="num" id="bowTxt">0 %</span></div>
+            <input type="range" id="bowSlider" class="lr assist" min="-100" max="100" step="5" value="0" aria-label="Holownik dziobowy">
+            <div class="fbar"><i id="bowBar"></i></div>
+            <div class="force-s"><span id="bowInfo"></span><button class="zero" data-zero="bow">zeruj</button></div>
+          </div>
+          <div class="force" id="fStern">
+            <div class="force-h"><button type="button" class="icbtn" data-zero="stern" title="Holownik rufowy: kliknij, aby wyzerować" aria-label="Zeruj: holownik rufowy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><rect class="as" x="18" y="13" width="5" height="8" rx="1.8"/></svg></button><strong>Holownik rufowy</strong><span class="num" id="sternTxt">0 %</span></div>
+            <input type="range" id="sternSlider" class="lr assist" min="-100" max="100" step="5" value="0" aria-label="Holownik rufowy">
+            <div class="fbar"><i id="sternBar"></i></div>
+            <div class="force-s"><span id="sternInfo"></span><button class="zero" data-zero="stern">zeruj</button></div>
+          </div>
+          <p class="note" id="tugEff"></p>
+        </section>
+
+        <section class="sec">
+          <h2>Wiatr <small>środowisko</small></h2>
+          <div class="wind">
+            <label for="windSpd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.8 2.8 0 1 1-2.8 2.8M3 17.5h6"/></svg><span class="lt">Prędkość</span><span class="num" id="windSpdTxt"></span></label>
+            <input type="range" id="windSpd" min="0" max="25" step="1" value="0">
+            <label for="windDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M8.5 10L12 6.5l3.5 3.5"/></svg><span class="lt">Z kierunku</span><span class="num" id="windDirTxt"></span></label>
+            <input type="range" id="windDir" min="0" max="355" step="5" value="270">
+          </div>
+          <p class="note">Głębokość w prototypie nieograniczona, bez prądu. Efekty płytkiej wody to kolejny etap.</p>
+        </section>
+
+        <details class="why">
+          <summary>Dlaczego to tak działa</summary>
+          <ul id="whyList"></ul>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="help" id="help" hidden>
+  <div class="help-in" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h3 id="helpTitle">Jak czytać ten ekran</h3>
+    <p>Widok jest z góry, północ u góry. Statek jest schematyczny: kadłub, nadbudówka, ster z tyłu, światła burtowe (czerwone z lewej, zielone z prawej).</p>
+    <h4>Kontury 30, 60 i 90 s</h4>
+    <ul>
+      <li>Bursztynowe kontury pokazują, gdzie statek znajdzie się za 30, 60 i 90 s, jeśli <b>nic już nie zmienisz</b>: ani telegrafu, ani steru, ani holowników, ani wiatru.</li>
+      <li>To nie jest wzór ani wygładzona krzywa. Program kopiuje stan statku i uruchamia ten sam model fizyki 90 s do przodu, na kopii, bez wpływu na grę.</li>
+      <li>Im dalszy kontur, tym bardziej blady: zakładasz, że przez ten czas zostawisz wszystko bez zmian, a to coraz mniej realne.</li>
+      <li>Kontur czerwony: przewidywane zetknięcie z lądem lub nabrzeżem (podany czas i prędkość do przeszkody). Zielony: dobicie w limicie 0,15 m/s i 6°.</li>
+    </ul>
+    <h4>Karta »Dobijanie«</h4>
+    <ul>
+      <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
+      <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
+    </ul>
+    <h4>Skróty klawiszowe</h4>
+    <ul>
+      <li><kbd>↑</kbd> <kbd>↓</kbd> telegraf wyżej / niżej</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> ster o 5° w lewo / w prawo, <kbd>C</kbd> ster na środek</li>
+      <li><kbd>Q</kbd> <kbd>E</kbd> ster dziobowy, <kbd>Z</kbd> <kbd>X</kbd> holownik dziobowy, <kbd>N</kbd> <kbd>M</kbd> holownik rufowy (po 25 %)</li>
+      <li><kbd>P</kbd> zwija panel sterowania do wersji kompaktowej (te same kontrolki, bez opisów, mapa większa); w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
+      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port</li>
+      <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
+    </ul>
+    <h4>Czego tu jeszcze nie ma</h4>
+    <p>Płytka woda, prąd, brzeg kanału i squat są w modelu fizyki, ale ten prototyp ich nie włącza. Port ma stałą głębokość nieograniczoną. Liny holownicze nie są modelowane: holownik to siła przyłożona w punkcie, z opóźnieniem 12 s.</p>
+    <div class="acts"><button class="btn" id="btnHelpClose">Zamknij</button></div>
+  </div>
+</div>
+
+<script>
+/*@@CORE@@*/
+const CALIB = /*@@CALIB@@*/;
+</script>
+
+<script>
+(() => {
+'use strict';
+/* ============================================================
+   1. DANE I STAŁE
+   ============================================================ */
+const DEG = Math.PI / 180, DT = 1 / 60;
+const $ = (s, root = document) => root.querySelector(s);
+const nf = (d) => new Intl.NumberFormat('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+const f0 = nf(0), f1 = nf(1), f2 = nf(2);
+const wrap360 = (a) => ((a % 360) + 360) % 360;
+const wrap180 = (a) => ((a + 540) % 360) - 180;
+
+// Telegraf: rząd = polecenie maszynie, nu = obroty względne (−1..1). Ciąg ~ nu², prędkość ustalona naprzód ≈ nu · v_proj.
+const TELE = [
+  { nu: -1.00, name: 'Cała wstecz' },
+  { nu: -0.65, name: 'Pół wstecz' },
+  { nu: -0.45, name: 'Mała wstecz' },
+  { nu: -0.25, name: 'Bardzo mała wstecz' },
+  { nu: 0, name: 'Stop' },
+  { nu: 0.25, name: 'Bardzo mała naprzód' },
+  { nu: 0.45, name: 'Mała naprzód' },
+  { nu: 0.65, name: 'Pół naprzód' },
+  { nu: 1.00, name: 'Cała naprzód' },
+];
+const TELE_STOP = 4;
+const HORIZONS = [30, 60, 90];
+const SHIP_LIST = [
+  ['pctc', 'PCTC, 200 m'],
+  ['feeder', 'Feeder, 150 m'],
+  ['ulcv', 'ULCV, 400 m'],
+  ['vlcc', 'VLCC, 330 m'],
+];
+
+// Świat: x = północ (m), y = wschód (m), kurs kompasowy ψ (zgodnie z ruchem wskazówek), jak w symulatorze.
+// Port: wejście 400 m między główkami, basen 1400 × 900 m, nabrzeże na północnej ścianie.
+const LAND = [
+  { x0: 900, x1: 3500, y0: -3500, y1: 3500, kind: 'quay' },      // nabrzeże (ściana północna)
+  { x0: -60, x1: 900, y0: -3500, y1: -700, kind: 'shore' },       // brzeg zachodni
+  { x0: -60, x1: 900, y0: 700, y1: 3500, kind: 'shore' },         // brzeg wschodni
+  { x0: -60, x1: 0, y0: -700, y1: -200, kind: 'mole' },           // główka zachodnia
+  { x0: -60, x1: 0, y0: 200, y1: 700, kind: 'mole' },             // główka wschodnia
+];
+const WATER = [
+  { x0: -7000, x1: -60, y0: -7000, y1: 7000 },   // morze
+  { x0: -60, x1: 0, y0: -200, y1: 200 },          // wejście
+  { x0: 0, x1: 900, y0: -700, y1: 700 },          // basen
+];
+const COAST = [[-60, -7000], [-60, -200], [0, -200], [0, -700], [900, -700], [900, 700], [0, 700], [0, 200], [-60, 200], [-60, 7000]];
+const BERTH = { y0: -260, y1: 260, xFace: 900, depth: 46 };
+
+const SCEN = [
+  { id: 'wejscie', name: 'Wejście do portu',
+    hint: 'Statek zbliża się do wejścia. Przełóż ster i patrz, jak kontury zakręcają. Zwróć uwagę, że ster zmienia kurs z opóźnieniem: zanim kadłub zacznie skręcać, mija kilkadziesiąt sekund.',
+    make: (ship) => ({ x: -720, y: -130, psi: 8, tel: 6, wind: [250, 0] }) },
+  { id: 'basen', name: 'Obrót w basenie',
+    hint: 'Statek stoi w basenie. Ustaw holownik dziobowy w prawo, a rufowy w lewo: siły się znoszą, zostaje czysty moment obrotowy. Kontury po 30 s są prawie w tym samym miejscu, ale po 90 s kadłub jest obrócony.',
+    make: () => ({ x: 430, y: 0, psi: 90, tel: TELE_STOP, wind: [250, 0] }) },
+  { id: 'dobicie', name: 'Dobijanie do nabrzeża',
+    hint: 'Statek stoi 60 m od nabrzeża, burtą lewą do niego. Wiatr z lądu znosi go od nabrzeża. Dociśnij holownikami (suwak w lewo) i dobij z prędkością boczną do 0,15 m/s i kątem do 6°.',
+    make: (ship) => ({ x: BERTH.xFace - ship.B / 2 - 60, y: 0, psi: 90, tel: TELE_STOP, wind: [0, 6] }) },
+  { id: 'wyjscie', name: 'Wyjście z portu',
+    hint: 'Statek stoi burtą lewą przy nabrzeżu, a wiatr z południa dociska go do kei. Najpierw odepchnij cały kadłub (suwaki holowników w prawo; statek z jednym holownikiem pomaga sobie sterem dziobowym). Dopiero gdy będzie wyraźnie od kei, obracaj dziób w prawo (dziób w prawo, rufa w lewo), bo przy obrocie rufa wychodzi w stronę nabrzeża. Przy małej prędkości ster działa słabo, więc w basenie obracaj holownikami, a sterem dopiero gdy statek nabierze ruchu. Wyjdź przez wejście: ma tylko 400 m szerokości.',
+    make: (ship) => ({ x: BERTH.xFace - ship.B / 2 - 2.5, y: 0, psi: 90, tel: TELE_STOP, wind: [180, 4] }) },
+];
+
+/* ============================================================
+   2. STAN APLIKACJI
+   ============================================================ */
+const app = {
+  shipKey: 'pctc', loading: 'laden', scen: 0,
+  ship: null, s: null, tel: 6, rudder: 0, thr: 0, tugBow: 0, tugStern: 0,
+  windFrom: 250, windSpd: 0,
+  timeScale: 1, paused: false, acc: 0,
+  contact: null, history: [], lastHist: 0,
+  pred: null, predDirty: true, predAt: 0,
+  follow: true,
+};
+const env = { depth: () => 1e4, banks: null, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd] };
+
+const getShip = (key, ld) => buildShip(SHIPS[key], ld, CALIB[key + '.' + ld]);
+
+function tugGroups(ship) {
+  const n = ship.spec.tug.n;
+  return { nF: n === 1 ? 0 : Math.ceil(n / 2), nA: n === 1 ? 1 : Math.floor(n / 2), bp: ship.spec.tug.bpT * 9810 };
+}
+
+/* ============================================================
+   3. KSZTAŁT KADŁUBA I DEKORACJE (schematyczne)
+   ============================================================ */
+function makeOutline(L, B, Cb) {
+  const b = B / 2;
+  const fwd = Math.min(0.32, 0.18 + (Cb - 0.58) * 0.48), aft = -(0.28 + (Cb - 0.58) * 0.2);
+  const bowPow = 0.5 + (Cb - 0.58) * 0.5, tr = Math.max(0.28, 0.5 - (Cb - 0.58) * 0.8);
+  const side = [];                                   // burta prawa, od dziobu do rufy
+  const NB = 18;
+  for (let i = 0; i <= NB; i++) {                    // dziób: punkty gęściej przy wierzchołku
+    const sp = Math.pow(i / NB, 2), t = 1 - sp;
+    side.push([(0.5 - (0.5 - fwd) * sp) * L, b * Math.pow(Math.max(0, 1 - Math.pow(t, 1.9)), bowPow)]);
+  }
+  side.push([aft * L, b]);
+  const NS = 8;
+  for (let i = 1; i <= NS; i++) {                    // rufa: lekkie zwężenie ku pawęży
+    const t = i / NS;
+    side.push([(aft + (-0.5 - aft) * t) * L, b * (1 - tr * t * t)]);
+  }
+  const poly = side.map(([x, y]) => [x, y]);
+  for (let i = side.length - 1; i >= 1; i--) poly.push([side[i][0], -side[i][1]]);
+  return poly;
+}
+
+function makeContactPts(poly) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], c = poly[(i + 1) % poly.length];
+    out.push(a, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]);
+  }
+  return out;
+}
+
+// Dekoracje w ułamkach L (x) i połowy B (w). kind: bridge | cargo | line
+function decorFor(key) {
+  const rows = (x0, x1, n, w, kind = 'cargo') => {
+    const out = []; const step = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) out.push({ x0: x0 + i * step + 0.004, x1: x0 + (i + 1) * step - 0.004, w, kind });
+    return out;
+  };
+  if (key === 'feeder') return [...rows(-0.22, 0.34, 4, 0.62), { x0: -0.36, x1: -0.27, w: 0.8, kind: 'bridge' }];
+  if (key === 'ulcv') return [...rows(-0.44, -0.32, 2, 0.7), ...rows(-0.20, 0.40, 8, 0.7), { x0: -0.30, x1: -0.24, w: 0.6, kind: 'bridge' }, { x0: -0.14, x1: -0.07, w: 0.8, kind: 'bridge' }];
+  if (key === 'vlcc') return [{ x0: -0.42, x1: -0.34, w: 0.8, kind: 'bridge' }, { x0: -0.31, x1: 0.42, w: 0.07, kind: 'line' }, { x0: -0.015, x1: 0.015, w: 0.7, kind: 'line' }, { x0: 0.18, x1: 0.2, w: 0.5, kind: 'line' }];
+  return [{ x0: -0.40, x1: 0.28, w: 0.86, kind: 'cargo' }, { x0: 0.28, x1: 0.35, w: 0.7, kind: 'bridge' }];  // pctc: pudełkowata nadbudowa
+}
+
+/* ============================================================
+   4. KONTAKT Z LĄDEM / NABRZEŻEM
+   ============================================================ */
+const NORMALS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+function detectContact(ship, s) {
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  const pts = ship.contactPts;
+  let best = null;
+  for (let k = 0; k < pts.length; k++) {
+    const bx = pts[k][0], by = pts[k][1];
+    const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
+    for (let r = 0; r < LAND.length; r++) {
+      const R = LAND[r];
+      if (n > R.x0 && n < R.x1 && e > R.y0 && e < R.y1) {
+        const d0 = n - R.x0, d1 = R.x1 - n, d2 = e - R.y0, d3 = R.y1 - e;
+        let mi = 0, md = d0;
+        if (d1 < md) { md = d1; mi = 1; } if (d2 < md) { md = d2; mi = 2; } if (d3 < md) { md = d3; mi = 3; }
+        const nn = NORMALS[mi];
+        const ub = s.u - s.r * by, vb = s.v + s.r * bx;               // prędkość punktu kadłuba w osiach statku
+        const vN = ub * c - vb * sn, vE = ub * sn + vb * c;
+        const vin = -(vN * nn[0] + vE * nn[1]);
+        if (!best || vin > best.vin) best = { kind: R.kind, vin: Math.max(vin, 0), nn, n, e, pen: md };
+      }
+    }
+  }
+  if (!best) return null;
+  const psiDeg = wrap360(s.psi / DEG);
+  const par = best.nn[0] !== 0 ? 90 : 0;                              // kierunek równoległy do ściany
+  const d = Math.abs(wrap180(psiDeg - par));
+  best.angle = Math.min(d, 180 - d);
+  best.ok = best.kind === 'quay' && best.vin <= 0.15 && best.angle <= 6;
+  return best;
+}
+
+// Dobijanie: czy statek mógłby teraz zacumować przy północnym nabrzeżu? Kryteria z design doca: v⊥ ≤ 0,15 m/s, kąt ≤ 6°.
+const BERTH_LIM = { v: 0.15, ang: 6, gap: 3 };   // gap: największa odległość burty od nabrzeża, z której liny jeszcze dociągną statek
+function berthMetrics(ship, s) {
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  let maxN = -1e9, nearE = 0, closing = -1e9, minE = 1e9, maxE = -1e9;
+  for (const [bx, by] of ship.outline) {
+    const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
+    if (n > maxN) { maxN = n; nearE = e; }
+    if (e < minE) minE = e; if (e > maxE) maxE = e;
+    const vN = (s.u - s.r * by) * c - (s.v + s.r * bx) * sn;     // prędkość punktu kadłuba w kierunku północnym (ku nabrzeżu)
+    if (vN > closing) closing = vN;
+  }
+  const d = Math.abs(wrap180(wrap360(s.psi / DEG) - 90));
+  return { gap: BERTH.xFace - maxN, nearN: maxN, nearE, closing, ang: Math.min(d, 180 - d), inBerth: minE >= BERTH.y0 && maxE <= BERTH.y1 };
+}
+function berthHtml(m, P) {
+  const chip = (cls, txt) => '<span class="chip ' + cls + '">' + txt + '</span>';
+  const distOk = m.gap <= BERTH_LIM.gap, spdOk = m.closing <= BERTH_LIM.v, angOk = m.ang <= BERTH_LIM.ang;
+  const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? 'oddala się ' + f2.format(-m.closing) : '0,00 m/s');
+  const why = [];
+  if (!distOk) why.push('za daleko (' + f1.format(m.gap) + ' m)');
+  if (!spdOk) why.push('za duża prędkość (' + f2.format(m.closing) + ' m/s)');
+  if (!angOk) why.push('za duży kąt (' + f0.format(m.ang) + '°)');
+  if (!m.inBerth) why.push('poza polem dobijania');
+  const all = why.length === 0;
+  const tone = all ? 'ok' : (!spdOk || !angOk ? 'bad' : 'warn');
+  const verdict = all ? 'Można zacumować' : (tone === 'bad' ? 'Nie dobijaj teraz: ' : 'Jeszcze nie można zacumować: ') + why.join(', ');
+  let fc;
+  if (P && P.contact && P.contact.hit.kind === 'quay') {
+    const h = P.contact.hit;
+    fc = h.ok ? '<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
+      : '<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>';
+  } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> z brzegiem za ' + P.contact.t + ' s</p>';
+  else fc = '<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>';
+  return '<h3>Dobijanie</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
+    '<tr><td>Odległość od nabrzeża</td><td class="v">' + f1.format(Math.max(m.gap, 0)) + ' m</td><td class="s">' + chip(distOk ? 'ok' : 'warn', distOk ? 'przy nabrzeżu' : 'za daleko') + '</td></tr>' +
+    '<tr><td>Prędkość zbliżania</td><td class="v">' + closingTxt + '</td><td class="s">' + chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? 'oddala się' : 'w limicie') : 'za szybko') + '</td></tr>' +
+    '<tr><td>Kąt do nabrzeża</td><td class="v">' + f0.format(m.ang) + '°</td><td class="s">' + chip(angOk ? 'ok' : 'bad', angOk ? 'w limicie' : 'za duży kąt') + '</td></tr>' +
+    '<tr><td>Pole dobijania</td><td class="v">' + (m.inBerth ? 'w polu' : 'poza') + '</td><td class="s">' + chip(m.inBerth ? 'ok' : 'warn', m.inBerth ? 'OK' : 'przesuń się') + '</td></tr>' +
+    '</table>' + fc + '<p class="fc lim">Limity: ' + f2.format(BERTH_LIM.v) + ' m/s, ' + BERTH_LIM.ang + '°, odległość do ' + BERTH_LIM.gap + ' m.</p>';
+}
+
+/* ============================================================
+   5. STEROWANIE, PREDYKTOR, PĘTLA SYMULACJI
+   ============================================================ */
+function makeCtl() {
+  const sh = app.ship, g = tugGroups(sh);
+  const ctl = { nuCmd: TELE[app.tel].nu, rudderCmd: app.rudder * DEG, thruster: app.thr, tugs: [] };
+  if (g.nF > 0) ctl.tugs.push({ x: 0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugBow, bp: g.nF * g.bp });
+  if (g.nA > 0) ctl.tugs.push({ x: -0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugStern, bp: g.nA * g.bp });
+  return ctl;
+}
+const cloneState = (s) => Object.assign({}, s, { tugF: s.tugF.slice() });
+const snap = (s) => ({ x: s.x, y: s.y, psi: s.psi, u: s.u, v: s.v, r: s.r });
+
+// Predykcja = ten sam krok `step` na kopii stanu, przy zamrożonych nastawach.
+function predict() {
+  const ship = app.ship, ctl = makeCtl(), s = cloneState(app.s);
+  const out = { marks: [], path: [{ x: s.x, y: s.y, psi: s.psi, t: 0 }], contact: null };
+  for (let i = 1; i <= 90 * 60; i++) {
+    step(s, ship, ctl, env, DT);
+    if (i % 60 === 0) {
+      const t = i / 60;
+      out.path.push({ x: s.x, y: s.y, psi: s.psi, t });
+      const hit = detectContact(ship, s);
+      if (hit) { out.contact = { t, hit, st: snap(s) }; break; }
+      if (t % 30 === 0) out.marks.push({ t, st: snap(s) });
+    }
+  }
+  return out;
+}
+
+function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s) }); if (app.history.length > 240) app.history.shift(); }
+
+function onContact(hit) {
+  const s = app.s;
+  s.u = 0; s.v = 0; s.r = 0; s.nu = 0;
+  app.contact = hit;
+  showBanner(hit);
+}
+
+function advance(dt) {
+  if (app.paused || app.contact) return;
+  app.acc += dt * app.timeScale;
+  const ctl = makeCtl();
+  let n = 0;
+  while (app.acc >= DT && n < 480) {
+    step(app.s, app.ship, ctl, env, DT);
+    app.acc -= DT; n++;
+    if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
+  }
+  if (app.acc >= DT) app.acc = 0;
+  const hit = detectContact(app.ship, app.s);
+  if (hit) onContact(hit);
+}
+
+function rewind(seconds) {
+  const target = app.s.t - seconds;
+  let idx = -1;
+  for (let i = app.history.length - 1; i >= 0; i--) if (app.history[i].t <= target) { idx = i; break; }
+  if (idx < 0) idx = 0;
+  if (!app.history.length) return;
+  app.s = cloneState(app.history[idx].s);
+  app.history.length = idx + 1;
+  app.lastHist = app.s.t;
+  app.contact = null; app.acc = 0; app.paused = false;
+  hideBanner(); markDirty(); syncControls();
+}
+
+function loadScenario() {
+  const sc = SCEN[app.scen];
+  app.ship = getShip(app.shipKey, app.loading);
+  const ship = app.ship;
+  ship.outline = makeOutline(ship.L, ship.B, ship.Cb);
+  ship.contactPts = makeContactPts(ship.outline);
+  ship.decor = decorFor(app.shipKey);
+  const o = sc.make(ship);
+  app.tel = o.tel; app.rudder = 0; app.thr = 0; app.tugBow = 0; app.tugStern = 0;
+  app.windFrom = o.wind[0]; app.windSpd = o.wind[1];
+  const nu = TELE[app.tel].nu;
+  app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
+  app.s.nu = nu;
+  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.paused = false;
+  pushHist();
+  hideBanner(); markDirty(); renderShipInfo(); syncControls();
+  if (view) { view.snapNext = true; view.fitShip = true; }
+}
+const markDirty = () => { app.predDirty = true; };
+
+/* ============================================================
+   6. PANEL STEROWANIA (DOM)
+   ============================================================ */
+const ui = {};
+function buildUI() {
+  const selShip = $('#selShip'), selLoad = $('#selLoad'), selScen = $('#selScen');
+  SHIP_LIST.forEach(([k, n]) => selShip.add(new Option(n, k)));
+  selLoad.add(new Option('Załadowany', 'laden')); selLoad.add(new Option('Balast', 'ballast'));
+  SCEN.forEach((s, i) => selScen.add(new Option(s.name, String(i))));
+  selShip.value = app.shipKey; selLoad.value = app.loading; selScen.value = String(app.scen);
+  selShip.onchange = () => { app.shipKey = selShip.value; loadScenario(); };
+  selLoad.onchange = () => { app.loading = selLoad.value; loadScenario(); };
+  selScen.onchange = () => { app.scen = +selScen.value; loadScenario(); };
+
+  // przyspieszenie czasu
+  const seg = $('#segSpeed');
+  [1, 2, 5, 10].forEach((k) => {
+    const b = document.createElement('button'); b.textContent = '×' + k; b.dataset.k = k; b.setAttribute('aria-pressed', k === 1 ? 'true' : 'false');
+    b.title = 'Czas płynie ' + k + ' razy szybciej. Predykcja nadal liczy 30/60/90 s czasu statku.';
+    b.onclick = () => { app.timeScale = k; [...seg.children].forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.k === k))); };
+    seg.appendChild(b);
+  });
+  $('#btnPause').onclick = togglePause;
+  $('#btnRewind').onclick = () => rewind(15);
+  $('#btnReset').onclick = loadScenario;
+  const help = $('#help');
+  const setHelp = (v) => { help.hidden = !v; $('#btnHelp').setAttribute('aria-expanded', String(v)); };
+  $('#btnHelp').onclick = () => setHelp(help.hidden);
+  $('#btnHelpClose').onclick = () => setHelp(false);
+  help.addEventListener('click', (e) => { if (e.target === help) setHelp(false); });
+
+  // telegraf (od Cała naprzód u góry do Cała wstecz na dole)
+  const rows = $('#teleRows');
+  for (let k = 0; k < TELE.length; k++) {
+    const idx = TELE.length - 1 - k;
+    const b = document.createElement('button');
+    b.className = 'tele-row' + (idx === TELE_STOP ? ' stop' : ''); b.dataset.idx = idx;
+    b.innerHTML = '<span class="nm">' + TELE[idx].name + '</span><span class="sp"></span>';
+    b.title = TELE[idx].name; b.style.setProperty('--w', Math.max(0.08, Math.abs(TELE[idx].nu)));
+    if (TELE[idx].nu < 0) b.classList.add('astern');
+    b.onclick = () => { setTel(idx); b.blur(); };
+    rows.appendChild(b); ui['tele' + idx] = b;
+  }
+
+  // ster
+  const sc = $('#rudScale');
+  [-35, -30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35].forEach((a) => {
+    const t = document.createElement('div'); t.className = 'tick' + (a === 0 ? ' z' : ''); t.style.left = ((a + 35) / 70 * 100) + '%'; sc.appendChild(t);
+  });
+  [-35, -20, -10, 0, 10, 20, 35].forEach((a) => {
+    const t = document.createElement('div'); t.className = 'tl'; t.style.left = ((a + 35) / 70 * 100) + '%';
+    t.textContent = a === 0 ? '0' : (a < 0 ? 'L' : 'P') + Math.abs(a); sc.appendChild(t);
+  });
+  const pre = $('#rudPresets');
+  [-35, -20, -10, -5, 0, 5, 10, 20, 35].forEach((a) => {
+    const b = document.createElement('button'); b.dataset.a = a;
+    b.className = a < 0 ? 'p' : a > 0 ? 's' : 'z'; b.textContent = a === 0 ? '0' : (a < 0 ? 'L' : 'P') + Math.abs(a);
+    b.title = a === 0 ? 'Ster na środku' : (a < 0 ? 'Ster lewo ' : 'Ster prawo ') + Math.abs(a) + '°';
+    b.onclick = () => { setRudder(a); b.blur(); };
+    pre.appendChild(b);
+  });
+  const rs = $('#rudSlider');
+  rs.oninput = () => setRudder(+rs.value, true);
+  rs.onchange = () => rs.blur();
+
+  const bindForce = (id, setter) => {
+    const el = $(id); el.oninput = () => setter(+el.value / 100, true); el.onchange = () => el.blur();
+  };
+  bindForce('#thrSlider', (v) => setThr(v));
+  bindForce('#bowSlider', (v) => setTug('bow', v));
+  bindForce('#sternSlider', (v) => setTug('stern', v));
+  document.querySelectorAll('[data-zero]').forEach((b) => {
+    b.onclick = () => { const k = b.dataset.zero; if (k === 'thr') setThr(0); else setTug(k, 0); b.blur(); };
+  });
+
+  const ws = $('#windSpd'), wd = $('#windDir');
+  ws.oninput = () => { app.windSpd = +ws.value; markDirty(); syncWind(); };
+  wd.oninput = () => { app.windFrom = +wd.value; markDirty(); syncWind(); };
+  ws.onchange = () => ws.blur(); wd.onchange = () => wd.blur();
+
+  // podpowiedzi (w trybie kompaktowym nie ma opisów, nazwy są w dymkach)
+  $('#rudSlider').title = 'Ster: lewo / prawo'; $('#thrSlider').title = 'Ster dziobowy: lewo / prawo';
+  $('#bowSlider').title = 'Holownik dziobowy: siła na lewo / na prawo'; $('#sternSlider').title = 'Holownik rufowy: siła na lewo / na prawo';
+  $('#windSpd').title = 'Prędkość wiatru'; $('#windDir').title = 'Kierunek, z którego wieje wiatr';
+  // panel: pełny lub kompaktowy
+  $('#btnPanel').onclick = () => setPanel(document.documentElement.dataset.panel !== 'compact');
+  try { if (localStorage.getItem('kap.panel') === 'compact') setPanel(true); } catch (e) { /* pamięć przeglądarki niedostępna */ }
+  // przyciski mapy
+  $('#btnFollow').onclick = () => setFollow(!app.follow);
+  $('#btnFit').onclick = fitPort;
+  $('#btnZin').onclick = () => zoomBy(1.3);
+  $('#btnZout').onclick = () => zoomBy(1 / 1.3);
+
+  document.addEventListener('keydown', onKey);
+}
+
+function setPanel(compact) {
+  document.documentElement.dataset.panel = compact ? 'compact' : 'full';
+  $('#btnPanel').setAttribute('aria-pressed', String(compact));
+  $('#btnPanel').title = compact ? 'Rozwiń pełny panel sterowania (P)' : 'Zwiń panel sterowania do wersji kompaktowej, żeby powiększyć mapę (P)';
+  try { localStorage.setItem('kap.panel', compact ? 'compact' : 'full'); } catch (e) { /* bez zapamiętania */ }
+}
+function togglePause() { app.paused = !app.paused; $('#btnPause').setAttribute('aria-pressed', String(app.paused)); $('#btnPause').textContent = app.paused ? 'Wznów' : 'Pauza'; }
+function setTel(i) { app.tel = Math.max(0, Math.min(TELE.length - 1, i)); markDirty(); syncControls(); }
+function setRudder(a, fromSlider) { app.rudder = Math.max(-35, Math.min(35, Math.round(a))); markDirty(); syncControls(fromSlider); }
+function setThr(v) { if (app.ship.thrusterF <= 0) return; app.thr = Math.max(-1, Math.min(1, v)); markDirty(); syncControls(); }
+function setTug(which, v) {
+  const g = tugGroups(app.ship); v = Math.max(-1, Math.min(1, v));
+  if (which === 'bow' && g.nF > 0) app.tugBow = v;
+  if (which === 'stern' && g.nA > 0) app.tugStern = v;
+  markDirty(); syncControls();
+}
+
+function onKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.type !== 'range') || t.tagName === 'TEXTAREA')) return;
+  if (t && t.tagName === 'INPUT' && t.type === 'range' && e.key.startsWith('Arrow')) return;   // zostaw natywne strzałki na suwakach
+  const k = e.key.toLowerCase(); let used = true;
+  if (e.key === 'ArrowUp') setTel(app.tel + 1);
+  else if (e.key === 'ArrowDown') setTel(app.tel - 1);
+  else if (e.key === 'ArrowLeft') setRudder(app.rudder - 5);
+  else if (e.key === 'ArrowRight') setRudder(app.rudder + 5);
+  else if (k === 'c') setRudder(0);
+  else if (k === 'q') setThr(app.thr - 0.25);
+  else if (k === 'e') setThr(app.thr + 0.25);
+  else if (k === 'z') setTug('bow', app.tugBow - 0.25);
+  else if (k === 'x') setTug('bow', app.tugBow + 0.25);
+  else if (k === 'n') setTug('stern', app.tugStern - 0.25);
+  else if (k === 'm') setTug('stern', app.tugStern + 0.25);
+  else if (e.key === ' ') { if (t && t.tagName === 'BUTTON') return; togglePause(); }
+  else if (k === 'b') rewind(15);
+  else if (k === 'r') loadScenario();
+  else if (k === 'f') setFollow(!app.follow);
+  else if (k === 'h') fitPort();
+  else if (k === 'p') setPanel(document.documentElement.dataset.panel !== 'compact');
+  else if (e.key === '+' || e.key === '=') zoomBy(1.3);
+  else if (e.key === '-') zoomBy(1 / 1.3);
+  else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); used = false; }
+  else used = false;
+  if (used) e.preventDefault();
+}
+
+function syncWind() {
+  $('#windSpd').value = app.windSpd; $('#windDir').value = app.windFrom;
+  $('#windSpdTxt').textContent = f0.format(app.windSpd) + ' m/s · ' + f0.format(app.windSpd * 1.944) + ' kn';
+  const d = app.windFrom; const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  $('#windDirTxt').textContent = String(d).padStart(3, '0') + '° (' + names[Math.round(d / 45) % 8] + ')';
+  $('#windArrow').setAttribute('transform', 'rotate(' + (d + 180) + ')');
+  $('#windTxt').textContent = app.windSpd > 0 ? f0.format(app.windSpd) + ' m/s z ' + String(d).padStart(3, '0') + '°' : 'cisza';
+}
+
+function syncControls(fromSlider) {
+  const ship = app.ship; if (!ship) return;
+  TELE.forEach((_, i) => ui['tele' + i].setAttribute('aria-pressed', String(i === app.tel)));
+  if (!fromSlider) $('#rudSlider').value = app.rudder;
+  document.querySelectorAll('#rudPresets button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.a === app.rudder)));
+  $('#rudOrdTxt').textContent = app.rudder === 0 ? 'środek' : (app.rudder < 0 ? 'lewo ' : 'prawo ') + Math.abs(app.rudder) + '°';
+  const g = tugGroups(ship);
+  const hasThr = ship.thrusterF > 0;
+  $('#thrSlider').disabled = !hasThr; $('#fThr').classList.toggle('off', !hasThr);
+  $('#bowSlider').disabled = g.nF === 0; $('#fBow').classList.toggle('off', g.nF === 0);
+  $('#sternSlider').disabled = g.nA === 0; $('#fStern').classList.toggle('off', g.nA === 0);
+  $('#thrSlider').value = Math.round(app.thr * 100);
+  $('#bowSlider').value = Math.round(app.tugBow * 100);
+  $('#sternSlider').value = Math.round(app.tugStern * 100);
+  const pct = (v) => (v === 0 ? '0 %' : (v < 0 ? '← lewo ' : 'prawo → ') + Math.abs(Math.round(v * 100)) + ' %');
+  $('#thrTxt').textContent = hasThr ? pct(app.thr) : 'brak';
+  $('#bowTxt').textContent = g.nF ? pct(app.tugBow) : 'brak';
+  $('#sternTxt').textContent = g.nA ? pct(app.tugStern) : 'brak';
+  $('#thrInfo').textContent = hasThr ? 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t, słabnie z prędkością' : 'ten statek nie ma steru dziobowego';
+  $('#bowInfo').textContent = g.nF ? g.nF + ' × ' + ship.spec.tug.bpT + ' t uciągu' : 'brak: dziób obsługuje ster dziobowy';
+  $('#sternInfo').textContent = g.nA ? g.nA + ' × ' + ship.spec.tug.bpT + ' t uciągu' : '';
+  syncWind();
+}
+
+function renderShipInfo() {
+  const sh = app.ship, sp = sh.spec, g = tugGroups(sh);
+  $('#shipName').textContent = sp.name + (app.loading === 'laden' ? ', załadowany' : ', w balaście');
+  $('#scenName').textContent = SCEN[app.scen].name;
+  $('#scenHint').textContent = SCEN[app.scen].hint;
+  const kv = [
+    ['Długość × szer.', f0.format(sh.L) + ' × ' + f0.format(sh.B) + ' m'],
+    ['Zanurzenie', f1.format(sh.T) + ' m'],
+    ['Wyporność', f0.format(sh.disp / 1e6) + ' kt'],
+    ['Prędkość proj.', f1.format(sp.vDesignKn) + ' kn'],
+    ['Śruba', sp.prop === 'CPP' ? 'nastawna' : 'stała (FPP)'],
+    ['Holowniki', g.nF + g.nA + ' × ' + sp.tug.bpT + ' t'],
+  ];
+  $('#shipKv').innerHTML = kv.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('');
+  TELE.forEach((t, i) => { ui['tele' + i].querySelector('.sp').textContent = t.nu > 0 ? '≈ ' + f1.format(t.nu * sh.vD / KN) + ' kn' : (t.nu < 0 ? 'wstecz' : ''); });
+  const fpp = sp.prop === 'FPP';
+  $('#whyList').innerHTML = [
+    '<b>Kontury to symulacja w przód.</b> Kopia stanu statku jest liczona 90 s tym samym modelem co gra, przy zamrożonych nastawach. Dlatego kontury uwzględniają bezwładność, opóźnienia maszyny, steru i holowników, a nie tylko prostą ekstrapolację.',
+    '<b>Telegraf nie działa natychmiast.</b> Ten statek rozpędza maszynę w ' + f0.format(sh.tUp) + ' s, zwalnia w ' + f0.format(sh.tDown) + ' s' + (fpp ? ', a przed nawrotem śruba stałego skoku odczekuje ' + f0.format(sh.tHold) + ' s po zatrzymaniu obrotów. Dlatego hamowanie trzeba planować z wyprzedzeniem.' : '. Śruba nastawna zmienia kierunek ciągu bez zatrzymywania obrotów, więc nawrót jest szybszy.'),
+    '<b>Ster ma ograniczoną szybkość</b> (2,3°/s: 35° zajmuje 15 s) i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
+    '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.',
+    '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit to 0,15 m/s.',
+    '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
+  ].map((t) => '<li>' + t + '</li>').join('');
+}
+
+function showBanner(hit) {
+  const b = $('#banner'); b.hidden = false;
+  const v = f2.format(hit.vin), a = f0.format(hit.angle);
+  let title, text, tone = 'bad';
+  if (hit.kind === 'quay') {
+    if (hit.ok) { title = 'Dobicie udane'; tone = 'ok'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15) i kąt ' + a + '° (limit 6°). Odbojnice przyjmą taką energię.'; }
+    else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15), kąt ' + a + '° (limit 6°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > 0.15 ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
+  } else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  b.dataset.tone = tone;
+  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button></div>';
+  $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
+}
+function hideBanner() { $('#banner').hidden = true; }
+
+/* ============================================================
+   7. KAMERA I WIDOK
+   ============================================================ */
+let game = null, scene = null, view = null, pal = null;
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const mapEl = $('#map');
+
+function cssSize() { const r = mapEl.getBoundingClientRect(); return [Math.max(2, Math.round(r.width)), Math.max(2, Math.round(r.height))]; }
+function worldToCss(X, Y) {
+  const w = game.scale.width, h = game.scale.height;
+  return [((X - view.cx) * view.zoom + w / 2) / dpr, ((Y - view.cy) * view.zoom + h / 2) / dpr];
+}
+function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 7000 * dpr * 1.4; return Math.max(min, Math.min(3.2 * dpr, z)); }
+function zoomBy(k) { view.zoom = clampZoom(view.zoom * k); }
+function setFollow(v) { app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v)); }
+function fitPort() {
+  const [w, h] = cssSize(); setFollow(false);
+  view.cx = 0; view.cy = -330;                       // środek portu razem z podejściem (X wschód, Y = −północ)
+  view.zoom = clampZoom(Math.min(w / 1700, h / 1350) * dpr);
+}
+function fitShip() {
+  const [w, h] = cssSize();
+  view.zoom = clampZoom(Math.min(w, h) * 0.2 / app.ship.L * dpr * (app.ship.L > 300 ? 1.15 : 1));
+  setFollow(true);
+}
+
+/* ============================================================
+   8. RYSOWANIE (Phaser Graphics)
+   ============================================================ */
+const hex = (n) => parseInt(n.replace('#', ''), 16);
+function readPal() {
+  const cs = getComputedStyle(document.documentElement);
+  const c = (n) => hex(cs.getPropertyValue(n).trim() || '#808080');
+  return {
+    key: cs.getPropertyValue('--sea').trim() + cs.getPropertyValue('--hull').trim(),
+    sea: c('--sea'), seagrid: c('--seagrid'), land: c('--land'), landedge: c('--landedge'), stone: c('--stone'),
+    hull: c('--hull'), hulledge: c('--hulledge'), deck: c('--deck'), bridge: c('--bridge'),
+    predict: c('--predict'), assist: c('--assist'), port: c('--port'), stbd: c('--stbd'), danger: c('--danger'), accent: c('--accent'), fg: c('--fg'),
+  };
+}
+
+const bw = (s, bx, by) => { const c = Math.cos(s.psi), sn = Math.sin(s.psi); return { x: s.y + bx * sn + by * c, y: -(s.x + bx * c - by * sn) }; };
+const bodyPts = (s, poly) => poly.map((p) => bw(s, p[0], p[1]));
+const rectBody = (s, x0, x1, y0, y1) => [bw(s, x0, y0), bw(s, x1, y0), bw(s, x1, y1), bw(s, x0, y1)];
+const WX = (north, east) => ({ x: east, y: -north });
+
+function fillRectN(g, x0, x1, y0, y1) { g.fillRect(y0, -x1, y1 - y0, x1 - x0); }
+
+function dashLine(g, pts, dash, gap) {
+  let on = true, rem = dash;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    let ax = pts[i].x, ay = pts[i].y; const bx = pts[i + 1].x, by = pts[i + 1].y;
+    let len = Math.hypot(bx - ax, by - ay); const ux = (bx - ax) / (len || 1), uy = (by - ay) / (len || 1);
+    while (len > 1e-9) {
+      const take = Math.min(rem, len);
+      const nx = ax + ux * take, ny = ay + uy * take;
+      if (on) g.lineBetween(ax, ay, nx, ny);
+      ax = nx; ay = ny; len -= take; rem -= take;
+      if (rem <= 1e-9) { on = !on; rem = on ? dash : gap; }
+    }
+  }
+}
+
+function arrow(g, x0, y0, x1, y1, headW, headL) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < 1e-6) return;
+  const ux = dx / len, uy = dy / len, hl = Math.min(headL, len * 0.7);
+  g.lineBetween(x0, y0, x1 - ux * hl * 0.5, y1 - uy * hl * 0.5);
+  g.fillTriangle(x1, y1, x1 - ux * hl - uy * headW, y1 - uy * hl + ux * headW, x1 - ux * hl + uy * headW, y1 - uy * hl - ux * headW);
+}
+
+function drawStatic(g) {
+  g.clear();
+  g.fillStyle(pal.land, 1); g.fillRect(-9000, -9000, 18000, 18000);
+  g.fillStyle(pal.sea, 1); WATER.forEach((r) => fillRectN(g, r.x0, r.x1, r.y0, r.y1));
+  g.fillStyle(pal.stone, 1);
+  LAND.filter((r) => r.kind === 'mole').forEach((r) => fillRectN(g, r.x0, r.x1, r.y0, r.y1));
+  g.lineStyle(3, pal.landedge, 1);
+  g.strokePoints(COAST.map(([n, e]) => WX(n, e)), false, false);
+  // nabrzeże: krawędź, odbojnice, pachołki
+  g.lineStyle(7, pal.stone, 1); const q0 = WX(BERTH.xFace, -700), q1 = WX(BERTH.xFace, 700); g.lineBetween(q0.x, q0.y, q1.x, q1.y);
+  g.fillStyle(pal.landedge, 1);
+  for (let y = -690; y <= 690; y += 30) { const p = WX(BERTH.xFace - 2.5, y); g.fillRect(p.x - 1.2, p.y - 1.5, 2.4, 6); }
+  for (let y = -700; y <= 700; y += 50) { const p = WX(BERTH.xFace + 6, y); g.fillCircle(p.x, p.y, 3.2); }
+  // główki: światła wejściowe (czerwone z lewej, zielone z prawej przy wejściu)
+  const lp = WX(-30, -200), ls = WX(-30, 200);
+  g.fillStyle(pal.port, 1); g.fillCircle(lp.x, lp.y, 12); g.fillStyle(pal.stbd, 1); g.fillCircle(ls.x, ls.y, 12);
+  g.lineStyle(2, pal.sea, 1); g.strokeCircle(lp.x, lp.y, 12); g.strokeCircle(ls.x, ls.y, 12);
+}
+
+function drawGrid(g) {
+  g.clear();
+  const z = view.zoom, gw = game.scale.width, gh = game.scale.height;
+  const wv = { x: view.cx - gw / 2 / z, y: view.cy - gh / 2 / z, right: view.cx + gw / 2 / z, bottom: view.cy + gh / 2 / z };
+  const NICE = [10, 50, 100, 500, 1000, 5000];
+  const sp = NICE.find((n) => n * z / dpr >= 40) || 5000;
+  const x0 = Math.floor(wv.x / sp) * sp, x1 = wv.right, y0 = Math.floor(wv.y / sp) * sp, y1 = wv.bottom;
+  const px = dpr / z;
+  for (let k = 0; ; k++) {
+    const X = x0 + k * sp; if (X > x1) break;
+    const major = Math.round(X / sp) % 5 === 0;
+    g.lineStyle(px * (major ? 1.2 : 0.8), pal.seagrid, major ? 0.75 : 0.45); g.lineBetween(X, wv.y, X, y1);
+  }
+  for (let k = 0; ; k++) {
+    const Y = y0 + k * sp; if (Y > y1) break;
+    const major = Math.round(Y / sp) % 5 === 0;
+    g.lineStyle(px * (major ? 1.2 : 0.8), pal.seagrid, major ? 0.75 : 0.45); g.lineBetween(wv.x, Y, x1, Y);
+  }
+  // oś toru wodnego
+  g.lineStyle(px * 1.4, pal.landedge, 0.7);
+  dashLine(g, [WX(-3000, 0), WX(-60, 0)], px * 12, px * 9);
+  // pole dobijania
+  g.lineStyle(px * 1.6, pal.accent, 0.9);
+  const b = [WX(BERTH.xFace, BERTH.y0), WX(BERTH.xFace - BERTH.depth, BERTH.y0), WX(BERTH.xFace - BERTH.depth, BERTH.y1), WX(BERTH.xFace, BERTH.y1)];
+  dashLine(g, [b[0], b[1], b[2], b[3]], px * 9, px * 6);
+  return { sp };
+}
+
+function drawShipBody(g, ship, s, ghost) {
+  const hullPts = bodyPts(s, ship.outline);
+  const a = ghost ? ghost.alpha : 1;
+  g.fillStyle(ghost ? ghost.color : pal.hull, ghost ? ghost.fill : 1);
+  g.fillPoints(hullPts, true, true);
+  g.lineStyle(ghost ? ghost.px * ghost.lw : view.px * 1.6, ghost ? ghost.color : pal.hulledge, ghost ? a : 1);
+  g.strokePoints(hullPts, true, true);
+  if (ghost) return hullPts;
+  const half = ship.B / 2;
+  for (const d of ship.decor) {
+    if (d.kind === 'line') {
+      g.fillStyle(pal.deck, 0.9); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half * (d.w < 0.1 ? 0.25 : 1), d.w * half * (d.w < 0.1 ? 0.25 : 1)), true, true);
+    } else if (d.kind === 'bridge') {
+      g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half); g.fillPoints(p, true, true);
+      g.lineStyle(view.px * 1.2, pal.hulledge, 0.9); g.strokePoints(p, true, true);
+    } else {
+      g.fillStyle(pal.deck, 0.75); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half), true, true);
+    }
+  }
+  // światła burtowe
+  const lp = bw(s, 0.3 * ship.L, -half * 0.9), ls = bw(s, 0.3 * ship.L, half * 0.9);
+  g.fillStyle(pal.port, 1); g.fillCircle(lp.x, lp.y, view.px * 3.4); g.fillStyle(pal.stbd, 1); g.fillCircle(ls.x, ls.y, view.px * 3.4);
+  return hullPts;
+}
+
+function drawRudder(g, ship, s, ctlRud) {
+  const len = Math.max(9, ship.L * 0.045), x = -0.5 * ship.L;
+  const blade = (d, alpha, w) => {
+    const p0 = bw(s, x, 0), p1 = bw(s, x - len * Math.cos(d), -len * Math.sin(d));
+    g.lineStyle(view.px * w, pal.accent, alpha); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+  };
+  blade(ctlRud * DEG, 0.45, 2);
+  blade(s.rudder, 1, 4);
+}
+
+function drawAssist(g, ship, s, ctl) {
+  const px = view.px, half = ship.B / 2;
+  // ster dziobowy
+  if (ship.thrusterF > 0 && Math.abs(ctl.thruster) > 0.001) {
+    const eff = 1 / (1 + Math.pow(s.u / 2.0, 2));
+    const f = ctl.thruster * eff;
+    const p0 = bw(s, ship.thrusterX, 0), side = bw(s, ship.thrusterX, 1), dir = { x: side.x - p0.x, y: side.y - p0.y };
+    const len = px * (14 + 50 * Math.abs(f)) * Math.sign(f);
+    g.lineStyle(px * 3, pal.assist, 1); g.fillStyle(pal.assist, 1);
+    arrow(g, p0.x, p0.y, p0.x + dir.x * len, p0.y + dir.y * len, px * 6, px * 12);
+  }
+  // holowniki
+  const gr = tugGroups(ship);
+  const groups = [];
+  if (gr.nF > 0) groups.push({ n: gr.nF, x: 0.38 * ship.L, p: ctl.tugs[0].p, bp: ctl.tugs[0].bp, idx: 0 });
+  if (gr.nA > 0) groups.push({ n: gr.nA, x: -0.38 * ship.L, p: ctl.tugs[ctl.tugs.length - 1].p, bp: ctl.tugs[ctl.tugs.length - 1].bp, idx: ctl.tugs.length - 1 });
+  const V = Math.hypot(s.u, s.v), eff = Math.max(0, Math.min(1, (3.6 - V) / 1.6));
+  for (const t of groups) {
+    const active = Math.abs(t.p) > 0.001;
+    const sideDir = t.p >= 0 ? 1 : -1;             // kierunek siły na statek w osi y statku
+    const byc = -sideDir * (half + 15);
+    const alpha = active ? (eff > 0.01 ? 1 : 0.35) : 0.35;
+    for (let i = 0; i < t.n; i++) {
+      const bx = t.x + (i - (t.n - 1) / 2) * 14;
+      const loc = [[-15, -5], [10, -5], [15, -2.5], [15, 2.5], [10, 5], [-15, 5]];
+      const poly = loc.map(([u, w]) => bw(s, bx + w, byc + sideDir * u));
+      g.fillStyle(pal.assist, alpha * 0.9); g.fillPoints(poly, true, true);
+      g.lineStyle(px * 1.2, pal.hulledge, alpha); g.strokePoints(poly, true, true);
+    }
+    const F = (s.tugF[t.idx] ?? 0) / (t.bp || 1);   // siła rzeczywista (z opóźnieniem), znak: + w prawo
+    if (Math.abs(F) > 0.01) {
+      const a = bw(s, t.x, -Math.sign(F) * half), dirp = bw(s, t.x, Math.sign(F)), dx = dirp.x - bw(s, t.x, 0).x, dy = dirp.y - bw(s, t.x, 0).y;
+      const len = px * (16 + 56 * Math.abs(F));
+      g.lineStyle(px * 3, pal.assist, 1); g.fillStyle(pal.assist, 1);
+      arrow(g, a.x, a.y, a.x + dx * len, a.y + dy * len, px * 6, px * 12);
+    }
+  }
+}
+
+function drawLateral(g, ship, s) {
+  const px = view.px;
+  for (const sx of [0.5, -0.5]) {
+    const bx = sx * ship.L;
+    const ub = s.u, vb = s.v + s.r * bx;                       // składowa boczna punktu
+    if (Math.abs(vb) < 0.01) continue;
+    const p0 = bw(s, bx, 0), p1 = bw(s, bx, Math.sign(vb));
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    const len = px * Math.min(120, Math.abs(vb) * 160);
+    g.lineStyle(px * 2.4, pal.accent, 1); g.fillStyle(pal.accent, 1);
+    arrow(g, p0.x, p0.y, p0.x + dx * len, p0.y + dy * len, px * 5, px * 9);
+  }
+}
+
+// Strzałka ruchu: pokazuje, w którą stronę kadłub naprawdę się porusza (wstecz = strzałka w stronę rufy).
+function drawMotion(g, ship, s) {
+  const V = Math.hypot(s.u, s.v); if (V < 0.05) return;
+  const astern = s.u < -0.05, px = view.px;
+  const lenPx = 18 + Math.min(70, V / KN * 5), lenM = lenPx * px;
+  const p0 = bw(s, 0, 0), p1 = bw(s, s.u / V * lenM, s.v / V * lenM);
+  g.lineStyle(px * 2.6, pal.accent, 0.95); g.fillStyle(pal.accent, 0.95);
+  arrow(g, p0.x, p0.y, p1.x, p1.y, px * 6, px * 12);
+  if (astern) {
+    const tip = bw(s, s.u / V * (lenM + 16 * px), s.v / V * (lenM + 16 * px));
+    putLabel('WSTECZ ' + f1.format(V / KN) + ' kn', tip.x, tip.y, 'ast', 0, 0);
+  }
+}
+
+const labelPool = []; let labelUsed = 0, placed = [];
+function putLabel(text, X, Y, cls, dx = 0, dy = 0) {
+  let el = labelPool[labelUsed];
+  if (!el) { el = document.createElement('div'); $('#labels').appendChild(el); labelPool.push(el); }
+  labelUsed++;
+  const [sx, sy0] = worldToCss(X, Y);
+  let sy = sy0;
+  if (cls !== 'geo') {                              // odsuwaj etykiety, które by się nakładały
+    for (let tries = 0; tries < 6; tries++) {
+      if (!placed.some((q) => Math.abs(q[0] - (sx + dx)) < 64 && Math.abs(q[1] - (sy + dy)) < 17)) break;
+      sy += 17;
+    }
+    placed.push([sx + dx, sy + dy]);
+  }
+  const cn = 'lab ' + cls; if (el._c !== cn) { el.className = cn; el._c = cn; }
+  if (el._t !== text) { el.textContent = text; el._t = text; }
+  el.hidden = false;
+  el.style.transform = 'translate(' + (sx + dx).toFixed(1) + 'px,' + (sy + dy).toFixed(1) + 'px) translate(-50%,-50%)';
+}
+function endLabels() { for (let i = labelUsed; i < labelPool.length; i++) labelPool[i].hidden = true; labelUsed = 0; placed = []; }
+
+function drawPrediction(g) {
+  const P = app.pred, ship = app.ship; if (!P) return;
+  const px = view.px;
+  const path = P.path.map((p) => WX(p.x, p.y));
+  g.lineStyle(px * 1.6, pal.predict, 0.7);
+  dashLine(g, path, px * 8, px * 6);
+  // znaczniki co 10 s
+  g.fillStyle(pal.predict, 0.8);
+  P.path.forEach((p, i) => { if (p.t > 0 && p.t % 10 === 0 && p.t % 30 !== 0) { const q = WX(p.x, p.y); g.fillCircle(q.x, q.y, px * 2.2); } });
+  const alphas = { 30: [0.14, 1], 60: [0.10, 0.72], 90: [0.06, 0.48] };
+  for (const m of P.marks) {
+    const [fa, sa] = alphas[m.t];
+    drawShipBody(g, ship, m.st, { color: pal.predict, fill: fa, alpha: sa, px, lw: 2 });
+  }
+  if (P.contact) {
+    const c = P.contact, tone = c.hit.ok ? pal.stbd : pal.danger;
+    drawShipBody(g, ship, c.st, { color: tone, fill: 0.2, alpha: 1, px, lw: 2.4 });
+    const tip = bw(c.st, 0.5 * ship.L + 10, 0);
+    const txt = (c.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + c.t + ' s · ' + f2.format(c.hit.vin) + ' m/s';
+    putLabel(txt, tip.x, tip.y, c.hit.ok ? 'okc' : 'warn', 0, -16);
+  }
+}
+
+function drawFrame() {
+  const g = scene.gDyn, ship = app.ship, s = app.s; g.clear();
+  const ctl = makeCtl();
+  drawPrediction(g);
+  drawShipBody(g, ship, s, null);
+  drawRudder(g, ship, s, app.rudder);
+  drawAssist(g, ship, s, ctl);
+  drawLateral(g, ship, s);
+  drawMotion(g, ship, s);
+  {
+    const bm = berthMetrics(ship, s);
+    if (!app.contact && bm.nearN > 0 && bm.gap > 0.5 && bm.gap < 400) {
+      const a = WX(bm.nearN, bm.nearE), b = WX(BERTH.xFace, bm.nearE), ok = bm.gap <= BERTH_LIM.gap && bm.closing <= BERTH_LIM.v && bm.ang <= BERTH_LIM.ang && bm.inBerth;
+      g.lineStyle(view.px * 1.6, ok ? pal.stbd : pal.accent, 0.95); dashLine(g, [a, b], view.px * 6, view.px * 4);
+      g.fillStyle(ok ? pal.stbd : pal.accent, 0.95); g.fillCircle(a.x, a.y, view.px * 2.8);
+      putLabel(f1.format(bm.gap) + ' m', (a.x + b.x) / 2, (a.y + b.y) / 2, 'gap', 28, 0);
+    }
+  }
+  // etykiety geograficzne
+  const bl = WX(BERTH.xFace + 26, -170);                 // podpis na lądzie, żeby nie zasłaniał statku
+  putLabel('Nabrzeże 1', bl.x, bl.y, 'geo', 0, 0);
+  const ent = WX(-140, 0); putLabel('Wejście', ent.x + 70, ent.y, 'geo', 0, 0);
+  endLabels();
+}
+
+/* ============================================================
+   9. PĘTLA PHASERA, WEJŚCIE (mysz, dotyk), HUD
+   ============================================================ */
+let hudAt = 0;
+function updateHud(now) {
+  if (now - hudAt < 70) return; hudAt = now;
+  const s = app.s, ship = app.ship;
+  const sog = Math.hypot(s.u, s.v) / KN;
+  const astern = s.u < -0.05;                           // ruch wstecz: składowa wzdłużna ujemna
+  $('#hSog').textContent = (astern ? '−' : '') + f1.format(sog);
+  $('#hAst').hidden = !astern;
+  $('#hHdg').textContent = String(Math.round(wrap360(s.psi / DEG)) % 360).padStart(3, '0');
+  const rot = s.r / DEG * 60;
+  $('#hRot').textContent = (Math.abs(rot) < 0.05 ? '' : rot > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rot));
+  const vbow = s.v + s.r * ship.L / 2, vst = s.v - s.r * ship.L / 2;
+  const arr = (v) => (Math.abs(v) < 0.005 ? '' : v > 0 ? 'P→ ' : '←L ');
+  $('#hBow').textContent = arr(vbow) + f2.format(Math.abs(vbow));
+  $('#hStern').textContent = arr(vst) + f2.format(Math.abs(vst));
+  $('#hU').textContent = f1.format(s.u / KN);
+  const t = Math.floor(s.t), mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+  $('#clock').textContent = mm + ':' + ss;
+  // ster
+  $('#rudAct').style.left = ((s.rudder / DEG + 35) / 70 * 100) + '%';
+  $('#rudActTxt').textContent = (Math.abs(s.rudder / DEG) < 0.05 ? 'środek' : (s.rudder < 0 ? 'lewo ' : 'prawo ') + f1.format(Math.abs(s.rudder / DEG)) + '°');
+  // telegraf: wskaźnik rzeczywistych obrotów wyrównany do rzędów
+  const rh = ui.tele8.offsetHeight || 26, pitch = rh + 2, nu = s.nu;
+  let pos = 0;                                              // indeks (float) w tablicy TELE
+  for (let i = 0; i < TELE.length - 1; i++) { if (nu >= TELE[i].nu && nu <= TELE[i + 1].nu) { pos = i + (nu - TELE[i].nu) / (TELE[i + 1].nu - TELE[i].nu); break; } }
+  const disp = (TELE.length - 1) - pos, yMk = disp * pitch + rh / 2, yStop = ((TELE.length - 1) - TELE_STOP) * pitch + rh / 2;
+  $('#teleMk').style.top = yMk + 'px';
+  const fill = $('#teleFill'); fill.style.top = Math.min(yMk, yStop) + 'px'; fill.style.height = Math.abs(yMk - yStop) + 'px';
+  $('#teleGauge').style.height = (TELE.length * pitch - 2) + 'px';
+  // status maszyny
+  const cmd = TELE[app.tel].nu; let txt, tone = 'ok';
+  const fpp = ship.spec.prop === 'FPP';
+  if (s.hold > 0) { txt = 'Zmiana kierunku: przerwa jeszcze ' + f0.format(s.hold) + ' s. Śruba stałego skoku musi odczekać po zatrzymaniu.'; tone = 'wait'; }
+  else if (fpp && cmd * s.nu < 0) { txt = 'Zmiana kierunku: najpierw obroty muszą spaść do zera (' + f0.format(Math.abs(s.nu) * 100) + ' %).'; tone = 'wait'; }
+  else if (Math.abs(cmd - s.nu) > 0.01) { txt = 'Obroty ' + (Math.abs(cmd) > Math.abs(s.nu) ? 'rosną' : 'maleją') + ': ' + f0.format(Math.abs(s.nu) * 100) + ' % → ' + f0.format(Math.abs(cmd) * 100) + ' %.'; tone = 'ramp'; }
+  else txt = 'Obroty ustalone: ' + f0.format(Math.abs(s.nu) * 100) + ' %.';
+  $('#teleStatusTxt').textContent = txt; $('#teleStatus').dataset.tone = tone; $('#teleStatus').title = txt;
+  // siły holowników (rzeczywiste, z opóźnieniem)
+  const gr = tugGroups(ship), V = Math.hypot(s.u, s.v), eff = Math.max(0, Math.min(1, (3.6 - V) / 1.6));
+  const setBar = (id, idx, bp) => {
+    const bar = $(id); if (bp <= 0 || idx < 0) { bar.style.width = '0'; return; }
+    const F = (s.tugF[idx] ?? 0) / bp; const w = Math.min(1, Math.abs(F)) * 50;
+    bar.style.width = w + '%'; bar.style.left = F >= 0 ? '50%' : (50 - w) + '%';
+  };
+  let ix = 0;
+  if (gr.nF) { setBar('#bowBar', ix, gr.nF * gr.bp); $('#bowInfo').textContent = gr.nF + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; ix++; }
+  if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
+  if (ship.thrusterF > 0) { const te = 1 / (1 + Math.pow(s.u / 2, 2)); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
+  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s.';
+  // karta dobijania: pokazuj, gdy statek jest w basenie i najbliżej nabrzeża niż 400 m
+  const bm = berthMetrics(ship, s), box = $('#berth');
+  const show = !app.contact && bm.nearN > 0 && bm.gap < 400 && bm.gap > -1;
+  if (show) { const h = berthHtml(bm, app.pred); if (box._h !== h) { box.innerHTML = h; box._h = h; } }
+  if (box.hidden === show) box.hidden = !show;
+  // tabela predykcji
+  renderPred();
+}
+
+function renderPred() {
+  const P = app.pred, box = $('#pred'); if (!P) { box.innerHTML = ''; return; }
+  const s = app.s;
+  const rows = HORIZONS.map((h) => {
+    const m = P.marks.find((x) => x.t === h);
+    const al = { 30: 1, 60: 0.72, 90: 0.48 }[h];
+    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.ok ? 'po dobiciu' : 'po kontakcie') : '') + '</td></tr>';
+    const d = Math.hypot(m.st.x - s.x, m.st.y - s.y);
+    return '<tr><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td>' + String(Math.round(wrap360(m.st.psi / DEG)) % 360).padStart(3, '0') + '°</td><td>' + (m.st.u < -0.05 ? '−' : '') + f1.format(Math.hypot(m.st.u, m.st.v) / KN) + ' kn</td><td>' + f0.format(d) + ' m</td></tr>';
+  });
+  let extra = '';
+  if (P.contact) extra = '<tr class="' + (P.contact.hit.ok ? 'okc' : 'warn') + '"><td colspan="4">' + (P.contact.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + P.contact.t + ' s, ' + f2.format(P.contact.hit.vin) + ' m/s, kąt ' + f0.format(P.contact.hit.angle) + '°</td></tr>';
+  const html = '<table><thead><tr><th>Za</th><th>Kurs</th><th>Prędk.</th><th>Droga</th></tr></thead><tbody>' + rows.join('') + extra + '</tbody></table>';
+  if (box._h !== html) { box.innerHTML = html; box._h = html; }
+}
+
+function updateScale() {
+  const NICE = [10, 20, 50, 100, 200, 500, 1000, 2000];
+  const ppm = view.zoom / dpr;
+  const len = NICE.find((n) => n * ppm >= 70) || 2000;
+  $('#scaleBar').style.width = (len * ppm) + 'px';
+  $('#scaleTxt').textContent = len >= 1000 ? (len / 1000) + ' km' : len + ' m';
+}
+
+function startPhaser() {
+  const [w0, h0] = cssSize();
+  view = { cx: 0, cy: 0, zoom: 0.6 * dpr, px: 1 / (0.6 * dpr) * dpr, snapNext: true, fitShip: true };
+  pal = readPal();
+
+  class MapScene extends Phaser.Scene {
+    constructor() { super('map'); }
+    create() {
+      scene = this;
+      this.gStatic = this.add.graphics().setDepth(0);
+      this.gGrid = this.add.graphics().setDepth(1);
+      this.gDyn = this.add.graphics().setDepth(2);
+      this.cameras.main.setBackgroundColor(pal.sea);
+      drawStatic(this.gStatic);
+      // wejście: przeciąganie, kółko, szczypanie
+      this.input.addPointer(1);
+      this.input.on('pointermove', (p) => {
+        const p1 = this.input.pointer1, p2 = this.input.pointer2;
+        if (p1.isDown && p2.isDown) {
+          const d = Phaser.Math.Distance.Between(p1.x, p1.y, p2.x, p2.y);
+          if (this._pd) view.zoom = clampZoom(view.zoom * d / this._pd);
+          this._pd = d; return;
+        }
+        this._pd = 0;
+        if (p.isDown && p.prevPosition) {
+          const dx = p.x - p.prevPosition.x, dy = p.y - p.prevPosition.y;
+          if (Math.abs(dx) + Math.abs(dy) > 0) { if (app.follow) setFollow(false); view.cx -= dx / view.zoom; view.cy -= dy / view.zoom; }
+        }
+      });
+      this.input.on('pointerup', () => { this._pd = 0; });
+      this.input.on('wheel', (p, objs, dx, dy) => {
+        const k = Math.exp(-dy * 0.0016);
+        const nz = clampZoom(view.zoom * k);
+        if (!app.follow) {
+          const w = game.scale.width, h = game.scale.height;
+          const wx = view.cx + (p.x - w / 2) / view.zoom, wy = view.cy + (p.y - h / 2) / view.zoom;
+          view.zoom = nz; view.cx = wx - (p.x - w / 2) / nz; view.cy = wy - (p.y - h / 2) / nz;
+        } else view.zoom = nz;
+      });
+    }
+    update(time, delta) {
+      const dt = Math.min(delta / 1000, 0.1);
+      if (readPal().key !== pal.key) { pal = readPal(); this.cameras.main.setBackgroundColor(pal.sea); drawStatic(this.gStatic); }
+      advance(dt);
+      const now = performance.now();
+      if (app.contact) app.pred = null;               // po zetknięciu statek stoi, predykcja nie ma sensu
+      else if (app.predDirty || now - app.predAt > 90) { app.pred = predict(); app.predDirty = false; app.predAt = now; }
+      if (view.fitShip) { fitShip(); view.fitShip = false; }
+      view.px = dpr / view.zoom;
+      // kamera: środek między statkiem a najdalszym konturem, żeby cała predykcja mieściła się w kadrze
+      let tx = app.s.y, ty = -app.s.x;
+      const last = app.pred && (app.pred.contact ? app.pred.contact.st : app.pred.marks.length ? app.pred.marks[app.pred.marks.length - 1].st : null);
+      if (last) { tx += (last.y - app.s.y) * 0.5; ty += -(last.x - app.s.x) * 0.5; }
+      if (app.follow) {
+        if (view.snapNext) { view.cx = tx; view.cy = ty; view.snapNext = false; }
+        else { const k = Math.min(1, dt * 3); view.cx += (tx - view.cx) * k; view.cy += (ty - view.cy) * k; }
+      }
+      const cam = this.cameras.main;
+      cam.setZoom(view.zoom); cam.centerOn(view.cx, view.cy);
+      drawGrid(this.gGrid);
+      drawFrame();
+      updateScale();
+      updateHud(now);
+    }
+  }
+
+  game = new Phaser.Game({
+    type: Phaser.AUTO, parent: mapEl, width: w0 * dpr, height: h0 * dpr,
+    backgroundColor: pal.sea, banner: false, disableContextMenu: true,
+    scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr },
+    render: { antialias: true, roundPixels: false },
+    audio: { noAudio: true },
+    scene: MapScene,
+  });
+  new ResizeObserver(() => { const [w, h] = cssSize(); if (scene && game && game.scale) game.scale.resize(w * dpr, h * dpr); }).observe(mapEl);
+}
+
+/* ============================================================
+   10. START
+   ============================================================ */
+function boot() {
+  buildUI();
+  loadScenario();
+  try { startPhaser(); }
+  catch (err) {
+    const d = document.createElement('div'); d.className = 'fatal';
+    d.innerHTML = '<div><strong>Nie udało się uruchomić Phasera.</strong><p>Ta przeglądarka nie udostępnia WebGL ani Canvas albo biblioteka nie została załadowana. Odśwież stronę.</p></div>';
+    mapEl.appendChild(d); console.error(err);
+  }
+  window.__kap = { app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT };
+}
+if (typeof Phaser === 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });
+} else if (document.fonts && document.fonts.ready) {
+  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(boot);
+} else boot();
+})();
+</script>

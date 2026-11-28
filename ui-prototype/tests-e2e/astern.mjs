@@ -1,0 +1,11 @@
+import { open } from './shot.mjs';
+const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light' });
+await page.waitForTimeout(1500);
+const r = await page.evaluate(() => { const K = window.__kap, A = K.app; K.setTel(1); A.timeScale = 1; let n = 0; while (A.s.u > -1.2 && n < 40000) { K.advance(0.1); n++; } return { t: A.s.t, u: A.s.u / 0.514444 }; });
+console.log(JSON.stringify(r));
+await page.waitForTimeout(600);
+const info = await page.evaluate(() => ({ hud: document.querySelector('#hSog').textContent, tagHidden: document.querySelector('#hAst').hidden }));
+console.log(JSON.stringify(info));
+await page.screenshot({ path: 'ast.png' });
+console.log(logs.filter((l) => !l.includes('GL Driver') && !l.includes('Failed to load')).join('\n') || '(brak błędów)');
+await browser.close();

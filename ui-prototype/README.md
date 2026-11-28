@@ -10,7 +10,7 @@ wybierasz port, statek i zadanie, potem przechodzisz na mostek.
 - `world/`: dane świata i portów (patrz niżej)
 - `tests-e2e/`: testy przeglądarkowe (patrz `tests-e2e/README.md`)
 
-Przebudowa: `node build.mjs` (w tym folderze). Do testów lokalnych Phaser trzeba podać z `node_modules` (CDN bywa zablokowany).
+Przebudowa: `node build.mjs` (w tym folderze). Samodzielna strona do wdrożenia na serwer WWW: `node make-site.mjs` zapisuje `site/index.html` (jeden plik, ignorowany przez git). Do testów lokalnych Phaser trzeba podać z `node_modules` (CDN bywa zablokowany).
 
 Zamrożona migawka pierwszej wersji jako baza trybu szkoleniowego: `../tryb-szkoleniowy-poc/`. Ten sam basen jest w grze jako „Port ćwiczebny”
 (scenariusze: wejście, obrót w basenie, dobijanie, wyjście z portu).

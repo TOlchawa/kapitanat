@@ -3,11 +3,23 @@
 Skrypty, którymi sprawdzano prototyp. To testy robocze, nie zestaw CI: odwołują się do `window.__kap` (uchwyt diagnostyczny w stronie).
 
 - `wrap.mjs`: z `mostek.html` robi `wrapped.html` z doctype (artefakt jest fragmentem bez `<html>`).
-- `shot.mjs`: wspólny start (`open()`): Chromium z SwiftShader, Phaser serwowany lokalnie przez przechwycenie żądania do jsDelivr (ścieżka `PH` na górze pliku, trzeba ją ustawić na `phaser.min.js` z `npm i phaser@4.2.1`).
+- `shot.mjs`: wspólny start (`open()`): Chromium z SwiftShader, Phaser serwowany lokalnie przez przechwycenie żądania do jsDelivr (ścieżka `PH` na górze pliku, trzeba ją ustawić na `phaser.min.js` z `npm i phaser@4.2.1`). Gra startuje na mapie świata, a symulacja stoi, dopóki mapa jest otwarta, więc `open()` domyślnie ją zamyka; `open({ world: true })` zostawia ją otwartą.
+
+Wersja podstawowa (basen ćwiczebny, scenariusze indeksowane 0–3):
+
 - `scen.mjs`, `multi.mjs`, `evalt.mjs`: scenariusze i cztery klasy statków, zgodność predyktora z symulacją.
 - `contact.mjs`, `berth.mjs`: kontakt z nabrzeżem i ocena dobicia.
 - `astern.mjs`: wyświetlanie ruchu wstecz.
 - `compact.mjs`, `zero.mjs`: tryb kompaktowy panelu i zerowanie z ikon.
-- `exit.mjs`: wykonalność scenariusza „Wyjście z portu” (skryptowy pilot, cztery statki).
+- `exit.mjs`: wykonalność scenariusza „Wyjście z portu” (skryptowy pilot; VLCC załadowany nie przechodzi, tak samo jak w zamrożonym PoC).
 
-Uruchamianie: `node wrap.mjs mostek.html wrapped.html && node exit.mjs` (z katalogiem roboczym w folderze z `wrapped.html`).
+Mapa świata i porty:
+
+- `ports-start.mjs`: wszystkie kombinacje port × scenariusz × statek (192) startują bez kontaktu; czas predykcji i przygotowania portu.
+- `axis-seams.mjs`: czy oś podejścia każdego portu nie trafia w „ląd” (szczeliny między wielokątami wody, pirsy na osi).
+- `transit.mjs [statki]`: przejście toru w portach z kanałem lub rzeką pilotem pure pursuit (próby z punktem wyprzedzenia 500 i 800 m). Oczekiwany wynik: 28 z 32 kombinacji, nie przechodzą VLCC i ULCV w Nowym Jorku i Santos. Trwa kilka minut na statek, można uruchomić cztery procesy równolegle (`node transit.mjs vlcc`).
+- `pilot-sweep.mjs <port> <statek>`: ten sam pilot z różnymi nastawami (do strojenia).
+- `world-ui.mjs`: kliknięcia w interfejsie mapy świata (lista, znacznik, karta, wybór statku, start scenariusza, `W`, `Esc`), motyw ciemny i telefon 390 px (zrzuty `c_world_*.png`).
+- `world-warn.mjs`: ostrzeżenie o zbyt dużym statku w karcie Nowego Jorku.
+
+Uruchamianie: `node wrap.mjs mostek.html wrapped.html && node exit.mjs` (z katalogiem roboczym w folderze z `wrapped.html`; testy portów używają `__kap.PORTS`, `__kap.setPort`, `__kap.advance`).

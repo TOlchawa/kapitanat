@@ -259,6 +259,45 @@ details.why li::marker{color:var(--accent)}
 :root[data-panel="compact"] .force .ic,:root[data-panel="compact"] .wind .ic{display:block}
 :root[data-panel="compact"] .wind{grid-template-columns:24px minmax(0,1fr);align-items:center;gap:2px 4px}
 :root[data-panel="compact"] .wind label{justify-content:center}
+
+/* ---- mapa świata ---- */
+.world{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);color:var(--fg)}
+.world[hidden]{display:none}
+.world-hdr{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.world-tag{font-size:13px;color:var(--muted)}
+.world-main{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+.world-map{position:relative;min-width:0;min-height:0;background:var(--sea);overflow:hidden}
+.world-map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.world-ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.world-ctl .btn{width:34px;height:34px;padding:0;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+.world-credit{position:absolute;left:12px;bottom:8px;margin:0;font-size:11px;color:var(--muted)}
+.world-side{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.world-card{padding:14px 16px 12px;border-bottom:1px solid var(--line);overflow:auto;max-height:62%;flex:none}
+.world-card h3{margin:0 0 4px;font:600 20px var(--font-cond);letter-spacing:.03em}
+.world-card h3 small{font:400 13px var(--font-body);color:var(--muted);letter-spacing:0;margin-left:6px}
+.world-card p{margin:6px 0;font-size:13px}
+.world-card .meta{color:var(--muted);margin:3px 0}
+.world-card .warn{font-size:12.5px;color:var(--fg);border-left:3px solid var(--port);padding-left:8px;margin:0}
+.world-card .fid{font-size:12px;color:var(--muted);border-left:3px solid var(--predict);padding-left:8px}
+.dots{color:var(--predict);letter-spacing:1px;white-space:nowrap}
+.wsel{display:flex;gap:10px;margin:10px 0 8px;flex-wrap:wrap}
+.wscen{display:flex;gap:8px;flex-wrap:wrap}
+.wscen .btn{height:34px;background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:600}
+.world-list{overflow:auto;flex:1;min-height:0}
+.wl-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:8px 16px;cursor:pointer;font-size:13px}
+.wl-item b{display:block;font-weight:600}
+.wl-item small{display:block;color:var(--muted);font-size:11px}
+.wl-item:hover{background:var(--panel2)}
+.wl-item[aria-pressed="true"]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+.banner[data-tone="warn"]{border-color:var(--predict)}
+@media (max-width:860px){
+  .world-main{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,1fr)}
+  .world-side{border-left:0;border-top:1px solid var(--line);overflow:auto}
+  .world-card{max-height:none;overflow:visible}
+  .world-list{overflow:visible;flex:none}
+  .world-tag{display:none}
+}
+@media (max-width:720px){#btnWorld span{display:none}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -267,6 +306,7 @@ details.why li::marker{color:var(--accent)}
 <div class="app" id="app">
   <header class="hdr">
     <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">tryb szkoleniowy · port</span></div>
+    <button class="btn" id="btnWorld" title="Mapa świata: wybór portu i zadania (W)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M2 9h14M9 2c2.6 2.2 2.6 11.8 0 14M9 2c-2.6 2.2-2.6 11.8 0 14"/></svg><span>Mapa świata</span></button>
     <div class="hdr-sel">
       <label class="fld"><span>Statek</span><select id="selShip"></select></label>
       <label class="fld"><span>Załadowanie</span><select id="selLoad"></select></label>
@@ -383,6 +423,29 @@ details.why li::marker{color:var(--accent)}
   </div>
 </div>
 
+<div class="world" id="world" hidden>
+  <header class="world-hdr">
+    <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">mapa świata</span></div>
+    <span class="world-tag">Wybierz port i zadanie</span>
+    <button class="btn" id="btnWorldBack" style="margin-left:auto" hidden>← Wróć do mostka</button>
+  </header>
+  <div class="world-main">
+    <div class="world-map" id="worldMap">
+      <canvas id="worldCanvas" aria-label="Mapa świata z portami"></canvas>
+      <div class="world-ctl">
+        <button class="btn" id="wZin" aria-label="Przybliż" title="Przybliż"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
+        <button class="btn" id="wZout" aria-label="Oddal" title="Oddal"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
+        <button class="btn" id="wHome" aria-label="Cały świat" title="Cały świat"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
+      </div>
+      <p class="world-credit">Lądy: Natural Earth (domena publiczna), uproszczone.</p>
+    </div>
+    <aside class="world-side" aria-label="Porty">
+      <div class="world-card" id="worldCard"></div>
+      <div class="world-list" id="worldList"></div>
+    </aside>
+  </div>
+</div>
+
 <div class="help" id="help" hidden>
   <div class="help-in" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h3 id="helpTitle">Jak czytać ten ekran</h3>
@@ -399,6 +462,13 @@ details.why li::marker{color:var(--accent)}
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
       <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
     </ul>
+    <h4>Mapa świata i porty</h4>
+    <ul>
+      <li>Przycisk <b>Mapa świata</b> (albo <kbd>W</kbd>) otwiera mapę z portami. Wybierasz port, statek i zadanie: wejście do portu, wyjście z portu, w kanałach także przejście toru.</li>
+      <li>Zadanie ma cel: zielona linia na morzu (wyjście) lub na końcu kanału, albo wskazane nabrzeże (dobicie w limicie). Po osiągnięciu celu pojawia się komunikat z czasem.</li>
+      <li>Układy portów to <b>szkice</b> oparte na położeniu i orientacyjnych wymiarach prawdziwych portów, a nie mapy z OpenStreetMap.</li>
+      <li>W kanałach działa wpływ brzegów: blisko brzegu statek jest przyciągany do niego, a dziób odpychany, tym mocniej, im szybciej płyniesz.</li>
+    </ul>
     <h4>Skróty klawiszowe</h4>
     <ul>
       <li><kbd>↑</kbd> <kbd>↓</kbd> telegraf wyżej / niżej</li>
@@ -409,7 +479,7 @@ details.why li::marker{color:var(--accent)}
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
     <h4>Czego tu jeszcze nie ma</h4>
-    <p>Płytka woda, prąd, brzeg kanału i squat są w modelu fizyki, ale ten prototyp ich nie włącza. Port ma stałą głębokość nieograniczoną. Liny holownicze nie są modelowane: holownik to siła przyłożona w punkcie, z opóźnieniem 12 s.</p>
+    <p>Płytka woda, prąd i squat są w modelu fizyki, ale ten prototyp ich nie włącza: głębokość jest nieograniczona. Brzegi kanału działają. Liny holownicze nie są modelowane: holownik to siła przyłożona w punkcie, z opóźnieniem 12 s.</p>
     <div class="acts"><button class="btn" id="btnHelpClose">Zamknij</button></div>
   </div>
 </div>
@@ -417,6 +487,8 @@ details.why li::marker{color:var(--accent)}
 <script>
 /*@@CORE@@*/
 const CALIB = /*@@CALIB@@*/;
+const WORLD_LAND = /*@@WORLD@@*/;
+const PORTS = /*@@PORTS@@*/;
 </script>
 
 <script>
@@ -453,37 +525,122 @@ const SHIP_LIST = [
   ['vlcc', 'VLCC, 330 m'],
 ];
 
-// Świat: x = północ (m), y = wschód (m), kurs kompasowy ψ (zgodnie z ruchem wskazówek), jak w symulatorze.
-// Port: wejście 400 m między główkami, basen 1400 × 900 m, nabrzeże na północnej ścianie.
-const LAND = [
-  { x0: 900, x1: 3500, y0: -3500, y1: 3500, kind: 'quay' },      // nabrzeże (ściana północna)
-  { x0: -60, x1: 900, y0: -3500, y1: -700, kind: 'shore' },       // brzeg zachodni
-  { x0: -60, x1: 900, y0: 700, y1: 3500, kind: 'shore' },         // brzeg wschodni
-  { x0: -60, x1: 0, y0: -700, y1: -200, kind: 'mole' },           // główka zachodnia
-  { x0: -60, x1: 0, y0: 200, y1: 700, kind: 'mole' },             // główka wschodnia
-];
-const WATER = [
-  { x0: -7000, x1: -60, y0: -7000, y1: 7000 },   // morze
-  { x0: -60, x1: 0, y0: -200, y1: 200 },          // wejście
-  { x0: 0, x1: 900, y0: -700, y1: 700 },          // basen
-];
-const COAST = [[-60, -7000], [-60, -200], [0, -200], [0, -700], [900, -700], [900, 700], [0, 700], [0, 200], [-60, 200], [-60, 7000]];
-const BERTH = { y0: -260, y1: 260, xFace: 900, depth: 46 };
+// Port: wielokąty wody i lądu. Świat: x = północ (m), y = wschód (m), kurs kompasowy ψ (zgodnie z ruchem wskazówek), jak w symulatorze.
+// Dane portów (PORTS) powstają w world/genports.mjs: water = wielokąty wody (wszystko poza nimi jest lądem),
+// land = lądy nałożone na wodę (główki, pirsy), berths = odcinki nabrzeża z normalną skierowaną w stronę wody.
+let PORT = null;
+const K_SHORE = 1, K_MOLE = 2, K_PIER = 3, K_MIX = 4, KIND_NAME = ['', 'shore', 'mole', 'pier'];
+const bboxOf = (poly) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of poly) { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > d) d = q[1]; } return [a, b, c, d]; };
+function pip(n, e, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ni = poly[i][0], ei = poly[i][1], nj = poly[j][0], ej = poly[j][1];
+    if ((ei > e) !== (ej > e) && n < ((nj - ni) * (e - ei)) / (ej - ei) + ni) c = !c;
+  }
+  return c;
+}
+const inPoly = (n, e, o) => n >= o.bb[0] && n <= o.bb[1] && e >= o.bb[2] && e <= o.bb[3] && pip(n, e, o.p);
+function exactKind(P, n, e) {                          // 0 = woda, inaczej rodzaj lądu
+  for (const l of P.L) if (inPoly(n, e, l)) return l.k === 'pier' ? K_PIER : K_MOLE;
+  for (const w of P.W) if (inPoly(n, e, w)) return 0;
+  return K_SHORE;
+}
+function segDist(n, e, a, b) {
+  const dn = b[0] - a[0], de = b[1] - a[1], L2 = dn * dn + de * de;
+  let t = L2 ? ((n - a[0]) * dn + (e - a[1]) * de) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(n - (a[0] + dn * t), e - (a[1] + de * t));
+}
 
-const SCEN = [
-  { id: 'wejscie', name: 'Wejście do portu',
-    hint: 'Statek zbliża się do wejścia. Przełóż ster i patrz, jak kontury zakręcają. Zwróć uwagę, że ster zmienia kurs z opóźnieniem: zanim kadłub zacznie skręcać, mija kilkadziesiąt sekund.',
-    make: (ship) => ({ x: -720, y: -130, psi: 8, tel: 6, wind: [250, 0] }) },
-  { id: 'basen', name: 'Obrót w basenie',
-    hint: 'Statek stoi w basenie. Ustaw holownik dziobowy w prawo, a rufowy w lewo: siły się znoszą, zostaje czysty moment obrotowy. Kontury po 30 s są prawie w tym samym miejscu, ale po 90 s kadłub jest obrócony.',
-    make: () => ({ x: 430, y: 0, psi: 90, tel: TELE_STOP, wind: [250, 0] }) },
-  { id: 'dobicie', name: 'Dobijanie do nabrzeża',
-    hint: 'Statek stoi 60 m od nabrzeża, burtą lewą do niego. Wiatr z lądu znosi go od nabrzeża. Dociśnij holownikami (suwak w lewo) i dobij z prędkością boczną do 0,15 m/s i kątem do 6°.',
-    make: (ship) => ({ x: BERTH.xFace - ship.B / 2 - 60, y: 0, psi: 90, tel: TELE_STOP, wind: [0, 6] }) },
-  { id: 'wyjscie', name: 'Wyjście z portu',
-    hint: 'Statek stoi burtą lewą przy nabrzeżu, a wiatr z południa dociska go do kei. Najpierw odepchnij cały kadłub (suwaki holowników w prawo; statek z jednym holownikiem pomaga sobie sterem dziobowym). Dopiero gdy będzie wyraźnie od kei, obracaj dziób w prawo (dziób w prawo, rufa w lewo), bo przy obrocie rufa wychodzi w stronę nabrzeża. Przy małej prędkości ster działa słabo, więc w basenie obracaj holownikami, a sterem dopiero gdy statek nabierze ruchu. Wyjdź przez wejście: ma tylko 400 m szerokości.',
-    make: (ship) => ({ x: BERTH.xFace - ship.B / 2 - 2.5, y: 0, psi: 90, tel: TELE_STOP, wind: [180, 4] }) },
-];
+// Siatka kontaktu: komórki 12 m całkowicie w wodzie, całkowicie na lądzie albo mieszane (przy krawędziach, tam test dokładny).
+function preparePort(P) {
+  if (P.ready) return P;
+  P.W = P.water.map((p) => ({ p, bb: bboxOf(p) }));
+  P.L = P.land.map((l) => ({ p: l.poly, k: l.kind, bb: bboxOf(l.poly) }));
+  const cs = 12, [n0, n1, e0, e1] = P.bounds;
+  const g = { cs, n0: n0 - 2 * cs, e0: e0 - 2 * cs, nn: Math.ceil((n1 - n0) / cs) + 5, ne: Math.ceil((e1 - e0) / cs) + 5 };
+  const N = g.nn * g.ne, cells = new Uint8Array(N).fill(255);
+  const mark = (n, e) => {
+    const i = Math.floor((n - g.n0) / cs), j = Math.floor((e - g.e0) / cs);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < g.nn && jj < g.ne) cells[ii * g.ne + jj] = K_MIX; }
+  };
+  const pieces = [];
+  for (const poly of [...P.W.map((o) => o.p), ...P.L.map((o) => o.p)]) {
+    for (let k = 0; k < poly.length; k++) {
+      const a = poly[k], b = poly[(k + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const m = Math.max(1, Math.ceil(len / (cs * 0.4)));
+      for (let t = 0; t <= m; t++) mark(a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m);
+      const q = Math.max(1, Math.ceil(len / 25));            // kawałki do 25 m; zostają te, które oddzielają wodę od lądu
+      for (let t = 0; t < q; t++) pieces.push([[a[0] + (b[0] - a[0]) * t / q, a[1] + (b[1] - a[1]) * t / q], [a[0] + (b[0] - a[0]) * (t + 1) / q, a[1] + (b[1] - a[1]) * (t + 1) / q]]);
+    }
+  }
+  const queue = new Int32Array(N);
+  for (let s0 = 0; s0 < N; s0++) {
+    if (cells[s0] !== 255) continue;
+    const k = exactKind(P, g.n0 + (Math.floor(s0 / g.ne) + 0.5) * cs, g.e0 + ((s0 % g.ne) + 0.5) * cs);
+    let qh = 0, qt = 0; queue[qt++] = s0; cells[s0] = k;
+    while (qh < qt) {
+      const c = queue[qh++], i = (c / g.ne) | 0, j = c % g.ne;
+      if (i > 0 && cells[c - g.ne] === 255) { cells[c - g.ne] = k; queue[qt++] = c - g.ne; }
+      if (i < g.nn - 1 && cells[c + g.ne] === 255) { cells[c + g.ne] = k; queue[qt++] = c + g.ne; }
+      if (j > 0 && cells[c - 1] === 255) { cells[c - 1] = k; queue[qt++] = c - 1; }
+      if (j < g.ne - 1 && cells[c + 1] === 255) { cells[c + 1] = k; queue[qt++] = c + 1; }
+    }
+  }
+  g.cells = cells; P.grid = g;
+  P.edges = pieces.filter(([a, b]) => {
+    const mn = (a[0] + b[0]) / 2, me = (a[1] + b[1]) / 2, dn = b[0] - a[0], de = b[1] - a[1], L = Math.hypot(dn, de) || 1, pn = -de / L, pe = dn / L;
+    return (exactKind(P, mn + pn * 0.8, me + pe * 0.8) === 0) !== (exactKind(P, mn - pn * 0.8, me - pe * 0.8) === 0);
+  });
+  // nabrzeża: odcinki z jednostkową styczną, długością i normalną w stronę wody
+  const seg = (a, b, w) => {
+    const dn = b[0] - a[0], de = b[1] - a[1], L = Math.hypot(dn, de), t = [dn / L, de / L], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (!w) { const pp = [-t[1], t[0]]; w = exactKind(P, mid[0] + pp[0] * 3, mid[1] + pp[1] * 3) === 0 ? pp : [-pp[0], -pp[1]]; }
+    return { a, b, w, t, len: L, mid };
+  };
+  P.berths.forEach((b, i) => { const q = seg(b.a, b.b, b.w); b.t = q.t; b.len = q.len; b.mid = q.mid; b.i = i; });
+  P.qsegs = [...P.quays.map((q) => seg(q.a, q.b, null)), ...P.berths.map((b) => ({ a: b.a, b: b.b, w: b.w, t: b.t, len: b.len, mid: b.mid }))];
+  P.ready = true;
+  return P;
+}
+
+function landKind(n, e) {                                // 0 = woda; 1 brzeg, 2 główka, 3 pirs
+  const g = PORT.grid, i = Math.floor((n - g.n0) / g.cs), j = Math.floor((e - g.e0) / g.cs);
+  if (i < 0 || j < 0 || i >= g.nn || j >= g.ne) return K_SHORE;
+  const c = g.cells[i * g.ne + j];
+  return c === K_MIX ? exactKind(PORT, n, e) : c;
+}
+
+// Najbliższa krawędź lądu: odległość, normalna skierowana ku wodzie i punkt na krawędzi.
+function nearestEdge(n, e) {
+  let bd = 1e18, bq = null, be = null;
+  for (const ed of PORT.edges) {
+    const a = ed[0], b = ed[1], dn = b[0] - a[0], de = b[1] - a[1], L2 = dn * dn + de * de;
+    let t = L2 ? ((n - a[0]) * dn + (e - a[1]) * de) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qn = a[0] + dn * t, qe = a[1] + de * t, d = (n - qn) * (n - qn) + (e - qe) * (e - qe);
+    if (d < bd) { bd = d; bq = [qn, qe]; be = ed; }
+  }
+  const dist = Math.sqrt(bd);
+  let nn;
+  if (dist > 1e-3) nn = [(bq[0] - n) / dist, (bq[1] - e) / dist];
+  else {
+    const dn = be[1][0] - be[0][0], de = be[1][1] - be[0][1], L = Math.hypot(dn, de) || 1, pn = -de / L, pe = dn / L;
+    nn = exactKind(PORT, n + pn * 0.8, e + pe * 0.8) === 0 ? [pn, pe] : [-pn, -pe];
+  }
+  return { dist, nn, q: bq };
+}
+
+// Brzegi kanału dla modelu fizyki: odległość burt od najbliższego lądu (promienie w poprzek statku z dziobu, śródokręcia i rufy).
+function bankDist(s, ship) {
+  if (!PORT) return null;
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi), half = ship.B / 2, maxD = ship.B * 4, step = 8;
+  let dp = null, ds = null;
+  for (const a of [-0.3 * ship.L, 0, 0.3 * ship.L]) {
+    const n = s.x + a * c, e = s.y + a * sn;
+    for (let d = 0; d <= maxD; d += step) { if (landKind(n + sn * (half + d), e - c * (half + d))) { if (dp == null || d < dp) dp = d; break; } }
+    for (let d = 0; d <= maxD; d += step) { if (landKind(n - sn * (half + d), e + c * (half + d))) { if (ds == null || d < ds) ds = d; break; } }
+  }
+  return dp == null && ds == null ? null : { port: dp, stbd: ds };
+}
 
 /* ============================================================
    2. STAN APLIKACJI
@@ -496,10 +653,12 @@ const app = {
   contact: null, history: [], lastHist: 0,
   pred: null, predDirty: true, predAt: 0,
   follow: true,
+  portId: 'cw', mission: null, missionDone: false, worldOpen: false, berthIdx: -1,
 };
-const env = { depth: () => 1e4, banks: null, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd] };
+const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd] };
 
-const getShip = (key, ld) => buildShip(SHIPS[key], ld, CALIB[key + '.' + ld]);
+// kBank = 0,01: wartość dobrana jakościowo w eksperymentach z design doca (exp3.mjs); domyślne 0,15 z rdzenia jest zbyt mocne.
+const getShip = (key, ld) => buildShip(SHIPS[key], ld, Object.assign({}, CALIB[key + '.' + ld], { kBank: 0.01 }));
 
 function tugGroups(ship) {
   const n = ship.spec.tug.n;
@@ -555,7 +714,6 @@ function decorFor(key) {
 /* ============================================================
    4. KONTAKT Z LĄDEM / NABRZEŻEM
    ============================================================ */
-const NORMALS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 function detectContact(ship, s) {
   const c = Math.cos(s.psi), sn = Math.sin(s.psi);
   const pts = ship.contactPts;
@@ -563,45 +721,50 @@ function detectContact(ship, s) {
   for (let k = 0; k < pts.length; k++) {
     const bx = pts[k][0], by = pts[k][1];
     const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
-    for (let r = 0; r < LAND.length; r++) {
-      const R = LAND[r];
-      if (n > R.x0 && n < R.x1 && e > R.y0 && e < R.y1) {
-        const d0 = n - R.x0, d1 = R.x1 - n, d2 = e - R.y0, d3 = R.y1 - e;
-        let mi = 0, md = d0;
-        if (d1 < md) { md = d1; mi = 1; } if (d2 < md) { md = d2; mi = 2; } if (d3 < md) { md = d3; mi = 3; }
-        const nn = NORMALS[mi];
-        const ub = s.u - s.r * by, vb = s.v + s.r * bx;               // prędkość punktu kadłuba w osiach statku
-        const vN = ub * c - vb * sn, vE = ub * sn + vb * c;
-        const vin = -(vN * nn[0] + vE * nn[1]);
-        if (!best || vin > best.vin) best = { kind: R.kind, vin: Math.max(vin, 0), nn, n, e, pen: md };
-      }
-    }
+    const kd = landKind(n, e);
+    if (!kd) continue;
+    const ed = nearestEdge(n, e), nn = ed.nn;
+    const ub = s.u - s.r * by, vb = s.v + s.r * bx;               // prędkość punktu kadłuba w osiach statku
+    const vN = ub * c - vb * sn, vE = ub * sn + vb * c;
+    const vin = -(vN * nn[0] + vE * nn[1]);
+    if (!best || vin > best.vin) best = { kd, vin: Math.max(vin, 0), nn, n, e, pen: ed.dist, q: ed.q };
   }
   if (!best) return null;
-  const psiDeg = wrap360(s.psi / DEG);
-  const par = best.nn[0] !== 0 ? 90 : 0;                              // kierunek równoległy do ściany
-  const d = Math.abs(wrap180(psiDeg - par));
-  best.angle = Math.min(d, 180 - d);
-  best.ok = best.kind === 'quay' && best.vin <= 0.15 && best.angle <= 6;
+  let quay = false, berth = -1;
+  for (const q of PORT.qsegs) if (segDist(best.q[0], best.q[1], q.a, q.b) <= 3) { quay = true; break; }
+  if (quay) PORT.berths.forEach((b, i) => { if (berth < 0 && segDist(best.q[0], best.q[1], b.a, b.b) <= 3) berth = i; });
+  best.kind = quay ? 'quay' : KIND_NAME[best.kd];
+  best.berth = berth;
+  const dN = Math.cos(s.psi), dE = Math.sin(s.psi);                   // wersor kursu
+  best.angle = Math.asin(Math.min(1, Math.abs(dN * best.nn[0] + dE * best.nn[1]))) / DEG;   // kąt między osią statku a ścianą
+  best.ok = quay && best.vin <= 0.15 && best.angle <= 6;
   return best;
 }
 
-// Dobijanie: czy statek mógłby teraz zacumować przy północnym nabrzeżu? Kryteria z design doca: v⊥ ≤ 0,15 m/s, kąt ≤ 6°.
+// Dobijanie: czy statek mógłby teraz zacumować przy tym nabrzeżu? Kryteria z design doca: v⊥ ≤ 0,15 m/s, kąt ≤ 6°.
 const BERTH_LIM = { v: 0.15, ang: 6, gap: 3 };   // gap: największa odległość burty od nabrzeża, z której liny jeszcze dociągną statek
-function berthMetrics(ship, s) {
-  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
-  let maxN = -1e9, nearE = 0, closing = -1e9, minE = 1e9, maxE = -1e9;
+function berthMetrics(ship, s, bi) {
+  const b = PORT.berths[bi], c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  let gap = 1e9, nearN = 0, nearE = 0, closing = -1e9;
   for (const [bx, by] of ship.outline) {
     const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
-    if (n > maxN) { maxN = n; nearE = e; }
-    if (e < minE) minE = e; if (e > maxE) maxE = e;
-    const vN = (s.u - s.r * by) * c - (s.v + s.r * bx) * sn;     // prędkość punktu kadłuba w kierunku północnym (ku nabrzeżu)
-    if (vN > closing) closing = vN;
+    const d = (n - b.a[0]) * b.w[0] + (e - b.a[1]) * b.w[1];       // odległość od linii nabrzeża, + = w stronę wody
+    if (d < gap) { gap = d; nearN = n; nearE = e; }
+    const vN = (s.u - s.r * by) * c - (s.v + s.r * bx) * sn, vE = (s.u - s.r * by) * sn + (s.v + s.r * bx) * c;
+    const cl = -(vN * b.w[0] + vE * b.w[1]);                         // prędkość punktu kadłuba ku nabrzeżu
+    if (cl > closing) closing = cl;
   }
-  const d = Math.abs(wrap180(wrap360(s.psi / DEG) - 90));
-  return { gap: BERTH.xFace - maxN, nearN: maxN, nearE, closing, ang: Math.min(d, 180 - d), inBerth: minE >= BERTH.y0 && maxE <= BERTH.y1 };
+  const tc = (s.x - b.a[0]) * b.t[0] + (s.y - b.a[1]) * b.t[1];      // położenie środka statku wzdłuż nabrzeża
+  const ang = Math.asin(Math.min(1, Math.abs(c * b.w[0] + sn * b.w[1]))) / DEG;
+  return { gap, nearN, nearE, closing, ang, tc, near: tc > -250 && tc < b.len + 250, inBerth: tc >= 0 && tc <= b.len, w: b.w };
 }
-function berthHtml(m, P) {
+function activeBerth(s) {                                   // nabrzeże docelowe zadania albo najbliższe
+  if (app.mission && app.mission.type === 'berth') return app.mission.berth;
+  let bi = -1, bd = 1e18;
+  PORT.berths.forEach((b, i) => { const d = Math.hypot(s.x - b.mid[0], s.y - b.mid[1]); if (d < bd) { bd = d; bi = i; } });
+  return bi;
+}
+function berthHtml(m, P, name) {
   const chip = (cls, txt) => '<span class="chip ' + cls + '">' + txt + '</span>';
   const distOk = m.gap <= BERTH_LIM.gap, spdOk = m.closing <= BERTH_LIM.v, angOk = m.ang <= BERTH_LIM.ang;
   const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? 'oddala się ' + f2.format(-m.closing) : '0,00 m/s');
@@ -620,7 +783,7 @@ function berthHtml(m, P) {
       : '<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>';
   } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> z brzegiem za ' + P.contact.t + ' s</p>';
   else fc = '<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>';
-  return '<h3>Dobijanie</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
+  return '<h3>Dobijanie' + (name ? ' · ' + name : '') + '</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
     '<tr><td>Odległość od nabrzeża</td><td class="v">' + f1.format(Math.max(m.gap, 0)) + ' m</td><td class="s">' + chip(distOk ? 'ok' : 'warn', distOk ? 'przy nabrzeżu' : 'za daleko') + '</td></tr>' +
     '<tr><td>Prędkość zbliżania</td><td class="v">' + closingTxt + '</td><td class="s">' + chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? 'oddala się' : 'w limicie') : 'za szybko') + '</td></tr>' +
     '<tr><td>Kąt do nabrzeża</td><td class="v">' + f0.format(m.ang) + '°</td><td class="s">' + chip(angOk ? 'ok' : 'bad', angOk ? 'w limicie' : 'za duży kąt') + '</td></tr>' +
@@ -668,7 +831,8 @@ function onContact(hit) {
 }
 
 function advance(dt) {
-  if (app.paused || app.contact) return;
+  if (app.paused || app.contact || app.worldOpen) return;
+  const px = app.s.x, py = app.s.y;
   app.acc += dt * app.timeScale;
   const ctl = makeCtl();
   let n = 0;
@@ -679,7 +843,23 @@ function advance(dt) {
   }
   if (app.acc >= DT) app.acc = 0;
   const hit = detectContact(app.ship, app.s);
-  if (hit) onContact(hit);
+  if (hit) onContact(hit); else checkMission(px, py);
+}
+
+// Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
+function segCross(x0, y0, x1, y1, A, B) {
+  const o = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const d1 = o(A[0], A[1], B[0], B[1], x0, y0), d2 = o(A[0], A[1], B[0], B[1], x1, y1), d3 = o(x0, y0, x1, y1, A[0], A[1]), d4 = o(x0, y0, x1, y1, B[0], B[1]);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+function checkMission(px, py) {
+  const m = app.mission;
+  if (!m || m.type !== 'gate' || app.missionDone) return;
+  if (!segCross(px, py, app.s.x, app.s.y, m.gate[0], m.gate[1])) return;
+  app.missionDone = true; setPaused(true);
+  const t = Math.floor(app.s.t), tm = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  const sc = PORT.scen[app.scen];
+  showMissionOk(sc.type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + tm + ' (' + PORT.name + '), bez kolizji.');
 }
 
 function rewind(seconds) {
@@ -691,24 +871,41 @@ function rewind(seconds) {
   app.s = cloneState(app.history[idx].s);
   app.history.length = idx + 1;
   app.lastHist = app.s.t;
-  app.contact = null; app.acc = 0; app.paused = false;
+  app.contact = null; app.acc = 0; app.missionDone = false; setPaused(false);
   hideBanner(); markDirty(); syncControls();
 }
 
+function startFor(sc, ship) {
+  const st = sc.start;
+  if (st.type === 'abs') return { x: st.x, y: st.y, psi: st.psi, tel: st.tel };
+  const b = PORT.berths[st.berth], d = ship.B / 2 + st.gap;           // burta lewa przy nabrzeżu
+  return { x: b.mid[0] + b.w[0] * d, y: b.mid[1] + b.w[1] * d, psi: wrap360(Math.atan2(-b.w[0], b.w[1]) / DEG), tel: st.tel };
+}
+
+function setPort(id) {
+  const P = PORTS.find((q) => q.id === id) || PORTS[0];
+  PORT = preparePort(P); app.portId = P.id; app.scen = 0;
+  const sel = $('#selScen'); sel.innerHTML = '';
+  P.scen.forEach((sc, i) => sel.add(new Option(sc.name, String(i)))); sel.value = '0';
+  if (scene) drawStatic(scene.gStatic);
+}
+
 function loadScenario() {
-  const sc = SCEN[app.scen];
+  const sc = PORT.scen[app.scen];
   app.ship = getShip(app.shipKey, app.loading);
   const ship = app.ship;
   ship.outline = makeOutline(ship.L, ship.B, ship.Cb);
   ship.contactPts = makeContactPts(ship.outline);
   ship.decor = decorFor(app.shipKey);
-  const o = sc.make(ship);
+  const o = startFor(sc, ship);
   app.tel = o.tel; app.rudder = 0; app.thr = 0; app.tugBow = 0; app.tugStern = 0;
-  app.windFrom = o.wind[0]; app.windSpd = o.wind[1];
+  app.windFrom = sc.wind[0]; app.windSpd = sc.wind[1];
+  app.mission = sc.mission || { type: 'none' }; app.missionDone = false;
   const nu = TELE[app.tel].nu;
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
-  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.paused = false;
+  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; setPaused(false);
+  app.berthIdx = activeBerth(app.s);
   pushHist();
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
   if (view) { view.snapNext = true; view.fitShip = true; }
@@ -723,8 +920,7 @@ function buildUI() {
   const selShip = $('#selShip'), selLoad = $('#selLoad'), selScen = $('#selScen');
   SHIP_LIST.forEach(([k, n]) => selShip.add(new Option(n, k)));
   selLoad.add(new Option('Załadowany', 'laden')); selLoad.add(new Option('Balast', 'ballast'));
-  SCEN.forEach((s, i) => selScen.add(new Option(s.name, String(i))));
-  selShip.value = app.shipKey; selLoad.value = app.loading; selScen.value = String(app.scen);
+  selShip.value = app.shipKey; selLoad.value = app.loading;
   selShip.onchange = () => { app.shipKey = selShip.value; loadScenario(); };
   selLoad.onchange = () => { app.loading = selLoad.value; loadScenario(); };
   selScen.onchange = () => { app.scen = +selScen.value; loadScenario(); };
@@ -738,6 +934,7 @@ function buildUI() {
     seg.appendChild(b);
   });
   $('#btnPause').onclick = togglePause;
+  $('#btnWorld').onclick = openWorld;
   $('#btnRewind').onclick = () => rewind(15);
   $('#btnReset').onclick = loadScenario;
   const help = $('#help');
@@ -817,7 +1014,8 @@ function setPanel(compact) {
   $('#btnPanel').title = compact ? 'Rozwiń pełny panel sterowania (P)' : 'Zwiń panel sterowania do wersji kompaktowej, żeby powiększyć mapę (P)';
   try { localStorage.setItem('kap.panel', compact ? 'compact' : 'full'); } catch (e) { /* bez zapamiętania */ }
 }
-function togglePause() { app.paused = !app.paused; $('#btnPause').setAttribute('aria-pressed', String(app.paused)); $('#btnPause').textContent = app.paused ? 'Wznów' : 'Pauza'; }
+function setPaused(v) { app.paused = v; $('#btnPause').setAttribute('aria-pressed', String(v)); $('#btnPause').textContent = v ? 'Wznów' : 'Pauza'; }
+function togglePause() { setPaused(!app.paused); }
 function setTel(i) { app.tel = Math.max(0, Math.min(TELE.length - 1, i)); markDirty(); syncControls(); }
 function setRudder(a, fromSlider) { app.rudder = Math.max(-35, Math.min(35, Math.round(a))); markDirty(); syncControls(fromSlider); }
 function setThr(v) { if (app.ship.thrusterF <= 0) return; app.thr = Math.max(-1, Math.min(1, v)); markDirty(); syncControls(); }
@@ -830,6 +1028,7 @@ function setTug(which, v) {
 
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (app.worldOpen) { if (e.key === 'Escape') closeWorld(); return; }
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.type !== 'range') || t.tagName === 'TEXTAREA')) return;
   if (t && t.tagName === 'INPUT' && t.type === 'range' && e.key.startsWith('Arrow')) return;   // zostaw natywne strzałki na suwakach
@@ -850,6 +1049,7 @@ function onKey(e) {
   else if (k === 'r') loadScenario();
   else if (k === 'f') setFollow(!app.follow);
   else if (k === 'h') fitPort();
+  else if (k === 'w') openWorld();
   else if (k === 'p') setPanel(document.documentElement.dataset.panel !== 'compact');
   else if (e.key === '+' || e.key === '=') zoomBy(1.3);
   else if (e.key === '-') zoomBy(1 / 1.3);
@@ -894,8 +1094,8 @@ function syncControls(fromSlider) {
 function renderShipInfo() {
   const sh = app.ship, sp = sh.spec, g = tugGroups(sh);
   $('#shipName').textContent = sp.name + (app.loading === 'laden' ? ', załadowany' : ', w balaście');
-  $('#scenName').textContent = SCEN[app.scen].name;
-  $('#scenHint').textContent = SCEN[app.scen].hint;
+  $('#scenName').textContent = PORT.name + ' · ' + PORT.scen[app.scen].name;
+  $('#scenHint').textContent = PORT.scen[app.scen].hint;
   const kv = [
     ['Długość × szer.', f0.format(sh.L) + ' × ' + f0.format(sh.B) + ' m'],
     ['Zanurzenie', f1.format(sh.T) + ' m'],
@@ -920,14 +1120,25 @@ function renderShipInfo() {
 function showBanner(hit) {
   const b = $('#banner'); b.hidden = false;
   const v = f2.format(hit.vin), a = f0.format(hit.angle);
+  const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   let title, text, tone = 'bad';
   if (hit.kind === 'quay') {
-    if (hit.ok) { title = 'Dobicie udane'; tone = 'ok'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15) i kąt ' + a + '° (limit 6°). Odbojnice przyjmą taką energię.'; }
+    if (hit.ok) {
+      tone = 'ok';
+      if (mb >= 0 && hit.berth !== mb) { title = 'Dobicie udane, ale przy innym nabrzeżu'; tone = 'warn'; text = 'Celem było: ' + PORT.berths[mb].name + '. Prędkość do nabrzeża ' + v + ' m/s, kąt ' + a + '°.'; }
+      else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15) i kąt ' + a + '° (limit 6°). Odbojnice przyjmą taką energię.'; }
+    }
     else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15), kąt ' + a + '° (limit 6°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > 0.15 ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
-  } else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  } else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
   b.dataset.tone = tone;
-  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button></div>';
+  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
   $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
+  if ($('#bnWorld')) $('#bnWorld').onclick = openWorld;
+}
+function showMissionOk(title, text) {
+  const b = $('#banner'); b.hidden = false; b.dataset.tone = 'ok';
+  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>';
+  $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld;
 }
 function hideBanner() { $('#banner').hidden = true; }
 
@@ -943,13 +1154,14 @@ function worldToCss(X, Y) {
   const w = game.scale.width, h = game.scale.height;
   return [((X - view.cx) * view.zoom + w / 2) / dpr, ((Y - view.cy) * view.zoom + h / 2) / dpr];
 }
-function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 7000 * dpr * 1.4; return Math.max(min, Math.min(3.2 * dpr, z)); }
+function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 16000 * dpr * 1.4; return Math.max(min, Math.min(3.2 * dpr, z)); }
 function zoomBy(k) { view.zoom = clampZoom(view.zoom * k); }
 function setFollow(v) { app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v)); }
 function fitPort() {
   const [w, h] = cssSize(); setFollow(false);
-  view.cx = 0; view.cy = -330;                       // środek portu razem z podejściem (X wschód, Y = −północ)
-  view.zoom = clampZoom(Math.min(w / 1700, h / 1350) * dpr);
+  const [n0, n1, e0, e1] = PORT.focus;                // obszar portu razem z podejściem
+  view.cx = (e0 + e1) / 2; view.cy = -(n0 + n1) / 2;
+  view.zoom = clampZoom(Math.min(w / (e1 - e0), h / (n1 - n0)) * dpr * 0.94);
 }
 function fitShip() {
   const [w, h] = cssSize();
@@ -1003,21 +1215,29 @@ function arrow(g, x0, y0, x1, y1, headW, headL) {
 
 function drawStatic(g) {
   g.clear();
-  g.fillStyle(pal.land, 1); g.fillRect(-9000, -9000, 18000, 18000);
-  g.fillStyle(pal.sea, 1); WATER.forEach((r) => fillRectN(g, r.x0, r.x1, r.y0, r.y1));
-  g.fillStyle(pal.stone, 1);
-  LAND.filter((r) => r.kind === 'mole').forEach((r) => fillRectN(g, r.x0, r.x1, r.y0, r.y1));
-  g.lineStyle(3, pal.landedge, 1);
-  g.strokePoints(COAST.map(([n, e]) => WX(n, e)), false, false);
-  // nabrzeże: krawędź, odbojnice, pachołki
-  g.lineStyle(7, pal.stone, 1); const q0 = WX(BERTH.xFace, -700), q1 = WX(BERTH.xFace, 700); g.lineBetween(q0.x, q0.y, q1.x, q1.y);
-  g.fillStyle(pal.landedge, 1);
-  for (let y = -690; y <= 690; y += 30) { const p = WX(BERTH.xFace - 2.5, y); g.fillRect(p.x - 1.2, p.y - 1.5, 2.4, 6); }
-  for (let y = -700; y <= 700; y += 50) { const p = WX(BERTH.xFace + 6, y); g.fillCircle(p.x, p.y, 3.2); }
-  // główki: światła wejściowe (czerwone z lewej, zielone z prawej przy wejściu)
-  const lp = WX(-30, -200), ls = WX(-30, 200);
-  g.fillStyle(pal.port, 1); g.fillCircle(lp.x, lp.y, 12); g.fillStyle(pal.stbd, 1); g.fillCircle(ls.x, ls.y, 12);
-  g.lineStyle(2, pal.sea, 1); g.strokeCircle(lp.x, lp.y, 12); g.strokeCircle(ls.x, ls.y, 12);
+  const P = PORT, pts = (poly) => poly.map(([n, e]) => WX(n, e));
+  g.fillStyle(pal.land, 1); g.fillRect(-20000, -20000, 40000, 40000);
+  g.lineStyle(7, pal.landedge, 1);                         // linia brzegowa: obrys wszystkich wód pod wypełnieniem
+  for (const w of P.W) g.strokePoints(pts(w.p), true, true);
+  g.fillStyle(pal.sea, 1);
+  for (const w of P.W) g.fillPoints(pts(w.p), true, true);
+  g.fillStyle(pal.stone, 1); g.lineStyle(3, pal.landedge, 1);
+  for (const l of P.L) { const q = pts(l.p); g.fillPoints(q, true, true); g.strokePoints(q, true, true); }
+  // nabrzeża: krawędź, odbojnice, pachołki
+  for (const q of P.qsegs) {
+    const a = WX(q.a[0], q.a[1]), b = WX(q.b[0], q.b[1]);
+    g.lineStyle(7, pal.stone, 1); g.lineBetween(a.x, a.y, b.x, b.y);
+    g.lineStyle(2.4, pal.landedge, 1);
+    for (let d = 15; d < q.len; d += 30) { const f0p = WX(q.a[0] + q.t[0] * d, q.a[1] + q.t[1] * d), f1p = WX(q.a[0] + q.t[0] * d + q.w[0] * 2.5, q.a[1] + q.t[1] * d + q.w[1] * 2.5); g.lineBetween(f0p.x, f0p.y, f1p.x, f1p.y); }
+    g.fillStyle(pal.landedge, 1);
+    for (let d = 0; d <= q.len; d += 50) { const p = WX(q.a[0] + q.t[0] * d - q.w[0] * 6, q.a[1] + q.t[1] * d - q.w[1] * 6); g.fillCircle(p.x, p.y, 3.2); }
+  }
+  // światła wejściowe: czerwone po lewej, zielone po prawej stronie statku wchodzącego
+  for (const l of P.lights) {
+    const p = WX(l.x, l.y);
+    g.fillStyle(l.side === 'port' ? pal.port : pal.stbd, 1); g.fillCircle(p.x, p.y, 12);
+    g.lineStyle(2, pal.sea, 1); g.strokeCircle(p.x, p.y, 12);
+  }
 }
 
 function drawGrid(g) {
@@ -1040,11 +1260,16 @@ function drawGrid(g) {
   }
   // oś toru wodnego
   g.lineStyle(px * 1.4, pal.landedge, 0.7);
-  dashLine(g, [WX(-3000, 0), WX(-60, 0)], px * 12, px * 9);
-  // pole dobijania
-  g.lineStyle(px * 1.6, pal.accent, 0.9);
-  const b = [WX(BERTH.xFace, BERTH.y0), WX(BERTH.xFace - BERTH.depth, BERTH.y0), WX(BERTH.xFace - BERTH.depth, BERTH.y1), WX(BERTH.xFace, BERTH.y1)];
-  dashLine(g, [b[0], b[1], b[2], b[3]], px * 9, px * 6);
+  dashLine(g, PORT.axis.map(([n, e]) => WX(n, e)), px * 12, px * 9);
+  // pole dobijania aktywnego nabrzeża
+  if (app.berthIdx >= 0) {
+    const b = PORT.berths[app.berthIdx], dep = Math.max(46, app.ship.B + 11);
+    g.lineStyle(px * 1.6, pal.accent, 0.9);
+    dashLine(g, [WX(b.a[0], b.a[1]), WX(b.a[0] + b.w[0] * dep, b.a[1] + b.w[1] * dep), WX(b.b[0] + b.w[0] * dep, b.b[1] + b.w[1] * dep), WX(b.b[0], b.b[1])], px * 9, px * 6);
+  }
+  // linia celu (wyjście w morze, koniec odcinka kanału)
+  const m = app.mission;
+  if (m && m.type === 'gate') { g.lineStyle(px * 3, pal.stbd, 0.95); dashLine(g, m.gate.map(([n, e]) => WX(n, e)), px * 16, px * 8); }
   return { sp };
 }
 
@@ -1203,19 +1428,24 @@ function drawFrame() {
   drawAssist(g, ship, s, ctl);
   drawLateral(g, ship, s);
   drawMotion(g, ship, s);
-  {
-    const bm = berthMetrics(ship, s);
-    if (!app.contact && bm.nearN > 0 && bm.gap > 0.5 && bm.gap < 400) {
-      const a = WX(bm.nearN, bm.nearE), b = WX(BERTH.xFace, bm.nearE), ok = bm.gap <= BERTH_LIM.gap && bm.closing <= BERTH_LIM.v && bm.ang <= BERTH_LIM.ang && bm.inBerth;
-      g.lineStyle(view.px * 1.6, ok ? pal.stbd : pal.accent, 0.95); dashLine(g, [a, b], view.px * 6, view.px * 4);
+  const bi = app.berthIdx;
+  if (bi >= 0) {
+    const b = PORT.berths[bi], bm = berthMetrics(ship, s, bi);
+    if (!app.contact && bm.near && bm.gap > 0.5 && bm.gap < 400) {
+      const a = WX(bm.nearN, bm.nearE), c = WX(bm.nearN - b.w[0] * bm.gap, bm.nearE - b.w[1] * bm.gap), ok = bm.gap <= BERTH_LIM.gap && bm.closing <= BERTH_LIM.v && bm.ang <= BERTH_LIM.ang && bm.inBerth;
+      g.lineStyle(view.px * 1.6, ok ? pal.stbd : pal.accent, 0.95); dashLine(g, [a, c], view.px * 6, view.px * 4);
       g.fillStyle(ok ? pal.stbd : pal.accent, 0.95); g.fillCircle(a.x, a.y, view.px * 2.8);
-      putLabel(f1.format(bm.gap) + ' m', (a.x + b.x) / 2, (a.y + b.y) / 2, 'gap', 28, 0);
+      putLabel(f1.format(bm.gap) + ' m', (a.x + c.x) / 2, (a.y + c.y) / 2, 'gap', 28, 0);
     }
+    const bl = WX(b.mid[0] - b.w[0] * 26, b.mid[1] - b.w[1] * 26);       // podpis na lądzie, żeby nie zasłaniał statku
+    putLabel(b.name, bl.x, bl.y, 'geo', 0, 0);
   }
-  // etykiety geograficzne
-  const bl = WX(BERTH.xFace + 26, -170);                 // podpis na lądzie, żeby nie zasłaniał statku
-  putLabel('Nabrzeże 1', bl.x, bl.y, 'geo', 0, 0);
-  const ent = WX(-140, 0); putLabel('Wejście', ent.x + 70, ent.y, 'geo', 0, 0);
+  for (const l of PORT.labels) { if (bi >= 0 && PORT.berths[bi].name.startsWith(l.text)) continue; const p = WX(l.x, l.y); putLabel(l.text, p.x, p.y, 'geo', 0, 0); }   // podpis doku znika, gdy jest już podpis jego nabrzeża
+  const m = app.mission;
+  if (m && m.type === 'gate') {
+    const p = WX((m.gate[0][0] + m.gate[1][0]) / 2, (m.gate[0][1] + m.gate[1][1]) / 2);
+    putLabel(PORT.scen[app.scen].type === 'transit' ? 'Koniec odcinka' : 'Wyjście w morze', p.x, p.y, 'geo', 0, -14);
+  }
   endLabels();
 }
 
@@ -1271,10 +1501,14 @@ function updateHud(now) {
   if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
   if (ship.thrusterF > 0) { const te = 1 / (1 + Math.pow(s.u / 2, 2)); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
   $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s.';
-  // karta dobijania: pokazuj, gdy statek jest w basenie i najbliżej nabrzeża niż 400 m
-  const bm = berthMetrics(ship, s), box = $('#berth');
-  const show = !app.contact && bm.nearN > 0 && bm.gap < 400 && bm.gap > -1;
-  if (show) { const h = berthHtml(bm, app.pred); if (box._h !== h) { box.innerHTML = h; box._h = h; } }
+  // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m
+  const bi = app.berthIdx, box = $('#berth');
+  let show = false;
+  if (bi >= 0) {
+    const bm = berthMetrics(ship, s, bi);
+    show = !app.contact && bm.near && bm.gap < 400 && bm.gap > -1;
+    if (show) { const h = berthHtml(bm, app.pred, PORT.berths[bi].name); if (box._h !== h) { box.innerHTML = h; box._h = h; } }
+  }
   if (box.hidden === show) box.hidden = !show;
   // tabela predykcji
   renderPred();
@@ -1346,6 +1580,7 @@ function startPhaser() {
     }
     update(time, delta) {
       const dt = Math.min(delta / 1000, 0.1);
+      if (app.worldOpen) return;                       // mapa świata zasłania mostek: nie licz predykcji
       if (readPal().key !== pal.key) { pal = readPal(); this.cameras.main.setBackgroundColor(pal.sea); drawStatic(this.gStatic); }
       advance(dt);
       const now = performance.now();
@@ -1363,6 +1598,7 @@ function startPhaser() {
       }
       const cam = this.cameras.main;
       cam.setZoom(view.zoom); cam.centerOn(view.cx, view.cy);
+      app.berthIdx = activeBerth(app.s);
       drawGrid(this.gGrid);
       drawFrame();
       updateScale();
@@ -1382,18 +1618,210 @@ function startPhaser() {
 }
 
 /* ============================================================
-   10. START
+   10. MAPA ŚWIATA (HTML + canvas 2D): wybór portu i zadania
+   ============================================================ */
+const world = { sel: null, hover: null, cx: 0.5, cy: 0.44, zoom: 0, z0: 0, w: 0, h: 0, ctx: null, raf: 0, rings: null, ports: [], canals: [], screen: [], ptr: new Map(), dragged: false, pd: 0, anim: null };
+const mercX = (lon) => (lon + 180) / 360;
+const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + Math.max(-82, Math.min(82, lat)) * DEG / 2)) / (2 * Math.PI);
+const CANALS = [
+  { name: 'Kanał Sueski', pts: [[31.27, 32.31], [30.6, 32.3], [30.3, 32.4], [29.93, 32.56]] },
+  { name: 'Kanał Panamski', pts: [[9.35, -79.91], [9.2, -79.88], [9.05, -79.65], [8.95, -79.57]] },
+];
+const dotsOf = (d) => '●'.repeat(d) + '○'.repeat(5 - d);
+const LEVEL = ['', 'łatwy', 'dość łatwy', 'średni', 'trudny', 'bardzo trudny'];
+
+function initWorld() {
+  world.rings = WORLD_LAND.rings.map((r) => { const a = new Float32Array(r.length); for (let i = 0; i < r.length; i += 2) { a[i] = mercX(r[i] / WORLD_LAND.u); a[i + 1] = mercY(r[i + 1] / WORLD_LAND.u); } return a; });
+  world.ports = PORTS.filter((p) => p.lat != null).map((p) => ({ p, x: mercX(p.lon), y: mercY(p.lat) }));
+  world.canals = CANALS.map((c) => ({ name: c.name, pts: c.pts.map(([la, lo]) => [mercX(lo), mercY(la)]) }));
+  const cv = $('#worldCanvas'); world.ctx = cv.getContext('2d');
+  new ResizeObserver(sizeWorld).observe($('#worldMap'));
+  cv.addEventListener('pointerdown', (e) => {
+    world.anim = null; cv.setPointerCapture(e.pointerId);
+    world.ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY }); world.dragged = false; world.pd = 0;
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = world.ptr.get(e.pointerId);
+    if (!p) { const h = hitPort(e.offsetX, e.offsetY); const id = h ? h.o.p.id : null; if (id !== world.hover) { world.hover = id; cv.style.cursor = id ? 'pointer' : 'grab'; requestWorldDraw(); } return; }
+    const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY;
+    if (world.ptr.size === 2) {
+      const [a, b] = [...world.ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (world.pd) zoomWorldAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / world.pd);
+      world.pd = d; world.dragged = true; return;
+    }
+    if (Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) > 4) world.dragged = true;
+    if (world.dragged) { world.cx -= dx / world.zoom; world.cy -= dy / world.zoom; clampWorld(); requestWorldDraw(); }
+  });
+  const up = (e) => {
+    const p = world.ptr.get(e.pointerId); world.ptr.delete(e.pointerId); world.pd = 0;
+    if (p && !world.dragged && world.ptr.size === 0) { const h = hitPort(e.offsetX, e.offsetY); if (h) selectPort(h.o.p.id, true); }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { world.ptr.delete(e.pointerId); });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); world.anim = null; zoomWorldAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  $('#wZin').onclick = () => zoomWorldAt(world.w / 2, world.h / 2, 1.6);
+  $('#wZout').onclick = () => zoomWorldAt(world.w / 2, world.h / 2, 1 / 1.6);
+  $('#wHome').onclick = () => flyTo(0.5, 0.44, world.z0);
+  $('#btnWorldBack').onclick = closeWorld;
+  const list = $('#worldList');
+  const items = [...PORTS].sort((a, b) => (a.id === 'cw' ? -1 : b.id === 'cw' ? 1 : a.diff - b.diff || a.name.localeCompare(b.name, 'pl')));
+  list.innerHTML = items.map((P) => '<button class="wl-item" data-id="' + P.id + '" aria-pressed="false"><span><b>' + P.name + '</b><small>' + P.country + (P.kind ? ' · ' + P.kind : '') + '</small></span><span class="dots" title="Poziom trudności: ' + LEVEL[P.diff] + '">' + dotsOf(P.diff) + '</span></button>').join('');
+  list.querySelectorAll('.wl-item').forEach((b) => { b.onclick = () => selectPort(b.dataset.id, true); });
+  renderCard();
+}
+
+function sizeWorld() {
+  const r = $('#worldMap').getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+  const rel = world.z0 ? world.zoom / world.z0 : 1;
+  world.w = r.width; world.h = r.height; world.z0 = r.width; world.zoom = world.z0 * rel;
+  const cv = $('#worldCanvas'); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  clampWorld(); requestWorldDraw();
+}
+function clampWorld() {
+  world.zoom = Math.max(world.z0, Math.min(world.z0 * 40, world.zoom));
+  const hw = world.w / (2 * world.zoom), hh = world.h / (2 * world.zoom);
+  world.cx = hw >= 0.5 ? 0.5 : Math.max(hw, Math.min(1 - hw, world.cx));
+  world.cy = hh >= 0.5 ? 0.5 : Math.max(hh, Math.min(1 - hh, world.cy));
+}
+function zoomWorldAt(px, py, k) {
+  const wx = world.cx + (px - world.w / 2) / world.zoom, wy = world.cy + (py - world.h / 2) / world.zoom;
+  world.zoom = Math.max(world.z0, Math.min(world.z0 * 40, world.zoom * k));
+  world.cx = wx - (px - world.w / 2) / world.zoom; world.cy = wy - (py - world.h / 2) / world.zoom;
+  clampWorld(); requestWorldDraw();
+}
+function flyTo(x, y, z) {
+  world.anim = { t0: performance.now(), a: [world.cx, world.cy, Math.log(world.zoom)], b: [x, y, Math.log(z)], dur: 700 };
+  const tick = (now) => {
+    const an = world.anim; if (!an) return;
+    const k = Math.min(1, (now - an.t0) / an.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    world.cx = an.a[0] + (an.b[0] - an.a[0]) * e; world.cy = an.a[1] + (an.b[1] - an.a[1]) * e; world.zoom = Math.exp(an.a[2] + (an.b[2] - an.a[2]) * e);
+    clampWorld(); drawWorld();
+    if (k < 1) requestAnimationFrame(tick); else world.anim = null;
+  };
+  requestAnimationFrame(tick);
+}
+const requestWorldDraw = () => { if (!world.raf) world.raf = requestAnimationFrame(drawWorld); };
+function hitPort(px, py) {
+  let best = null, bd = 13 * 13;
+  for (const o of world.screen) { const d = (o.x - px) ** 2 + (o.y - py) ** 2; if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+
+function drawWorld() {
+  world.raf = 0;
+  const c = world.ctx; if (!c || !world.w) return;
+  const cs = getComputedStyle(document.documentElement), col = (n) => cs.getPropertyValue(n).trim();
+  const W = world.w, H = world.h, z = world.zoom;
+  const sx = (x) => (x - world.cx) * z + W / 2, sy = (y) => (y - world.cy) * z + H / 2;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = col('--sea'); c.fillRect(0, 0, W, H);
+  c.strokeStyle = col('--seagrid'); c.lineWidth = 1; c.globalAlpha = 0.7; c.beginPath();
+  for (let lon = -180; lon <= 180; lon += 30) { const x = sx(mercX(lon)); c.moveTo(x, 0); c.lineTo(x, H); }
+  for (let lat = -60; lat <= 60; lat += 30) { const y = sy(mercY(lat)); c.moveTo(0, y); c.lineTo(W, y); }
+  c.stroke(); c.globalAlpha = 1;
+  c.fillStyle = col('--land'); c.strokeStyle = col('--landedge'); c.lineWidth = 1; c.lineJoin = 'round';
+  for (const r of world.rings) {
+    c.beginPath(); c.moveTo(sx(r[0]), sy(r[1]));
+    for (let i = 2; i < r.length; i += 2) c.lineTo(sx(r[i]), sy(r[i + 1]));
+    c.closePath(); c.fill(); c.stroke();
+  }
+  const font = col('--font-cond') || 'sans-serif';
+  c.strokeStyle = col('--accent'); c.lineWidth = 2.4; c.lineCap = 'round';
+  for (const k of world.canals) { c.beginPath(); k.pts.forEach(([x, y], i) => (i ? c.lineTo(sx(x), sy(y)) : c.moveTo(sx(x), sy(y)))); c.stroke(); }
+  const dcol = (d) => (d <= 2 ? col('--stbd') : d === 3 ? col('--predict') : col('--port'));
+  world.screen = [];
+  for (const o of world.ports) {
+    const x = sx(o.x), y = sy(o.y);
+    if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+    world.screen.push({ o, x, y });
+  }
+  for (const q of world.screen) {
+    const on = q.o.p.id === world.sel, hv = q.o.p.id === world.hover;
+    c.beginPath(); c.arc(q.x, q.y, on || hv ? 7.5 : 5.5, 0, 7);
+    c.fillStyle = dcol(q.o.p.diff); c.fill(); c.lineWidth = 2; c.strokeStyle = col('--panel'); c.stroke();
+    if (on) { c.beginPath(); c.arc(q.x, q.y, 12, 0, 7); c.lineWidth = 2.2; c.strokeStyle = col('--accent'); c.stroke(); }
+  }
+  // podpisy: wybrany i wskazany zawsze, pozostałe po przybliżeniu i bez nakładania
+  c.font = '600 13px ' + font; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const boxes = [], order = [...world.screen].sort((a, b) => (b.o.p.id === world.sel) - (a.o.p.id === world.sel) || (b.o.p.id === world.hover) - (a.o.p.id === world.hover));
+  const zoomed = z >= world.z0 * 2.2;
+  for (const q of order) {
+    const forced = q.o.p.id === world.sel || q.o.p.id === world.hover;
+    if (!forced && !zoomed) continue;
+    const t = q.o.p.name, w = c.measureText(t).width, bx = [q.x + 10, q.y - 9, w, 18];
+    if (!forced && boxes.some((b) => bx[0] < b[0] + b[2] && bx[0] + bx[2] > b[0] && bx[1] < b[1] + b[3] && bx[1] + bx[3] > b[1])) continue;
+    boxes.push(bx);
+    c.lineWidth = 4; c.strokeStyle = col('--sea'); c.strokeText(t, bx[0], q.y); c.fillStyle = col('--fg'); c.fillText(t, bx[0], q.y);
+  }
+  if (z >= world.z0 * 3) {
+    c.fillStyle = col('--accent');
+    for (const k of world.canals) { const m = k.pts[Math.floor(k.pts.length / 2)]; c.lineWidth = 4; c.strokeStyle = col('--sea'); c.strokeText(k.name, sx(m[0]) - 12, sy(m[1]) - 14); c.textAlign = 'right'; c.fillText(k.name, sx(m[0]) - 12, sy(m[1]) - 14); c.textAlign = 'left'; }
+  }
+}
+
+function selectPort(id, fly) {
+  world.sel = id; renderCard();
+  document.querySelectorAll('.wl-item').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  const o = world.ports.find((q) => q.p.id === id);
+  if (fly && o) flyTo(o.x, o.y, Math.max(world.zoom, world.z0 * 9));
+  else requestWorldDraw();
+}
+
+function renderCard() {
+  const box = $('#worldCard'), P = PORTS.find((q) => q.id === world.sel);
+  if (!P) {
+    box.innerHTML = '<h3>Wybierz port</h3><p>Kliknij port na mapie albo na liście. Każdy port ma zadania: wejście do portu i wyjście z portu, a w kanałach także przejście toru.</p>' +
+      '<p class="fid">Kolor znacznika to poziom trudności: zielony łatwiejszy, żółty średni, czerwony trudny. Niebieskie linie to kanały (Sueski, Panamski). Kółko, przeciąganie i szczypanie przybliżają i przesuwają mapę.</p>';
+    return;
+  }
+  const ships = SHIP_LIST.map(([k, n]) => '<option value="' + k + '"' + (k === app.shipKey ? ' selected' : '') + '>' + n + '</option>').join('');
+  const lds = [['laden', 'Załadowany'], ['ballast', 'Balast']].map(([k, n]) => '<option value="' + k + '"' + (k === app.loading ? ' selected' : '') + '>' + n + '</option>').join('');
+  const fid = P.fidelity === 'szkic' ? 'Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.' : 'Basen szkoleniowy, ten sam co w pierwszym prototypie.';
+  box.innerHTML = '<h3>' + P.name + ' <small>' + P.country + '</small></h3>' +
+    '<p class="meta"><span class="dots">' + dotsOf(P.diff) + '</span> ' + LEVEL[P.diff] + (P.kind ? ' · ' + P.kind : '') + '</p>' +
+    (P.rec ? '<p class="meta">Dobry statek na początek: ' + P.rec + '</p>' : '') +
+    (P.note ? '<p>' + P.note + '</p>' : '<p>Prosty basen z wejściem i jednym nabrzeżem: dobre miejsce na pierwsze manewry.</p>') +
+    '<p class="fid">' + fid + '</p>' +
+    '<div class="wsel"><label class="fld"><span>Statek</span><select id="wShip">' + ships + '</select></label><label class="fld"><span>Załadowanie</span><select id="wLoad">' + lds + '</select></label></div>' +
+    '<p class="warn" id="wWarn" hidden></p>' +
+    '<div class="wscen">' + P.scen.map((sc, i) => '<button class="btn" data-i="' + i + '" title="' + sc.hint.replace(/"/g, '&quot;') + '">' + sc.name + '</button>').join('') + '</div>';
+  const warn = () => {
+    const w = $('#wWarn'), bad = P.fit && !P.fit.includes(app.shipKey);
+    w.hidden = !bad;
+    if (bad) w.textContent = 'Zakręt toru jest bardzo ciasny dla tak dużego statku: w próbach kadłub zawsze uderzał w brzeg. Wybierz mniejszy statek.';
+  };
+  warn();
+  $('#wShip').onchange = (e) => { app.shipKey = e.target.value; warn(); };
+  $('#wLoad').onchange = (e) => { app.loading = e.target.value; };
+  box.querySelectorAll('.wscen .btn').forEach((b) => { b.onclick = () => startPort(P.id, +b.dataset.i); });
+}
+
+function startPort(id, si) {
+  $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
+  setPort(id); app.scen = si; $('#selScen').value = String(si);
+  closeWorld(); loadScenario(); fitPort();
+}
+function openWorld() {
+  app.worldOpen = true; $('#world').hidden = false; sizeWorld(); requestWorldDraw();
+  $('#btnWorldBack').hidden = !app.s;
+}
+function closeWorld() { app.worldOpen = false; $('#world').hidden = true; }
+
+/* ============================================================
+   11. START
    ============================================================ */
 function boot() {
   buildUI();
+  setPort('cw');
   loadScenario();
+  initWorld();
   try { startPhaser(); }
   catch (err) {
     const d = document.createElement('div'); d.className = 'fatal';
     d.innerHTML = '<div><strong>Nie udało się uruchomić Phasera.</strong><p>Ta przeglądarka nie udostępnia WebGL ani Canvas albo biblioteka nie została załadowana. Odśwież stronę.</p></div>';
     mapEl.appendChild(d); console.error(err);
   }
-  window.__kap = { app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT };
+  openWorld();
+  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

@@ -1,0 +1,17 @@
+import { open } from './shot.mjs';
+const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', world: true });
+await page.waitForTimeout(1500);
+await page.click('.wl-item[data-id="nyc"]');
+await page.waitForTimeout(800);
+const vis = () => page.$eval('#wWarn', (e) => !e.hidden);
+console.log('pctc (domyślny):', await vis());
+await page.selectOption('#wShip', 'ulcv');
+console.log('ulcv:', await vis());
+await page.screenshot({ path: 'c_warn.png' });
+await page.selectOption('#wShip', 'feeder');
+console.log('feeder:', await vis());
+await page.click('.wl-item[data-id="psd"]');
+await page.waitForTimeout(500);
+console.log('psd/feeder:', await vis());
+console.log(logs.filter((l) => !l.includes('GL Driver') && !l.includes('Failed to load')).join('\n') || '(brak błędów)');
+await browser.close();

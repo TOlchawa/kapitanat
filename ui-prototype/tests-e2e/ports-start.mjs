@@ -5,11 +5,11 @@ const res = await page.evaluate(() => {
   const K = window.__kap, A = K.app, out = [];
   for (const P of K.PORTS) {
     const t0 = performance.now(); K.setPort(P.id); const prep = performance.now() - t0;
-    for (let si = 0; si < P.scen.length; si++) for (const ship of ['feeder', 'pctc', 'ulcv', 'vlcc']) {
-      A.shipKey = ship; A.loading = 'laden'; K.setPort(P.id); A.scen = si; document.querySelector('#selScen').value = String(si); K.closeWorld(); K.loadScenario();
+    for (let si = 0; si < P.scen.length; si++) for (const [ship, ld] of K.SHIP_LIST.flatMap(([k]) => [[k, 'laden'], [k, 'ballast']])) {
+      A.shipKey = ship; A.loading = ld; K.setPort(P.id); A.scen = si; document.querySelector('#selScen').value = String(si); K.closeWorld(); K.loadScenario();
       const hit0 = K.detectContact(A.ship, A.s);
       const t1 = performance.now(); const pr = K.predict(); const tp = performance.now() - t1;
-      out.push({ id: P.id, sc: P.scen[si].id, ship, startContact: hit0 ? hit0.kind : null, prep: +prep.toFixed(0), predMs: +tp.toFixed(1), predContact: pr.contact ? pr.contact.hit.kind : null, bi: A.berthIdx });
+      out.push({ id: P.id, sc: P.scen[si].id, ship: ship + '.' + ld, startContact: hit0 ? hit0.kind : null, prep: +prep.toFixed(0), predMs: +tp.toFixed(1), predContact: pr.contact ? pr.contact.hit.kind : null, bi: A.berthIdx });
     }
   }
   return out;

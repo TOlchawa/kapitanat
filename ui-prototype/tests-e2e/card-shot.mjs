@@ -1,0 +1,10 @@
+import { open } from './shot.mjs';
+const id = process.argv[2] || 'nyc';
+const { browser, page, logs } = await open({ w: 1300, h: 820, dsf: 1, scheme: 'light', world: true });
+await page.waitForTimeout(1500);
+await page.click(`.wl-item[data-id="${id}"]`);
+await page.waitForTimeout(800);
+await page.selectOption('#wShip', 'ulcv');
+await page.screenshot({ path: `card_${id}.png` });
+console.log(logs.filter((l) => !l.includes('GL Driver') && !l.includes('Failed to load')).join('\n') || '(brak błędów)');
+await browser.close();

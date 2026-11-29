@@ -1,1 +1,7 @@
 ui-prototype/site/
+ui-prototype/world/real-src/raw/
+ui-prototype/world/real-src/idx/
+ui-prototype/world/real-src/out/
+__pycache__/
+ui-prototype/tests-e2e/*.png
+ui-prototype/tests-e2e/wrapped.html

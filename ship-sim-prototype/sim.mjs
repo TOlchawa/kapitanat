@@ -42,6 +42,89 @@ export const SHIPS = {
     },
     tug: { n: 2, bpT: 50 },
   },
+  // --- klasy dodane 2026-11-29 (drabina prestiżu: od kutra do lotniskowca i ULCC). Parametry z pamięci, jak reszta; kalibracja: calibrate5.mjs ---
+  kuter: {
+    name: 'Kuter dalekomorski 25 m', L: 25, B: 7.0, prop: 'CPP', powerW: 0.45e6, vDesignKn: 10, etaD: 0.65,
+    rudderAreaRatio: 1 / 30, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.05,
+    loading: {
+      laden: { T: 3.0, Cb: 0.50, AL: 110, AF: 28 },
+      ballast: { T: 2.3, Cb: 0.45, AL: 130, AF: 32 },
+    },
+    tug: { n: 0, bpT: 0 },
+  },
+  coaster: {
+    name: 'Kabotażowiec 3000 dwt', L: 90, B: 14.0, prop: 'CPP', powerW: 1.8e6, vDesignKn: 11.5, etaD: 0.7,
+    rudderAreaRatio: 1 / 55, thrusterW: 0.25e6, thrusterX: 0.42, xWindFrac: -0.10,
+    loading: {
+      laden: { T: 5.4, Cb: 0.78, AL: 650, AF: 140 },
+      ballast: { T: 3.4, Cb: 0.70, AL: 850, AF: 170 },
+    },
+    tug: { n: 1, bpT: 15 },
+  },
+  panamax: {
+    name: 'Kontenerowiec Panamax 4500 TEU', L: 294, B: 32.3, prop: 'FPP', powerW: 36e6, vDesignKn: 24, etaD: 0.7,
+    rudderAreaRatio: 1 / 55, thrusterW: 2.0e6, thrusterX: 0.42, xWindFrac: 0.0,
+    loading: {
+      laden: { T: 12.0, Cb: 0.64, AL: 7800, AF: 1200 },
+      ballast: { T: 8.0, Cb: 0.58, AL: 9000, AF: 1300 },
+    },
+    tug: { n: 2, bpT: 60 },
+  },
+  carrier: {
+    name: 'Lotniskowiec 100 000 t', L: 333, B: 41.0, prop: 'FPP', powerW: 194e6, vDesignKn: 31, etaD: 0.65,
+    rudderAreaRatio: 1 / 45, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.0,
+    loading: {
+      laden: { T: 11.3, Cb: 0.63, AL: 9500, AF: 1900 },
+      ballast: { T: 9.8, Cb: 0.58, AL: 10200, AF: 2000 },
+    },
+    tug: { n: 4, bpT: 60 },
+  },
+  ulcc: {
+    name: 'Supertankowiec ULCC 440 000 dwt', L: 380, B: 68.0, prop: 'FPP', powerW: 36.8e6, vDesignKn: 16.5, etaD: 0.7,
+    rudderAreaRatio: 1 / 75, thrusterW: 0, thrusterX: 0.42, xWindFrac: -0.08,
+    loading: {
+      laden: { T: 24.5, Cb: 0.85, AL: 5000, AF: 1900 },
+      ballast: { T: 11.0, Cb: 0.78, AL: 11000, AF: 2300 },
+    },
+    tug: { n: 4, bpT: 60 },
+  },
+  // --- klasy dodane 2026-11-29 poniżej kutra (statki szkoleniowe); kalibracja: calibrate5.mjs ---
+  ponton: {   // ponton z silnikiem zaburtowym: reakcja prawie natychmiastowa, cały napęd jest sterem (rudderRateDeg), brak holowników i steru dziobowego
+    name: 'Ponton z silnikiem 6,5 m', L: 6.5, B: 2.6, prop: 'CPP', powerW: 15e3, vDesignKn: 6, etaD: 0.4, rudderRateDeg: 25,
+    rudderAreaRatio: 1 / 15, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.0,
+    loading: {
+      laden: { T: 0.35, Cb: 0.85, AL: 5.0, AF: 2.0 },
+      ballast: { T: 0.20, Cb: 0.80, AL: 5.5, AF: 2.1 },
+    },
+    tug: { n: 0, bpT: 0 },
+  },
+  kuterek: {   // mały kuter rybacki przybrzeżny: lekki i zwrotny, ale z wiatrem i falą trudniej niż pontonem; wolno rośnie trudność (poniżej holownika)
+    name: 'Mały kuter rybacki 12 m', L: 12, B: 3.8, prop: 'CPP', powerW: 0.1e6, vDesignKn: 8, etaD: 0.55, rudderRateDeg: 6,
+    rudderAreaRatio: 1 / 25, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.08,
+    loading: {
+      laden: { T: 1.3, Cb: 0.45, AL: 29, AF: 7 },
+      ballast: { T: 1.0, Cb: 0.42, AL: 31, AF: 7.5 },
+    },
+    tug: { n: 0, bpT: 0 },
+  },
+  holownik: {   // holownik portowy z dwoma pędnikami azymutalnymi (uproszczenie: jeden ster o szybkim przekładaniu i mocny ster dziobowy do obrotu w miejscu)
+    name: 'Holownik portowy 28 m', L: 28, B: 9.5, prop: 'CPP', powerW: 3.2e6, vDesignKn: 12, etaD: 0.6, rudderRateDeg: 10,
+    rudderAreaRatio: 1 / 12, thrusterW: 0.45e6, thrusterX: 0.40, xWindFrac: 0.05,
+    loading: {
+      laden: { T: 3.8, Cb: 0.55, AL: 150, AF: 38 },
+      ballast: { T: 3.2, Cb: 0.52, AL: 165, AF: 40 },
+    },
+    tug: { n: 0, bpT: 0 },
+  },
+  barka: {   // samobieżna barka rzeczna: wolna, długa, niska woda; brak steru dziobowego, więc wiatr znosi ją mocno (nauka dryfu)
+    name: 'Barka rzeczna 85 m', L: 85, B: 9.5, prop: 'CPP', powerW: 0.9e6, vDesignKn: 7, etaD: 0.65,
+    rudderAreaRatio: 1 / 45, thrusterW: 0, thrusterX: 0.42, xWindFrac: -0.12,
+    loading: {
+      laden: { T: 2.6, Cb: 0.88, AL: 140, AF: 38 },
+      ballast: { T: 1.2, Cb: 0.82, AL: 230, AF: 48 },
+    },
+    tug: { n: 0, bpT: 0 },
+  },
 };
 
 // ---------- parametry pochodne ----------
@@ -86,7 +169,7 @@ export function buildShip(spec, loadingName = 'laden', calib = {}) {
     Yv, Yr, Nv, Nr, kappa, stabilityRegression, ARud, Dp, AD: (PI * Dp * Dp) / 4,
     AL: ld.AL, AF: ld.AF, xWind: spec.xWindFrac * L,
     kBank: calib.kBank ?? 0.15, kR: calib.kR ?? 1.0, cd: calib.cd ?? 1.2, wake: 0.3, aH: 0.25, tR: 0.2, gammaR: 0.45, lam: 1.6,
-    deltaMax: (35 * PI) / 180, rudderRate: (2.3 * PI) / 180,
+    deltaMax: ((spec.deltaMaxDeg ?? 35) * PI) / 180, rudderRate: ((spec.rudderRateDeg ?? 2.3) * PI) / 180,   // pędnik azymutalny i silnik zaburtowy przekładają się dużo szybciej niż ster
     // maszyna
     astern: calib.astern ?? (spec.prop === 'CPP' ? 0.8 : 0.7),
     tUp: calib.tUp ?? (spec.prop === 'CPP' ? 30 : 120), tDown: calib.tDown ?? (spec.prop === 'CPP' ? 30 : 60), tHold: calib.tHold ?? (spec.prop === 'CPP' ? 0 : 20),

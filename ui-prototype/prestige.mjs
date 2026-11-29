@@ -1,0 +1,150 @@
+// Model prestiżu i rankingu gry kapitanat: same czyste funkcje, bez zależności od przeglądarki ani Phasera.
+// Opis i uzasadnienie: dokument „Prestiż i ranking – projekt modelu” (https://claude.ai/artifact/G1jGBrX5bHLNmpfrpEz1Sg).
+// build.mjs wkleja ten plik do template.html (bez słowa `export`), testy: node prestige.test.mjs.
+//
+// Jedna skala: trudność mierzymy w „stopniach podwojenia” (+1 = 2 razy trudniej), punkty rosną 100 razy na stopień.
+//   m = s + p + δ_typ      s: trudność statku, p: trudność portu dla tego statku, δ: poprawka za rodzaj manewru
+//   R = R0 · 100^m · f(C)  nagroda za zaliczenie, C: czystość 0..1
+//   θ = K · R0 · 100^m     próg prestiżu, od którego manewr się odblokowuje (poniżej M0 otwarty od startu)
+
+export const PARAMS = {
+  R0: 10,            // nagroda bazowa [pkt] dla manewru o trudności 0
+  KAPPA: 100,        // mnożnik punktów na stopień trudności (zasada „2 razy trudniej = 100 razy więcej punktów”)
+  K: 2,              // próg odblokowania = tyle czystych zaliczeń danego manewru, ile mówi K
+  M0: 1.0,           // manewry o trudności ≤ M0 są otwarte od startu („Kadet”): kuter ma od razu wyjścia i dokowanie w łatwych portach
+  Q0: 8,             // tor szerszy niż Q0 szerokości statku nie dodaje trudności
+  V0: 5,             // wiatr poniżej V0 m/s nie dodaje trudności
+  SIZE_M: 10000,     // każde 10 km osi toru = +1 stopień (rozmiar portu)
+  TURN_DEG: 360,     // każde 360° zmian kursu na torze = +1 stopień (zakręty)
+  DELTA: { dock: 0, exit: -0.5, transit: -0.25 },   // poprawka trudności za rodzaj manewru (wyjście: 10 razy mniej punktów)
+  W: { t: 0.3, i: 0.4, f: 0.3 },                    // wagi czasu, interakcji i końcówki w czystości C
+  F0: 0.25, F1: 0.75,                               // f(C) = F0 + F1·C
+  MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
+  MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
+  DEV_W: { tel: 1, rud: 1, thr: 1, bow: 2, stern: 2 },   // waga interakcji: maszyna, ster, ster dziobowy, holowniki (po 2)
+  DOCK_V: 0.15, DOCK_ANG: 6,   // limity dobicia (m/s, stopnie), jak w grze
+  CLEAR_B: 0.5,      // końcówka wyjścia/przejścia: odstęp od brzegu do 0,5 szerokości statku daje pełną ocenę
+  CF_MIN: 0.05,      // dolna granica oceny końcówki
+  REF_SHIP: 'kuter.ballast',   // statek odniesienia skali s (s = 0)
+  TOP_N: 5,          // ranking: ile najlepszych zaliczeń liczy się do wskaźnika czystości
+};
+
+const log2 = Math.log2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+/* ---------- trudność statku ---------- */
+// ind: { dispKt, stopKm, Tp } ze `ship-indicators.json`; ref: te same pola statku odniesienia.
+export function shipS(ind, ref) {
+  return (log2(ind.dispKt / ref.dispKt) + log2(ind.stopKm / ref.stopKm) + log2(ind.Tp / ref.Tp)) / 3;
+}
+
+/* ---------- trudność portu dla statku ---------- */
+// met: { wmin, turn, len, adj } z `world/difficulty.json`; B: szerokość statku [m]; V: wiatr scenariusza [m/s].
+export function portP(met, B, V, P = PARAMS) {
+  const q = met.wmin / B;
+  const space = q >= P.Q0 ? 0 : Math.min(3.5, log2((P.Q0 - 1) / Math.max(q - 1, 0.25)));
+  const bends = log2(1 + met.turn / P.TURN_DEG);
+  const size = log2(1 + met.len / P.SIZE_M);
+  const wind = Math.max(0, 2 * log2(V / P.V0));
+  const adj = met.adj || 0;
+  return { space, bends, size, wind, adj, total: space + bends + size + wind + adj };
+}
+
+/* ---------- trudność manewru, nagroda, próg, poziom ---------- */
+export const maneuverM = (s, p, type, P = PARAMS) => s + p + P.DELTA[type];
+export const reward = (m, C = 1, P = PARAMS) => P.R0 * Math.pow(P.KAPPA, m) * (P.F0 + P.F1 * C);
+export const threshold = (m, P = PARAMS) => (m <= P.M0 ? 0 : P.K * P.R0 * Math.pow(P.KAPPA, m));
+export const isOpen = (m, prestige, P = PARAMS) => prestige >= threshold(m, P);
+// Poziom prestiżu μ: największa trudność manewru, która jest już otwarta (ciągły; 0 na starcie).
+export const level = (prestige, P = PARAMS) => (prestige <= 0 ? 0 : Math.max(0, Math.log(prestige / (P.K * P.R0)) / Math.log(P.KAPPA)));
+export const RANKS = ['Kadet', 'Marynarz', 'Sternik', 'Oficer', 'Starszy oficer', 'Kapitan', 'Kapitan portowy', 'Starszy kapitan', 'Komandor', 'Kontradmirał', 'Admirał', 'Admirał floty'];
+export const rankName = (mu) => RANKS[Math.min(RANKS.length - 1, Math.floor(mu))];
+
+/* ---------- katalog manewrów ---------- */
+// Rodzaj manewru z opisu scenariusza portu; null = trening (bez punktów).
+export function maneuverType(sc) {
+  if (!sc || !sc.mission) return null;
+  if (sc.type === 'entry' && sc.mission.type === 'berth') return 'dock';
+  if (sc.type === 'exit' && sc.mission.type === 'gate') return 'exit';
+  if (sc.type === 'transit' && sc.mission.type === 'gate') return 'transit';
+  return null;
+}
+
+// Cały opis manewru: { type, s, p, parts, m, R1 (nagroda przy C=1), theta, ell }.
+export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS }) {
+  const type = maneuverType(sc);
+  const met = DIFF[port.id];
+  if (!type || !met || port.id === 'cw') return null;
+  const ref = IND[P.REF_SHIP], ind = IND[shipKey + '.' + load];
+  const s = shipS(ind, ref), parts = portP(met, SHIPS[shipKey].B, sc.wind ? sc.wind[1] : met.wind, P);
+  const m = maneuverM(s, parts.total, type, P);
+  return { type, s, p: parts.total, parts, m, R1: reward(m, 1, P), theta: threshold(m, P), ell: (met.ell && met.ell[sc.id]) || met.len };
+}
+
+/* ---------- interakcje ---------- */
+// log: [{ t, d, v }] zmian nastaw (t: czas symulacji [s], d: urządzenie, v: nowa wartość). Seria zmian tego samego urządzenia
+// w odstępach ≤ MERGE_S liczy się jako jedna interakcja, ale seria dłuższa niż MAX_GROUP_S zaczyna kolejną.
+export function countInteractions(log, P = PARAMS) {
+  const last = {}, start = {}, groups = {};
+  for (const e of log) {
+    if (last[e.d] == null || e.t - last[e.d] > P.MERGE_S || e.t - start[e.d] > P.MAX_GROUP_S) { groups[e.d] = (groups[e.d] || 0) + 1; start[e.d] = e.t; }
+    last[e.d] = e.t;
+  }
+  let N = 0; const by = {};
+  for (const [d, g] of Object.entries(groups)) { by[d] = g; N += g * (P.DEV_W[d] ?? 1); }
+  return { N, by };
+}
+
+/* ---------- wzorce (prowizoryczne, do czasu nagrania prawdziwych) ---------- */
+// ship: { vD [m/s], nDev [liczba dostępnych urządzeń: maszyna, ster, ster dziobowy, holownik dziobowy i rufowy] }
+export function refsFor(type, ell, turn, ship) {
+  const vRef = Math.min(0.55 * ship.vD, 3.6);
+  const tFinal = { dock: 240, exit: 180, transit: 60 }[type];
+  const nBase = { dock: 16 + Math.min(20, turn / 30), exit: 10 + Math.min(15, turn / 45), transit: 8 + Math.min(20, turn / 30) }[type];
+  return { tRef: ell / vRef + tFinal, NRef: Math.max(4, nBase * (0.6 + 0.4 * ship.nDev / 5)) };
+}
+
+/* ---------- czystość ---------- */
+// finish: dokowanie { v, ang }, wyjście i przejście { dmin, B }.
+export function finishScore(type, finish, P = PARAMS) {
+  if (type === 'dock') return Math.max(P.CF_MIN, 1 - Math.max(finish.v / P.DOCK_V, finish.ang / P.DOCK_ANG));
+  return clamp(finish.dmin / (P.CLEAR_B * finish.B), P.CF_MIN, 1);
+}
+export function cleanliness({ t, tRef, N, NRef, type, finish }, P = PARAMS) {
+  const ct = Math.min(1, tRef / Math.max(t, 1)), ci = Math.min(1, NRef / Math.max(N, 1)), cf = finishScore(type, finish, P);
+  const C = Math.pow(ct, P.W.t) * Math.pow(ci, P.W.i) * Math.pow(cf, P.W.f);
+  return { ct, ci, cf, C };
+}
+// Pełna ocena zaliczonego manewru.
+export function scoreRun({ m, type, t, log, finish, tRef, NRef }, P = PARAMS) {
+  const { N, by } = countInteractions(log, P);
+  const c = cleanliness({ t, tRef, N, NRef, type, finish }, P);
+  return { N, by, ...c, points: reward(m, c.C, P) };
+}
+
+/* ---------- ranking ---------- */
+// bests: { kategoria: { C, m, t } } najlepsze zaliczenia gracza; wskaźnik czystości WC = suma C pięciu najlepszych
+// zaliczeń z przedziału trudności [μ − 1, μ + 1] podzielona przez 5 (brak zaliczeń liczy się jako 0).
+export function cleanIndex(bests, mu, P = PARAMS) {
+  const c = Object.values(bests).filter((b) => b.m >= mu - 1 && b.m <= mu + 1).map((b) => b.C).sort((a, b) => b - a).slice(0, P.TOP_N);
+  return c.reduce((a, b) => a + b, 0) / P.TOP_N;
+}
+// rows: [{ name, prestige, bests }] → posortowane: liga (⌊μ⌋) malejąco, potem WC, potem prestiż.
+export function leaderboard(rows, P = PARAMS) {
+  return rows.map((r) => { const mu = level(r.prestige, P); return { ...r, mu, league: Math.floor(mu), wc: cleanIndex(r.bests || {}, mu, P) }; })
+    .sort((a, b) => b.league - a.league || b.wc - a.wc || b.prestige - a.prestige);
+}
+// Ranking toru (jednego manewru): najwyższe C, przy remisie krótszy czas.
+export const trackBoard = (rows) => rows.slice().sort((a, b) => b.C - a.C || a.t - b.t);
+
+/* ---------- formatowanie ---------- */
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+// 184 → 184, 12500 → „12 500”, 3,4·10¹³ dla dużych (od 100 000), 4,4·10⁻⁴ dla bardzo małych (poniżej 0,1).
+export function fmtPts(x) {
+  if (!isFinite(x)) return '∞';
+  if (x <= 0) return '0';
+  const sci = () => { const e = Math.floor(Math.log10(x)), mant = x / Math.pow(10, e); return mant.toFixed(1).replace('.', ',') + '·10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  if (x < 0.1) return sci();                                  // samouczki: punkty rzędu 10⁻⁴
+  if (x < 100000) return (x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : String(Math.round(x))).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+  return sci();
+}

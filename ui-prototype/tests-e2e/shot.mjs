@@ -1,7 +1,7 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 import fs from 'fs';
-const PH = '/tmp/claude-0/-home-user/5a9051c8-5058-545b-8509-26746f585162/scratchpad/phaser-pkg/node_modules/phaser/dist/phaser.min.js';
-export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file = 'wrapped.html', launchArgs = [], world = false } = {}) {
+const PH = process.env.PHASER_JS || new URL('./node_modules/phaser/dist/phaser.min.js', import.meta.url).pathname;   // lokalna instalacja: npm i phaser@4.2.1 w tests-e2e/ (albo PHASER_JS=ścieżka)
+export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file = 'wrapped.html', launchArgs = [], world = false, unlock = true, ship = 'pctc', load = 'laden' } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...launchArgs] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, colorScheme: scheme });
   const page = await ctx.newPage();
@@ -16,6 +16,10 @@ export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file 
   });
   await page.goto('file://' + process.cwd() + '/' + file);
   // Gra startuje na ekranie mapy świata; symulacja stoi, dopóki mapa jest otwarta. Testy, które nie dotyczą mapy, zamykają ją od razu.
+  // Kariera: testy mechaniki domyślnie grają z odblokowanymi statkami i portami (tryb „cheat” nic nie zapisuje); unlock:false testuje blokady.
+  await page.waitForFunction(() => window.__kap && window.__kap.Career && window.__kap.Career.d, null, { timeout: 15000 });
+  // Starsze testy były pisane dla PCTC załadowanego (ma ster dziobowy i holowniki), więc przy unlock wracamy do tego statku; nowa gra startuje od kutra.
+  if (unlock) await page.evaluate(([ship, load]) => { const K = window.__kap; K.Career.cheat = true; K.app.shipKey = ship; K.app.loading = load; document.querySelector('#selShip').value = ship; document.querySelector('#selLoad').value = load; K.loadScenario(); K.renderCard(); }, [ship, load]);
   if (!world) { await page.waitForFunction(() => window.__kap && window.__kap.app && window.__kap.app.s, null, { timeout: 15000 }); await page.evaluate(() => window.__kap.closeWorld()); }
   return { browser, ctx, page, logs };
 }

@@ -1,0 +1,262 @@
+{
+ "feeder.laden": {
+  "dispKt": 20.4395,
+  "stopKm": 1.2,
+  "Tp": 0.74,
+  "advL": 2.9,
+  "tdL": 3,
+  "stopL": 8,
+  "L": 150,
+  "B": 23
+ },
+ "feeder.ballast": {
+  "dispKt": 13.1548,
+  "stopKm": 0.9358,
+  "Tp": 0.74,
+  "advL": 2.9,
+  "tdL": 3,
+  "stopL": 6.2,
+  "L": 150,
+  "B": 23
+ },
+ "ulcv.laden": {
+  "dispKt": 266.2038,
+  "stopKm": 4.8008,
+  "Tp": 1.57,
+  "advL": 3.85,
+  "tdL": 4.94,
+  "stopL": 12,
+  "L": 399.9,
+  "B": 61.5
+ },
+ "ulcv.ballast": {
+  "dispKt": 171.9233,
+  "stopKm": 3.7033,
+  "Tp": 1.54,
+  "advL": 3.78,
+  "tdL": 4.99,
+  "stopL": 9.3,
+  "L": 399.9,
+  "B": 61.5
+ },
+ "vlcc.laden": {
+  "dispKt": 358.2338,
+  "stopKm": 4.9477,
+  "Tp": 2.15,
+  "advL": 4.05,
+  "tdL": 4.99,
+  "stopL": 15,
+  "L": 330,
+  "B": 58
+ },
+ "vlcc.ballast": {
+  "dispKt": 134.1905,
+  "stopKm": 2.7774,
+  "Tp": 2.01,
+  "advL": 3.89,
+  "tdL": 5.12,
+  "stopL": 8.4,
+  "L": 330,
+  "B": 58
+ },
+ "pctc.laden": {
+  "dispKt": 40.0365,
+  "stopKm": 1.9997,
+  "Tp": 1.05,
+  "advL": 3.53,
+  "tdL": 4.02,
+  "stopL": 10,
+  "L": 200,
+  "B": 35
+ },
+ "pctc.ballast": {
+  "dispKt": 27.0497,
+  "stopKm": 1.6449,
+  "Tp": 1.05,
+  "advL": 3.5,
+  "tdL": 4.02,
+  "stopL": 8.2,
+  "L": 200,
+  "B": 35
+ },
+ "kuter.laden": {
+  "dispKt": 0.2691,
+  "stopKm": 0.1125,
+  "Tp": 0.82,
+  "advL": 2.84,
+  "tdL": 2.59,
+  "stopL": 4.5,
+  "L": 25,
+  "B": 7
+ },
+ "kuter.ballast": {
+  "dispKt": 0.1857,
+  "stopKm": 0.0944,
+  "Tp": 0.82,
+  "advL": 2.91,
+  "tdL": 2.47,
+  "stopL": 3.8,
+  "L": 25,
+  "B": 7
+ },
+ "coaster.laden": {
+  "dispKt": 5.4398,
+  "stopKm": 0.5851,
+  "Tp": 0.92,
+  "advL": 2.8,
+  "tdL": 3,
+  "stopL": 6.5,
+  "L": 90,
+  "B": 14
+ },
+ "coaster.ballast": {
+  "dispKt": 3.0738,
+  "stopKm": 0.422,
+  "Tp": 0.85,
+  "advL": 2.8,
+  "tdL": 3,
+  "stopL": 4.7,
+  "L": 90,
+  "B": 14
+ },
+ "panamax.laden": {
+  "dispKt": 74.7541,
+  "stopKm": 3.0863,
+  "Tp": 1.09,
+  "advL": 3.41,
+  "tdL": 4.3,
+  "stopL": 10.5,
+  "L": 294,
+  "B": 32.3
+ },
+ "panamax.ballast": {
+  "dispKt": 45.1639,
+  "stopKm": 2.3661,
+  "Tp": 1.09,
+  "advL": 3.29,
+  "tdL": 4.3,
+  "stopL": 8,
+  "L": 294,
+  "B": 32.3
+ },
+ "carrier.laden": {
+  "dispKt": 99.6256,
+  "stopKm": 2.3295,
+  "Tp": 0.91,
+  "advL": 2.73,
+  "tdL": 3.05,
+  "stopL": 7,
+  "L": 333,
+  "B": 41
+ },
+ "carrier.ballast": {
+  "dispKt": 79.5437,
+  "stopKm": 2.029,
+  "Tp": 0.86,
+  "advL": 2.69,
+  "tdL": 3.07,
+  "stopL": 6.1,
+  "L": 333,
+  "B": 41
+ },
+ "ulcc.laden": {
+  "dispKt": 551.571,
+  "stopKm": 6.4615,
+  "Tp": 2.46,
+  "advL": 4.28,
+  "tdL": 5.37,
+  "stopL": 17,
+  "L": 380,
+  "B": 68
+ },
+ "ulcc.ballast": {
+  "dispKt": 227.2499,
+  "stopKm": 3.7639,
+  "Tp": 2.3,
+  "advL": 4.1,
+  "tdL": 5.43,
+  "stopL": 9.9,
+  "L": 380,
+  "B": 68
+ },
+ "ponton.laden": {
+  "dispKt": 0.0052,
+  "stopKm": 0.015,
+  "Tp": 1.42,
+  "advL": 1.85,
+  "tdL": 1.84,
+  "stopL": 2.3,
+  "L": 6.5,
+  "B": 2.6
+ },
+ "ponton.ballast": {
+  "dispKt": 0.0028,
+  "stopKm": 0.0122,
+  "Tp": 0.95,
+  "advL": 1.76,
+  "tdL": 1.9,
+  "stopL": 1.9,
+  "L": 6.5,
+  "B": 2.6
+ },
+ "kuterek.laden": {
+  "dispKt": 0.0273,
+  "stopKm": 0.0312,
+  "Tp": 0.69,
+  "advL": 2.56,
+  "tdL": 2.18,
+  "stopL": 2.6,
+  "L": 12,
+  "B": 3.8
+ },
+ "kuterek.ballast": {
+  "dispKt": 0.0196,
+  "stopKm": 0.0281,
+  "Tp": 0.69,
+  "advL": 2.28,
+  "tdL": 2.36,
+  "stopL": 2.3,
+  "L": 12,
+  "B": 3.8
+ },
+ "holownik.laden": {
+  "dispKt": 0.5698,
+  "stopKm": 0.0616,
+  "Tp": 0.44,
+  "advL": 1.37,
+  "tdL": 1.28,
+  "stopL": 2.2,
+  "L": 28,
+  "B": 9.5
+ },
+ "holownik.ballast": {
+  "dispKt": 0.4537,
+  "stopKm": 0.0586,
+  "Tp": 0.44,
+  "advL": 1.33,
+  "tdL": 1.3,
+  "stopL": 2.1,
+  "L": 28,
+  "B": 9.5
+ },
+ "barka.laden": {
+  "dispKt": 1.8937,
+  "stopKm": 0.153,
+  "Tp": 1.19,
+  "advL": 2.55,
+  "tdL": 3.12,
+  "stopL": 1.8,
+  "L": 85,
+  "B": 9.5
+ },
+ "barka.ballast": {
+  "dispKt": 0.8144,
+  "stopKm": 0.1306,
+  "Tp": 0.8,
+  "advL": 2.47,
+  "tdL": 3.13,
+  "stopL": 1.5,
+  "L": 85,
+  "B": 9.5
+ }
+}

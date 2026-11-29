@@ -290,6 +290,48 @@ details.why li::marker{color:var(--accent)}
 .wl-item:hover{background:var(--panel2)}
 .wl-item[aria-pressed="true"]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
 .banner[data-tone="warn"]{border-color:var(--predict)}
+.career{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:13px;min-width:0;flex-wrap:wrap}
+.cr-name{font-weight:600}
+.cr-rank{color:var(--accent);font-family:var(--font-cond);letter-spacing:.06em;text-transform:uppercase}
+.cr-bar{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;vertical-align:middle}
+.cr-bar i{display:block;height:100%;background:var(--accent)}
+.cr-pts{color:var(--muted)}
+#btnWorldBack{margin-left:0}
+.world-hdr{flex-wrap:wrap;row-gap:6px}
+#selShip{width:clamp(200px,24vw,300px);max-width:calc(100vw - 32px);text-overflow:ellipsis}
+.wscen .btn{height:auto;min-height:36px;padding:4px 12px;flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
+.wscen .btn small{font-weight:400;font-size:11px;opacity:.92}
+.wscen .btn:disabled{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:not-allowed}
+.world-card .why{margin:6px 0;font-size:12.5px}
+.world-card .why summary{cursor:pointer;color:var(--muted)}
+.world-card .why table{border-collapse:collapse;width:100%;margin:4px 0}
+.world-card .why td{padding:2px 0;border-bottom:1px solid var(--line)}
+.world-card .why td:last-child{text-align:right}
+.world-card .why p{color:var(--muted);font-size:12px;margin:4px 0}
+select option:disabled{color:var(--muted)}
+.banner.result{width:min(540px,calc(100% - 32px));top:22%;max-height:72%;overflow:auto}
+.banner.result p{margin:4px 0 6px}
+.banner.result .sub{font-size:12.5px;color:var(--muted)}
+.banner.result .big{font-size:15px;margin:8px 0}
+.banner.result .unl{color:var(--stbd)}
+.rbs{display:grid;gap:5px;margin:8px 0}
+.rb{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px}
+.rb i{display:block;height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.rb b{display:block;height:100%;background:var(--accent)}
+.rb em{font-style:normal;color:var(--muted);text-align:right;font-size:12px}
+.rank-in{max-width:760px;width:100%}
+.rank-tabs{display:flex;gap:8px;margin:6px 0 10px}
+.rk{width:100%;border-collapse:collapse;font-size:13px}
+.rk th,.rk td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
+.rk th{font:600 11px var(--font-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rk td.num{white-space:nowrap}
+@media (max-width:520px){.rk{font-size:12px}.rk th,.rk td{padding:4px 4px}.rk th{letter-spacing:.04em}}
+.rk tr.me td{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}
+.rk-prof{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}
+.rk-prof input{height:30px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--fg);font:inherit}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+#rank{z-index:70}
+.help .sub{font-size:12.5px;color:var(--muted)}
 @media (max-width:860px){
   .world-main{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,1fr)}
   .world-side{border-left:0;border-top:1px solid var(--line);overflow:auto}
@@ -297,7 +339,7 @@ details.why li::marker{color:var(--accent)}
   .world-list{overflow:visible;flex:none}
   .world-tag{display:none}
 }
-@media (max-width:720px){#btnWorld span{display:none}}
+@media (max-width:720px){#btnWorld span{display:none}.career{order:5;flex-basis:100%;margin-left:0}#btnRank{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -427,7 +469,9 @@ details.why li::marker{color:var(--accent)}
   <header class="world-hdr">
     <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">mapa świata</span></div>
     <span class="world-tag">Wybierz port i zadanie</span>
-    <button class="btn" id="btnWorldBack" style="margin-left:auto" hidden>← Wróć do mostka</button>
+    <div class="career" id="careerBox" aria-label="Kariera kapitana"></div>
+    <button class="btn" id="btnRank" title="Ranking kapitanów i rekordy torów">Ranking</button>
+    <button class="btn" id="btnWorldBack" hidden>← Wróć do mostka</button>
   </header>
   <div class="world-main">
     <div class="world-map" id="worldMap">
@@ -443,6 +487,25 @@ details.why li::marker{color:var(--accent)}
       <div class="world-card" id="worldCard"></div>
       <div class="world-list" id="worldList"></div>
     </aside>
+  </div>
+</div>
+
+<div class="help" id="rank" hidden>
+  <div class="help-in rank-in" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+    <h3 id="rankTitle">Ranking kapitanów</h3>
+    <div class="rank-tabs" role="group" aria-label="Widok rankingu">
+      <button class="btn" id="rkTabCap" aria-pressed="true">Kapitanowie</button>
+      <button class="btn" id="rkTabTrack" aria-pressed="false">Rekordy torów</button>
+    </div>
+    <div id="rankBody"></div>
+    <h4>Twój profil (lokalnie)</h4>
+    <div class="rk-prof">
+      <label class="fld"><span>Nazwa kapitana</span><input id="rkName" maxlength="24" autocomplete="off"></label>
+      <button class="btn" id="rkSave">Zapisz nazwę</button>
+      <button class="btn danger" id="rkReset">Zeruj postęp</button>
+    </div>
+    <p class="sub">Ranking jest na razie lokalny: wyniki są w tej przeglądarce, a „serwer” to warstwa udająca prawdziwy (ten sam interfejs, łatwa do podmiany). Prawdziwy serwer powtórzy przejście z dziennika nastaw i sam policzy czystość.</p>
+    <div class="acts"><button class="btn" id="btnRankClose">Zamknij</button></div>
   </div>
 </div>
 
@@ -469,6 +532,17 @@ details.why li::marker{color:var(--accent)}
       <li>Układy portów to <b>szkice</b> oparte na położeniu i orientacyjnych wymiarach prawdziwych portów, a nie mapy z OpenStreetMap.</li>
       <li>W kanałach działa wpływ brzegów: blisko brzegu statek jest przyciągany do niego, a dziób odpychany, tym mocniej, im szybciej płyniesz.</li>
     </ul>
+    <h4>Prestiż, poziomy i ranking</h4>
+    <ul>
+      <li>Za każdy zaliczony manewr dostajesz <b>punkty prestiżu</b>. Dokowanie jest najtrudniejsze i daje najwięcej, wyjście z portu 10 razy mniej, przejście toru trochę mniej niż dokowanie.</li>
+      <li>Wszystko rośnie wykładniczo: manewr o 1 stopień trudniejszy (2 razy trudniejszy statek albo port) daje <b>100 razy więcej punktów</b>. Dlatego poziom prestiżu liczymy logarytmem: każdy kolejny poziom to 100 razy więcej punktów.</li>
+      <li>Najłatwiejsze statki (ponton, mały kuter rybacki, holownik) to samouczki: ich manewry są poniżej skali kutra dalekomorskiego, więc dają mało punktów, bo punkty rosną wykładniczo z trudnością.</li>
+      <li>Poziom odblokowuje statki i manewry. Zablokowane są wyszarzone, a podpowiedź mówi, od jakiego poziomu będą dostępne. Zaczynasz jako Kadet na kutrze.</li>
+      <li>Trudność portu rośnie z ciasnotą toru, z liczbą zakrętów, z rozmiarem portu (długością toru) i z wiatrem. Trudność statku z jego masą, drogą hamowania i czasem reakcji.</li>
+      <li>O wyniku manewru decyduje <b>czystość</b>: jak krótko to trwało, jak mało razy sięgałeś do sterów i holowników (zmiany nastaw w odstępie do 3 s liczą się jako jedna interakcja, holownik i ster dziobowy ważą podwójnie) oraz jak łagodne było dobicie albo jak daleko od brzegu minąłeś.</li>
+      <li>Cofnięcie czasu (↶) i zmiana wiatru zamieniają próbę w <b>trening bez punktów</b>. Pauza nie wlicza się do czasu.</li>
+      <li>W rankingu liczy się najpierw liga (poziom prestiżu), a w lidze średnia czystość pięciu najlepszych zaliczeń o trudności w okolicy Twojego poziomu. Są też rekordy torów: najczystsze przejście jednego manewru.</li>
+    </ul>
     <h4>Skróty klawiszowe</h4>
     <ul>
       <li><kbd>↑</kbd> <kbd>↓</kbd> telegraf wyżej / niżej</li>
@@ -489,6 +563,9 @@ details.why li::marker{color:var(--accent)}
 const CALIB = /*@@CALIB@@*/;
 const WORLD_LAND = /*@@WORLD@@*/;
 const PORTS = /*@@PORTS@@*/;
+const IND = /*@@IND@@*/;      // wskaźniki manewrowe statków (masa, droga hamowania, T') do trudności statku
+const DIFF = /*@@DIFF@@*/;    // miary trudności portów (zapas toru, zakręty, długość osi, wiatr)
+const M = /*@@PRESTIGE@@*/;   // model prestiżu i rankingu (prestige.mjs)
 </script>
 
 <script>
@@ -518,12 +595,11 @@ const TELE = [
 ];
 const TELE_STOP = 4;
 const HORIZONS = [30, 60, 90];
-const SHIP_LIST = [
-  ['pctc', 'PCTC, 200 m'],
-  ['feeder', 'Feeder, 150 m'],
-  ['ulcv', 'ULCV, 400 m'],
-  ['vlcc', 'VLCC, 330 m'],
-];
+// Statki od najłatwiejszego do najtrudniejszego wg skali trudności statku s (model prestiżu: masa, droga hamowania, czas reakcji).
+const REF_IND = IND[M.PARAMS.REF_SHIP];
+const SHIP_S = Object.fromEntries(Object.keys(SHIPS).map((k) => [k, M.shipS(IND[k + '.laden'], REF_IND)]));
+const SHIP_LIST = Object.keys(SHIPS).sort((a, b) => SHIP_S[a] - SHIP_S[b]).map((k) => [k, SHIPS[k].name]);
+const SHIP_NAMES = Object.fromEntries(SHIP_LIST);
 
 // Port: wielokąty wody i lądu. Świat: x = północ (m), y = wschód (m), kurs kompasowy ψ (zgodnie z ruchem wskazówek), jak w symulatorze.
 // Dane portów (PORTS) powstają w world/genports.mjs: water = wielokąty wody (wszystko poza nimi jest lądem),
@@ -539,9 +615,30 @@ function pip(n, e, poly) {
   }
   return c;
 }
-const inPoly = (n, e, o) => n >= o.bb[0] && n <= o.bb[1] && e >= o.bb[2] && e <= o.bb[3] && pip(n, e, o.p);
+// Prawdziwe kontury mają tysiące wierzchołków, a test punkt-w-wielokącie leży na ścieżce predykcji (brzegi kanału, kontakt). Dlatego krawędzie dużych
+// wielokątów są rozłożone w pasy szerokości 12 m wzdłuż osi e: test przegląda tylko krawędzie przecinające poziom e punktu (ten sam wynik co `pip`).
+function bandsOf(poly, bb) {
+  const h = 12, e0 = bb[2], nb = Math.max(1, Math.ceil((bb[3] - e0) / h) + 1), bands = Array.from({ length: nb }, () => []);
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j], k0 = Math.floor((Math.min(a[1], b[1]) - e0) / h), k1 = Math.floor((Math.max(a[1], b[1]) - e0) / h);
+    for (let k = Math.max(0, k0); k <= Math.min(nb - 1, k1); k++) bands[k].push(a[0], a[1], b[0], b[1]);
+  }
+  return { e0, h, bands };
+}
+function pipBand(n, e, bd) {
+  const k = Math.floor((e - bd.e0) / bd.h);
+  if (k < 0 || k >= bd.bands.length) return false;
+  const arr = bd.bands[k]; let c = false;
+  for (let q = 0; q < arr.length; q += 4) {
+    const ni = arr[q], ei = arr[q + 1], nj = arr[q + 2], ej = arr[q + 3];
+    if ((ei > e) !== (ej > e) && n < ((nj - ni) * (e - ei)) / (ej - ei) + ni) c = !c;
+  }
+  return c;
+}
+const withBands = (o) => { o.bd = o.p.length > 40 ? bandsOf(o.p, o.bb) : null; return o; };
+const inPoly = (n, e, o) => n >= o.bb[0] && n <= o.bb[1] && e >= o.bb[2] && e <= o.bb[3] && (o.bd ? pipBand(n, e, o.bd) : pip(n, e, o.p));
 function exactKind(P, n, e) {                          // 0 = woda, inaczej rodzaj lądu
-  for (const l of P.L) if (inPoly(n, e, l)) return l.k === 'pier' ? K_PIER : K_MOLE;
+  for (const l of P.L) if (inPoly(n, e, l)) return l.k === 'pier' ? K_PIER : l.k === 'shore' ? K_SHORE : K_MOLE;   // 'shore' = wyspa lub półwysep z prawdziwych danych
   for (const w of P.W) if (inPoly(n, e, w)) return 0;
   return K_SHORE;
 }
@@ -554,8 +651,8 @@ function segDist(n, e, a, b) {
 // Siatka kontaktu: komórki 12 m całkowicie w wodzie, całkowicie na lądzie albo mieszane (przy krawędziach, tam test dokładny).
 function preparePort(P) {
   if (P.ready) return P;
-  P.W = P.water.map((p) => ({ p, bb: bboxOf(p) }));
-  P.L = P.land.map((l) => ({ p: l.poly, k: l.kind, bb: bboxOf(l.poly) }));
+  P.W = P.water.map((p) => withBands({ p, bb: bboxOf(p) }));
+  P.L = P.land.map((l) => withBands({ p: l.poly, k: l.kind, bb: bboxOf(l.poly) }));
   const cs = 12, [n0, n1, e0, e1] = P.bounds;
   const g = { cs, n0: n0 - 2 * cs, e0: e0 - 2 * cs, nn: Math.ceil((n1 - n0) / cs) + 5, ne: Math.ceil((e1 - e0) / cs) + 5 };
   const N = g.nn * g.ne, cells = new Uint8Array(N).fill(255);
@@ -646,7 +743,7 @@ function bankDist(s, ship) {
    2. STAN APLIKACJI
    ============================================================ */
 const app = {
-  shipKey: 'pctc', loading: 'laden', scen: 0,
+  shipKey: 'kuter', loading: 'ballast', scen: 0, run: null,
   ship: null, s: null, tel: 6, rudder: 0, thr: 0, tugBow: 0, tugStern: 0,
   windFrom: 250, windSpd: 0,
   timeScale: 1, paused: false, acc: 0,
@@ -705,7 +802,16 @@ function decorFor(key) {
     for (let i = 0; i < n; i++) out.push({ x0: x0 + i * step + 0.004, x1: x0 + (i + 1) * step - 0.004, w, kind });
     return out;
   };
+  if (key === 'ponton') return [{ x0: -0.34, x1: 0.28, w: 0.8, kind: 'cargo' }, { x0: -0.06, x1: 0.1, w: 0.3, kind: 'bridge' }, { x0: -0.5, x1: -0.38, w: 0.18, kind: 'line' }];   // pokład, konsola, silnik zaburtowy na rufie
+  if (key === 'kuterek') return [{ x0: -0.10, x1: 0.16, w: 0.7, kind: 'bridge' }, { x0: -0.40, x1: -0.14, w: 0.7, kind: 'cargo' }, { x0: 0.24, x1: 0.34, w: 0.3, kind: 'line' }];   // sterówka, skrzynie na ryby, bom
+  if (key === 'holownik') return [{ x0: -0.28, x1: 0.18, w: 0.72, kind: 'bridge' }, { x0: 0.24, x1: 0.34, w: 0.5, kind: 'cargo' }, { x0: -0.46, x1: -0.3, w: 0.5, kind: 'cargo' }];   // nadbudówka, kabestan, hak
+  if (key === 'barka') return [...rows(-0.30, 0.46, 3, 0.7), { x0: -0.46, x1: -0.36, w: 0.6, kind: 'bridge' }];   // luki ładowni i sterówka na rufie
+  if (key === 'kuter') return [{ x0: -0.28, x1: -0.02, w: 0.6, kind: 'bridge' }, { x0: 0.06, x1: 0.34, w: 0.5, kind: 'cargo' }];
+  if (key === 'coaster') return [...rows(-0.12, 0.38, 2, 0.58), { x0: -0.40, x1: -0.26, w: 0.8, kind: 'bridge' }];
+  if (key === 'panamax') return [...rows(-0.20, 0.40, 7, 0.72), { x0: -0.38, x1: -0.28, w: 0.8, kind: 'bridge' }];
+  if (key === 'carrier') return [{ x0: -0.46, x1: 0.47, w: 0.96, kind: 'cargo' }, { x0: -0.40, x1: 0.40, w: 0.03, kind: 'line' }, { x0: -0.12, x1: 0.02, y0: 0.62, y1: 1.0, w: 1, kind: 'bridge' }];   // pokład lotniczy i wyspa na prawej burcie
   if (key === 'feeder') return [...rows(-0.22, 0.34, 4, 0.62), { x0: -0.36, x1: -0.27, w: 0.8, kind: 'bridge' }];
+  if (key === 'ulcc') return [{ x0: -0.42, x1: -0.34, w: 0.8, kind: 'bridge' }, { x0: -0.31, x1: 0.42, w: 0.07, kind: 'line' }, { x0: -0.015, x1: 0.015, w: 0.7, kind: 'line' }, { x0: 0.22, x1: 0.24, w: 0.5, kind: 'line' }];
   if (key === 'ulcv') return [...rows(-0.44, -0.32, 2, 0.7), ...rows(-0.20, 0.40, 8, 0.7), { x0: -0.30, x1: -0.24, w: 0.6, kind: 'bridge' }, { x0: -0.14, x1: -0.07, w: 0.8, kind: 'bridge' }];
   if (key === 'vlcc') return [{ x0: -0.42, x1: -0.34, w: 0.8, kind: 'bridge' }, { x0: -0.31, x1: 0.42, w: 0.07, kind: 'line' }, { x0: -0.015, x1: 0.015, w: 0.7, kind: 'line' }, { x0: 0.18, x1: 0.2, w: 0.5, kind: 'line' }];
   return [{ x0: -0.40, x1: 0.28, w: 0.86, kind: 'cargo' }, { x0: 0.28, x1: 0.35, w: 0.7, kind: 'bridge' }];  // pctc: pudełkowata nadbudowa
@@ -827,7 +933,9 @@ function onContact(hit) {
   const s = app.s;
   s.u = 0; s.v = 0; s.r = 0; s.nu = 0;
   app.contact = hit;
-  showBanner(hit);
+  const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
+  if (hit.kind === 'quay' && hit.ok && mb >= 0 && hit.berth === mb && app.run && !app.run.done) showResult(completeRun({ v: hit.vin, ang: hit.angle }), hit);   // dobicie zaliczone: ocena próby
+  else showBanner(hit);
 }
 
 function advance(dt) {
@@ -843,7 +951,7 @@ function advance(dt) {
   }
   if (app.acc >= DT) app.acc = 0;
   const hit = detectContact(app.ship, app.s);
-  if (hit) onContact(hit); else checkMission(px, py);
+  if (hit) onContact(hit); else { trackRun(); checkMission(px, py); }
 }
 
 // Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
@@ -857,9 +965,7 @@ function checkMission(px, py) {
   if (!m || m.type !== 'gate' || app.missionDone) return;
   if (!segCross(px, py, app.s.x, app.s.y, m.gate[0], m.gate[1])) return;
   app.missionDone = true; setPaused(true);
-  const t = Math.floor(app.s.t), tm = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-  const sc = PORT.scen[app.scen];
-  showMissionOk(sc.type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + tm + ' (' + PORT.name + '), bez kolizji.');
+  showResult(completeRun({}));
 }
 
 function rewind(seconds) {
@@ -868,6 +974,7 @@ function rewind(seconds) {
   for (let i = app.history.length - 1; i >= 0; i--) if (app.history[i].t <= target) { idx = i; break; }
   if (idx < 0) idx = 0;
   if (!app.history.length) return;
+  if (app.run) app.run.rewound = true;                 // cofnięcie czasu = trening, bez punktów
   app.s = cloneState(app.history[idx].s);
   app.history.length = idx + 1;
   app.lastHist = app.s.t;
@@ -879,7 +986,7 @@ function startFor(sc, ship) {
   const st = sc.start;
   if (st.type === 'abs') return { x: st.x, y: st.y, psi: st.psi, tel: st.tel };
   const b = PORT.berths[st.berth], d = ship.B / 2 + st.gap;           // burta lewa przy nabrzeżu
-  return { x: b.mid[0] + b.w[0] * d, y: b.mid[1] + b.w[1] * d, psi: wrap360(Math.atan2(-b.w[0], b.w[1]) / DEG), tel: st.tel };
+  return { x: b.mid[0] + b.w[0] * d, y: b.mid[1] + b.w[1] * d, psi: wrap360(Math.atan2(-b.w[0], b.w[1]) / DEG + (st.flip ? 180 : 0)), tel: st.tel };   // flip: dziobem w drugą stronę (burta prawa przy nabrzeżu)
 }
 
 function setPort(id) {
@@ -907,6 +1014,7 @@ function loadScenario() {
   app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; setPaused(false);
   app.berthIdx = activeBerth(app.s);
   pushHist();
+  startRun(); refreshLocks();
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
   if (view) { view.snapNext = true; view.fitShip = true; }
 }
@@ -921,7 +1029,8 @@ function buildUI() {
   SHIP_LIST.forEach(([k, n]) => selShip.add(new Option(n, k)));
   selLoad.add(new Option('Załadowany', 'laden')); selLoad.add(new Option('Balast', 'ballast'));
   selShip.value = app.shipKey; selLoad.value = app.loading;
-  selShip.onchange = () => { app.shipKey = selShip.value; loadScenario(); };
+  // Zablokowane kombinacje są wyszarzone (refreshLocks); zmiana statku przełącza załadowanie, jeśli tylko drugie jest otwarte.
+  selShip.onchange = () => { app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
   selLoad.onchange = () => { app.loading = selLoad.value; loadScenario(); };
   selScen.onchange = () => { app.scen = +selScen.value; loadScenario(); };
 
@@ -988,8 +1097,9 @@ function buildUI() {
   });
 
   const ws = $('#windSpd'), wd = $('#windDir');
-  ws.oninput = () => { app.windSpd = +ws.value; markDirty(); syncWind(); };
-  wd.oninput = () => { app.windFrom = +wd.value; markDirty(); syncWind(); };
+  const windTouched = () => { if (app.run && !app.run.done) app.run.windChanged = true; };   // zmiana wiatru = trening, bez punktów
+  ws.oninput = () => { app.windSpd = +ws.value; windTouched(); markDirty(); syncWind(); };
+  wd.oninput = () => { app.windFrom = +wd.value; windTouched(); markDirty(); syncWind(); };
   ws.onchange = () => ws.blur(); wd.onchange = () => wd.blur();
 
   // podpowiedzi (w trybie kompaktowym nie ma opisów, nazwy są w dymkach)
@@ -1016,18 +1126,20 @@ function setPanel(compact) {
 }
 function setPaused(v) { app.paused = v; $('#btnPause').setAttribute('aria-pressed', String(v)); $('#btnPause').textContent = v ? 'Wznów' : 'Pauza'; }
 function togglePause() { setPaused(!app.paused); }
-function setTel(i) { app.tel = Math.max(0, Math.min(TELE.length - 1, i)); markDirty(); syncControls(); }
-function setRudder(a, fromSlider) { app.rudder = Math.max(-35, Math.min(35, Math.round(a))); markDirty(); syncControls(fromSlider); }
-function setThr(v) { if (app.ship.thrusterF <= 0) return; app.thr = Math.max(-1, Math.min(1, v)); markDirty(); syncControls(); }
+// Wszystkie nastawy przechodzą przez te cztery funkcje; zmiana wartości trafia do dziennika próby (rec), z którego liczymy interakcje.
+function setTel(i) { i = Math.max(0, Math.min(TELE.length - 1, i)); if (i !== app.tel) rec('tel', i); app.tel = i; markDirty(); syncControls(); }
+function setRudder(a, fromSlider) { a = Math.max(-35, Math.min(35, Math.round(a))); if (a !== app.rudder) rec('rud', a); app.rudder = a; markDirty(); syncControls(fromSlider); }
+function setThr(v) { if (app.ship.thrusterF <= 0) return; v = Math.max(-1, Math.min(1, v)); if (v !== app.thr) rec('thr', v); app.thr = v; markDirty(); syncControls(); }
 function setTug(which, v) {
   const g = tugGroups(app.ship); v = Math.max(-1, Math.min(1, v));
-  if (which === 'bow' && g.nF > 0) app.tugBow = v;
-  if (which === 'stern' && g.nA > 0) app.tugStern = v;
+  if (which === 'bow' && g.nF > 0) { if (v !== app.tugBow) rec('bow', v); app.tugBow = v; }
+  if (which === 'stern' && g.nA > 0) { if (v !== app.tugStern) rec('stern', v); app.tugStern = v; }
   markDirty(); syncControls();
 }
 
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!$('#rank').hidden) { if (e.key === 'Escape') closeRank(); return; }
   if (app.worldOpen) { if (e.key === 'Escape') closeWorld(); return; }
   const t = e.target;
   if (t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.type !== 'range') || t.tagName === 'TEXTAREA')) return;
@@ -1086,7 +1198,7 @@ function syncControls(fromSlider) {
   $('#bowTxt').textContent = g.nF ? pct(app.tugBow) : 'brak';
   $('#sternTxt').textContent = g.nA ? pct(app.tugStern) : 'brak';
   $('#thrInfo').textContent = hasThr ? 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t, słabnie z prędkością' : 'ten statek nie ma steru dziobowego';
-  $('#bowInfo').textContent = g.nF ? g.nF + ' × ' + ship.spec.tug.bpT + ' t uciągu' : 'brak: dziób obsługuje ster dziobowy';
+  $('#bowInfo').textContent = g.nF ? g.nF + ' × ' + ship.spec.tug.bpT + ' t uciągu' : (g.nA ? 'brak: dziób obsługuje ster dziobowy' : 'ten statek nie korzysta z holowników');
   $('#sternInfo').textContent = g.nA ? g.nA + ' × ' + ship.spec.tug.bpT + ' t uciągu' : '';
   syncWind();
 }
@@ -1097,12 +1209,12 @@ function renderShipInfo() {
   $('#scenName').textContent = PORT.name + ' · ' + PORT.scen[app.scen].name;
   $('#scenHint').textContent = PORT.scen[app.scen].hint;
   const kv = [
-    ['Długość × szer.', f0.format(sh.L) + ' × ' + f0.format(sh.B) + ' m'],
+    ['Długość × szer.', (sh.L < 30 ? f1 : f0).format(sh.L) + ' × ' + (sh.B < 15 ? f1 : f0).format(sh.B) + ' m'],
     ['Zanurzenie', f1.format(sh.T) + ' m'],
-    ['Wyporność', f0.format(sh.disp / 1e6) + ' kt'],
+    ['Wyporność', sh.disp < 2e7 ? f0.format(sh.disp / 1e3) + ' t' : f0.format(sh.disp / 1e6) + ' kt'],
     ['Prędkość proj.', f1.format(sp.vDesignKn) + ' kn'],
     ['Śruba', sp.prop === 'CPP' ? 'nastawna' : 'stała (FPP)'],
-    ['Holowniki', g.nF + g.nA + ' × ' + sp.tug.bpT + ' t'],
+    ['Holowniki', g.nF + g.nA > 0 ? g.nF + g.nA + ' × ' + sp.tug.bpT + ' t' : 'brak'],
   ];
   $('#shipKv').innerHTML = kv.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('');
   TELE.forEach((t, i) => { ui['tele' + i].querySelector('.sp').textContent = t.nu > 0 ? '≈ ' + f1.format(t.nu * sh.vD / KN) + ' kn' : (t.nu < 0 ? 'wstecz' : ''); });
@@ -1110,8 +1222,10 @@ function renderShipInfo() {
   $('#whyList').innerHTML = [
     '<b>Kontury to symulacja w przód.</b> Kopia stanu statku jest liczona 90 s tym samym modelem co gra, przy zamrożonych nastawach. Dlatego kontury uwzględniają bezwładność, opóźnienia maszyny, steru i holowników, a nie tylko prostą ekstrapolację.',
     '<b>Telegraf nie działa natychmiast.</b> Ten statek rozpędza maszynę w ' + f0.format(sh.tUp) + ' s, zwalnia w ' + f0.format(sh.tDown) + ' s' + (fpp ? ', a przed nawrotem śruba stałego skoku odczekuje ' + f0.format(sh.tHold) + ' s po zatrzymaniu obrotów. Dlatego hamowanie trzeba planować z wyprzedzeniem.' : '. Śruba nastawna zmienia kierunek ciągu bez zatrzymywania obrotów, więc nawrót jest szybszy.'),
-    '<b>Ster ma ograniczoną szybkość</b> (2,3°/s: 35° zajmuje 15 s) i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
-    '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.',
+    '<b>' + (sp.rudderRateDeg ? 'Ster jest tu bardzo szybki' : 'Ster ma ograniczoną szybkość') + '</b> (' + f1.format(sh.rudderRate * 180 / Math.PI) + '°/s: ' + f0.format(sh.deltaMax * 180 / Math.PI) + '° zajmuje ' + f0.format(sh.deltaMax / sh.rudderRate) + ' s' + (sp.rudderRateDeg ? ', bo ster jest tu pędnikiem obrotowym lub silnikiem zaburtowym' : '') + ') i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
+    (g.nF + g.nA + (sp.thrusterW > 0 ? 1 : 0) === 0
+      ? '<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: ' + (sp.xWindFrac < 0 ? 'wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.' : 'plan podejścia musi uwzględniać dryf od pierwszej chwili.')
+      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
     '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit to 0,15 m/s.',
     '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
   ].map((t) => '<li>' + t + '</li>').join('');
@@ -1221,8 +1335,11 @@ function drawStatic(g) {
   for (const w of P.W) g.strokePoints(pts(w.p), true, true);
   g.fillStyle(pal.sea, 1);
   for (const w of P.W) g.fillPoints(pts(w.p), true, true);
-  g.fillStyle(pal.stone, 1); g.lineStyle(3, pal.landedge, 1);
-  for (const l of P.L) { const q = pts(l.p); g.fillPoints(q, true, true); g.strokePoints(q, true, true); }
+  for (const l of P.L) {
+    const q = pts(l.p), isl = l.k === 'shore';                 // wyspy i półwyspy z map: kolor lądu; główki i pirsy szkiców: kamień
+    g.fillStyle(isl ? pal.land : pal.stone, 1); g.lineStyle(isl ? 7 : 3, pal.landedge, 1);
+    g.fillPoints(q, true, true); g.strokePoints(q, true, true);
+  }
   // nabrzeża: krawędź, odbojnice, pachołki
   for (const q of P.qsegs) {
     const a = WX(q.a[0], q.a[1]), b = WX(q.b[0], q.b[1]);
@@ -1260,7 +1377,7 @@ function drawGrid(g) {
   }
   // oś toru wodnego
   g.lineStyle(px * 1.4, pal.landedge, 0.7);
-  dashLine(g, PORT.axis.map(([n, e]) => WX(n, e)), px * 12, px * 9);
+  dashLine(g, (((PORT.scen[app.scen] || {}).axis) || PORT.axis).map(([n, e]) => WX(n, e)), px * 12, px * 9);   // scenariusz może mieć własną oś (przejście toru)
   // pole dobijania aktywnego nabrzeża
   if (app.berthIdx >= 0) {
     const b = PORT.berths[app.berthIdx], dep = Math.max(46, app.ship.B + 11);
@@ -1286,7 +1403,7 @@ function drawShipBody(g, ship, s, ghost) {
     if (d.kind === 'line') {
       g.fillStyle(pal.deck, 0.9); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half * (d.w < 0.1 ? 0.25 : 1), d.w * half * (d.w < 0.1 ? 0.25 : 1)), true, true);
     } else if (d.kind === 'bridge') {
-      g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half); g.fillPoints(p, true, true);
+      g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, (d.y0 != null ? d.y0 : -d.w) * half, (d.y1 != null ? d.y1 : d.w) * half); g.fillPoints(p, true, true);
       g.lineStyle(view.px * 1.2, pal.hulledge, 0.9); g.strokePoints(p, true, true);
     } else {
       g.fillStyle(pal.deck, 0.75); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half), true, true);
@@ -1773,29 +1890,54 @@ function renderCard() {
       '<p class="fid">Kolor znacznika to poziom trudności: zielony łatwiejszy, żółty średni, czerwony trudny. Niebieskie linie to kanały (Sueski, Panamski). Kółko, przeciąganie i szczypanie przybliżają i przesuwają mapę.</p>';
     return;
   }
-  const ships = SHIP_LIST.map(([k, n]) => '<option value="' + k + '"' + (k === app.shipKey ? ' selected' : '') + '>' + n + '</option>').join('');
-  const lds = [['laden', 'Załadowany'], ['ballast', 'Balast']].map(([k, n]) => '<option value="' + k + '"' + (k === app.loading ? ' selected' : '') + '>' + n + '</option>').join('');
-  const fid = P.fidelity === 'szkic' ? 'Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.' : 'Basen szkoleniowy, ten sam co w pierwszym prototypie.';
+  fixSel();
+  const ships = SHIP_LIST.map(([k, n]) => {
+    const ok = shipOpen(k, 'laden') || shipOpen(k, 'ballast');
+    return '<option value="' + k + '"' + (k === app.shipKey ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + n + (ok ? '' : ' (poziom ' + f1.format(Math.min(SHIP_MIN[k + '.laden'].m, SHIP_MIN[k + '.ballast'].m)) + ')') + '</option>';
+  }).join('');
+  const lds = [['laden', 'Załadowany'], ['ballast', 'Balast']].map(([k, n]) => '<option value="' + k + '"' + (k === app.loading ? ' selected' : '') + (shipOpen(app.shipKey, k) ? '' : ' disabled') + '>' + n + '</option>').join('');
+  const fid = P.fidelity === 'osm' ? 'Kontury portu pochodzą z prawdziwych map: © autorzy OpenStreetMap (licencja ODbL), przez Overture Maps. Linia brzegu, nabrzeża, falochrony i skala są prawdziwe z dokładnością kilku metrów, ale uproszczone. Nie ma głębokości, prądów ani pływów, a tor podejścia i nazwy nabrzeży wyznaczył algorytm, nie zarząd portu.' : P.fidelity === 'szkic' ? 'Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.' : 'Basen szkoleniowy, ten sam co w pierwszym prototypie.';
+  const scenBtn = (sc, i) => {
+    const e = CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading)), tip = sc.hint.replace(/"/g, '&quot;');
+    if (!e) return '<button class="btn" data-i="' + i + '" title="' + tip + '"><span>' + sc.name + '</span><small>trening, bez punktów</small></button>';
+    if (!manOpen(e)) return '<button class="btn" data-i="' + i + '" disabled title="' + lockText(e) + '"><span>' + sc.name + '</span><small class="num">zablokowany: poziom ' + f1.format(e.m) + '</small></button>';
+    return '<button class="btn" data-i="' + i + '" title="' + tip + (e.m < 0 ? ' Samouczek: trudność poniżej skali kutra dalekomorskiego, więc punkty są małe.' : '') + '"><span>' + sc.name + '</span><small class="num">' + (e.m < 0 ? 'samouczek · ' : '') + 'trudność ' + f1.format(e.m) + ' · do ' + M.fmtPts(e.R1) + ' pkt</small></button>';
+  };
+  const first = P.scen.map((sc) => CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading))).find(Boolean);
+  const why = first ? '<details class="why"><summary>Z czego wynika trudność portu dla tego statku</summary><table><tbody>' +
+    [['Ciasnota toru (szerokość do szerokości statku)', first.parts.space], ['Zakręty toru', first.parts.bends], ['Rozmiar portu (długość toru ' + f1.format((DIFF[P.id].len) / 1000) + ' km)', first.parts.size], ['Wiatr w zadaniu', first.parts.wind], ['Poprawka redakcyjna', first.parts.adj]]
+      .map(([n, v]) => '<tr><td>' + n + '</td><td class="num">' + (v ? f2.format(v) : '–') + '</td></tr>').join('') +
+    '<tr><td><b>Trudność portu</b></td><td class="num"><b>' + f2.format(first.p) + '</b></td></tr><tr><td>Trudność statku</td><td class="num">' + f2.format(first.s) + '</td></tr></tbody></table><p>Jednostka to „stopień podwojenia”: +1 oznacza 2 razy trudniej i 100 razy więcej punktów.</p></details>' : '';
   box.innerHTML = '<h3>' + P.name + ' <small>' + P.country + '</small></h3>' +
     '<p class="meta"><span class="dots">' + dotsOf(P.diff) + '</span> ' + LEVEL[P.diff] + (P.kind ? ' · ' + P.kind : '') + '</p>' +
-    (P.rec ? '<p class="meta">Dobry statek na początek: ' + P.rec + '</p>' : '') +
+    (P.rec ? '<p class="meta">Typowy statek tego portu: ' + P.rec + '</p>' : '') +
     (P.note ? '<p>' + P.note + '</p>' : '<p>Prosty basen z wejściem i jednym nabrzeżem: dobre miejsce na pierwsze manewry.</p>') +
     '<p class="fid">' + fid + '</p>' +
     '<div class="wsel"><label class="fld"><span>Statek</span><select id="wShip">' + ships + '</select></label><label class="fld"><span>Załadowanie</span><select id="wLoad">' + lds + '</select></label></div>' +
-    '<p class="warn" id="wWarn" hidden></p>' +
-    '<div class="wscen">' + P.scen.map((sc, i) => '<button class="btn" data-i="' + i + '" title="' + sc.hint.replace(/"/g, '&quot;') + '">' + sc.name + '</button>').join('') + '</div>';
+    '<p class="warn" id="wWarn" hidden></p>' + why +
+    '<div class="wscen">' + P.scen.map(scenBtn).join('') + '</div>';
   const warn = () => {
     const w = $('#wWarn'), bad = P.fit && !P.fit.includes(app.shipKey);
     w.hidden = !bad;
-    if (bad) w.textContent = 'Zakręt toru jest bardzo ciasny dla tak dużego statku: w próbach kadłub zawsze uderzał w brzeg. Wybierz mniejszy statek.';
+    if (bad) w.textContent = 'Tor w tym porcie jest ciasny dla tego statku: pilot skryptowy nie przeprowadził go bez uderzenia w brzeg (zakręty, wąskie przejścia). Człowiek może sobie poradzić lepiej, ale będzie trudno. Mniejszy statek da więcej luzu.';
   };
   warn();
-  $('#wShip').onchange = (e) => { app.shipKey = e.target.value; warn(); };
-  $('#wLoad').onchange = (e) => { app.loading = e.target.value; };
+  $('#wShip').onchange = (e) => { app.shipKey = e.target.value; fixSel(); renderCard(); };
+  $('#wLoad').onchange = (e) => { app.loading = e.target.value; renderCard(); };
   box.querySelectorAll('.wscen .btn').forEach((b) => { b.onclick = () => startPort(P.id, +b.dataset.i); });
 }
 
+// Wybór statku z mapy świata musi być otwarty: gdy bieżący jest zablokowany, przełącz załadowanie albo wróć do najłatwiejszego statku.
+function fixSel() {
+  if (shipOpen(app.shipKey, app.loading)) return;
+  if (shipOpen(app.shipKey, otherLoad(app.loading))) { app.loading = otherLoad(app.loading); return; }
+  const first = SHIP_LIST.find(([k]) => shipOpen(k, 'ballast') || shipOpen(k, 'laden'));
+  app.shipKey = first[0]; app.loading = shipOpen(first[0], 'ballast') ? 'ballast' : 'laden';
+}
+
 function startPort(id, si) {
+  const P = PORTS.find((q) => q.id === id);
+  if (!P || !playable(id, P.scen[si].id, app.shipKey, app.loading)) return;      // zablokowany manewr
   $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
   setPort(id); app.scen = si; $('#selScen').value = String(si);
   closeWorld(); loadScenario(); fitPort();
@@ -1807,13 +1949,249 @@ function openWorld() {
 function closeWorld() { app.worldOpen = false; $('#world').hidden = true; }
 
 /* ============================================================
+   10b. PRESTIŻ, KARIERA, RANKING (model: prestige.mjs; opis w dokumencie projektowym)
+   ============================================================ */
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* pamięć niedostępna: postęp trwa do końca sesji */ } };
+const fmtT = (t) => { t = Math.round(t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+const TYPE_NAME = { dock: 'dokowanie', exit: 'wyjście z portu', transit: 'przejście toru' };
+
+// Katalog manewrów: każdy (port, scenariusz, statek, załadowanie) z trudnością, nagrodą i progiem; liczony raz.
+const catKey = (portId, scId, k, ld) => [portId, scId, k, ld].join('|');
+const CAT = new Map();
+const SHIP_MIN = {};      // 'statek.załadowanie' → najłatwiejszy manewr (odblokowuje statek)
+for (const port of PORTS) for (const sc of port.scen) for (const k of Object.keys(SHIPS)) for (const ld of ['laden', 'ballast']) {
+  const d = M.describe({ port, sc, shipKey: k, load: ld, IND, DIFF, SHIPS });
+  if (!d) continue;
+  const e = { key: catKey(port.id, sc.id, k, ld), port: port.id, sc: sc.id, k, ld, ...d };
+  CAT.set(e.key, e);
+  const sk = k + '.' + ld;
+  if (!SHIP_MIN[sk] || e.m < SHIP_MIN[sk].m) SHIP_MIN[sk] = e;
+}
+// Statek odniesienia dla wzorców (prędkość, liczba urządzeń); to samo liczy „serwer”.
+function shipRefInfo(k) {
+  const sp = SHIPS[k], g = tugGroups({ spec: sp });
+  return { vD: sp.vDesignKn * KN, nDev: 2 + (sp.thrusterW > 0 ? 1 : 0) + (g.nF > 0 ? 1 : 0) + (g.nA > 0 ? 1 : 0) };
+}
+
+const Career = {
+  d: null, cheat: false,
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [] }; },
+  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); },
+  save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
+  get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
+  get mu() { return M.level(this.prestige); },
+  reset() { this.d = this.fresh(this.d); this.save(); },
+  record(ent, sc, t) {
+    const d = this.d; d.prestige += sc.points; d.runs++;
+    const b = d.bests[ent.key];
+    if (!b || sc.C > b.C || (sc.C === b.C && t < b.t)) d.bests[ent.key] = { C: sc.C, m: ent.m, t, points: sc.points, at: Date.now() };
+    d.last.unshift({ key: ent.key, C: sc.C, points: sc.points, t, at: Date.now() }); d.last.length = Math.min(d.last.length, 30);
+    this.save();
+  },
+};
+const shipOpen = (k, ld, pi = Career.prestige) => M.isOpen(SHIP_MIN[k + '.' + ld].m, pi);
+const manOpen = (e, pi = Career.prestige) => M.isOpen(e.m, pi);
+const openShips = (pi) => Object.keys(SHIP_MIN).filter((sk) => M.isOpen(SHIP_MIN[sk].m, pi));
+const openCount = (pi) => { let n = 0; for (const e of CAT.values()) if (M.isOpen(e.m, pi)) n++; return n; };
+const shipLabel = (sk) => { const [k, ld] = sk.split('.'); return SHIP_NAMES[k] + (ld === 'laden' ? ' (załadowany)' : ' (balast)'); };
+const lockText = (e) => 'Odblokujesz na poziomie ' + f1.format(e.m) + ' (prestiż ' + M.fmtPts(M.threshold(e.m)) + ' pkt)';
+
+// Blokady: manewr (port, scenariusz, statek, załadowanie) jest dostępny, gdy prestiż osiągnął jego próg; scenariusze treningowe (bez punktów)
+// wymagają tylko otwartego statku. Selecty na mostku i na mapie świata wyszarzają zablokowane kombinacje.
+function playable(portId, scId, k, ld) {
+  const e = CAT.get(catKey(portId, scId, k, ld));
+  return e ? manOpen(e) : shipOpen(k, ld);
+}
+const otherLoad = (ld) => (ld === 'laden' ? 'ballast' : 'laden');
+function fixLoading() {            // po zmianie statku: jeśli bieżące załadowanie jest zablokowane, a drugie nie, przełącz
+  const sc = PORT ? PORT.scen[app.scen] : null;
+  const ok = (ld) => (sc ? playable(PORT.id, sc.id, app.shipKey, ld) : shipOpen(app.shipKey, ld));
+  if (!ok(app.loading) && ok(otherLoad(app.loading))) app.loading = otherLoad(app.loading);
+}
+function refreshLocks() {
+  const selShip = $('#selShip'), selLoad = $('#selLoad'), selScen = $('#selScen');
+  if (!PORT || !selShip || !selShip.options.length || !app.ship) return;
+  const sc = PORT.scen[app.scen];
+  [...selShip.options].forEach((o) => {
+    const ok = playable(PORT.id, sc.id, o.value, 'laden') || playable(PORT.id, sc.id, o.value, 'ballast');
+    o.disabled = !ok; o.textContent = SHIP_NAMES[o.value] + (ok ? '' : ' (zablokowany)');
+  });
+  [...selLoad.options].forEach((o) => { o.disabled = !playable(PORT.id, sc.id, app.shipKey, o.value); });
+  [...selScen.options].forEach((o) => { o.disabled = !playable(PORT.id, PORT.scen[+o.value].id, app.shipKey, app.loading); });
+}
+// Po zerowaniu postępu bieżący wybór może być zablokowany: wracamy do najłatwiejszego statku w basenie treningowym.
+function ensurePlayable() {
+  const sc = PORT.scen[app.scen];
+  if (playable(PORT.id, sc.id, app.shipKey, app.loading)) return false;
+  app.shipKey = 'kuter'; app.loading = 'ballast';
+  setPort('cw'); $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading; loadScenario();
+  return true;
+}
+
+// „Serwer”: udawana warstwa rankingu w localStorage. Interfejs jest asynchroniczny i przyjmuje dziennik nastaw, a nie gotowy wynik:
+// prawdziwy serwer odtworzy przejście (fizyka jest deterministyczna) i sam policzy czystość. Tu sprawdzamy wynik przeliczeniem
+// z dziennika i danych gry, odrzucamy próby nierankingowe i nieznane manewry. Podmiana na serwer = zmiana tego obiektu.
+const KapServer = {
+  _db() { return lsGet('kap.server.v1') || { players: {}, tracks: {} }; },
+  _save(db) { if (!Career.cheat) lsSet('kap.server.v1', db); },
+  async submitRun(run) {
+    const db = this._db(), ent = CAT.get(catKey(run.key.port, run.key.sc, run.key.k, run.key.ld));
+    if (!ent) return { ok: false, reason: 'nieznany manewr' };
+    if (run.flags.rewound || run.flags.windChanged) return { ok: false, reason: 'próba nierankingowa' };
+    const refs = M.refsFor(ent.type, ent.ell, DIFF[ent.port].turn, shipRefInfo(ent.k));
+    const sc = M.scoreRun({ m: ent.m, type: ent.type, t: run.t, log: run.log, finish: run.finish, tRef: refs.tRef, NRef: refs.NRef });
+    if (Math.abs(sc.points - run.claimed) > 1e-6 * Math.max(1, sc.points)) return { ok: false, reason: 'wynik niezgodny z dziennikiem nastaw' };
+    const p = db.players[run.player.id] || (db.players[run.player.id] = { id: run.player.id, name: run.player.name, prestige: 0, runs: 0, bests: {} });
+    p.name = run.player.name; p.prestige += sc.points; p.runs++;
+    const b = p.bests[ent.key];
+    if (!b || sc.C > b.C || (sc.C === b.C && run.t < b.t)) p.bests[ent.key] = { C: sc.C, m: ent.m, t: run.t, points: sc.points };
+    const tr = db.tracks[ent.key] || (db.tracks[ent.key] = []);
+    const own = tr.find((r) => r.id === p.id);
+    if (!own) tr.push({ id: p.id, name: p.name, C: sc.C, t: run.t, at: Date.now() });
+    else if (sc.C > own.C || (sc.C === own.C && run.t < own.t)) Object.assign(own, { name: p.name, C: sc.C, t: run.t, at: Date.now() });
+    this._save(db);
+    const board = M.leaderboard(Object.values(db.players)), tb = M.trackBoard(tr);
+    return { ok: true, points: sc.points, C: sc.C, rank: board.findIndex((r) => r.id === p.id) + 1, of: board.length, trackRank: tb.findIndex((r) => r.id === p.id) + 1, trackOf: tb.length };
+  },
+  async leaderboard() { return M.leaderboard(Object.values(this._db().players)); },
+  async track(key) { return M.trackBoard(this._db().tracks[key] || []); },
+  async trackKeys() { return Object.keys(this._db().tracks); },
+  async rename(id, name) { const db = this._db(); if (db.players[id]) { db.players[id].name = name; for (const tr of Object.values(db.tracks)) for (const r of tr) if (r.id === id) r.name = name; this._save(db); } },
+  async reset(id) { const db = this._db(); delete db.players[id]; for (const k of Object.keys(db.tracks)) { db.tracks[k] = db.tracks[k].filter((r) => r.id !== id); if (!db.tracks[k].length) delete db.tracks[k]; } this._save(db); },
+};
+
+// Próba: jedno podejście do manewru od załadowania scenariusza do zaliczenia. Liczy interakcje, odstęp od brzegu i flagi nierankingowe.
+function startRun() {
+  const sc = PORT.scen[app.scen], ent = CAT.get(catKey(PORT.id, sc.id, app.shipKey, app.loading)) || null;
+  app.run = { ent, log: [], rewound: false, windChanged: false, minClear: Infinity, farthest: 0, x0: app.s.x, y0: app.s.y, done: false, nomWind: sc.wind.slice() };
+}
+function rec(dev, v) {
+  const r = app.run;
+  if (!r || r.done || app.contact || app.worldOpen) return;
+  r.log.push({ t: +app.s.t.toFixed(2), d: dev, v: +(+v).toFixed(3) });
+}
+function trackRun() {
+  const r = app.run;
+  if (!r || r.done || !r.ent || (r.ent.type !== 'exit' && r.ent.type !== 'transit')) return;
+  const s = app.s, sh = app.ship;
+  r.farthest = Math.max(r.farthest, Math.hypot(s.x - r.x0, s.y - r.y0));
+  if (r.farthest < sh.L) return;                       // zaczynamy mierzyć dopiero, gdy statek odszedł od kei o długość kadłuba
+  const b = bankDist(s, sh); if (!b) return;
+  const d = Math.min(b.port == null ? 1e9 : b.port, b.stbd == null ? 1e9 : b.stbd);
+  if (d < r.minClear) r.minClear = d;
+}
+function completeRun(finish) {
+  const r = app.run;
+  if (!r || r.done) return null;
+  r.done = true;
+  const ent = r.ent, sh = app.ship, t = app.s.t;
+  if (!ent) return { training: true, t };
+  const refs = M.refsFor(ent.type, ent.ell, DIFF[ent.port].turn, shipRefInfo(ent.k));
+  const fin = ent.type === 'dock' ? { v: finish.v, ang: finish.ang } : { dmin: isFinite(r.minClear) ? r.minClear : 10 * sh.B, B: sh.B };
+  const sc = M.scoreRun({ m: ent.m, type: ent.type, t, log: r.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef });
+  const counts = !r.rewound && !r.windChanged;
+  const before = Career.prestige, openBefore = new Set(openShips(before)), cntBefore = openCount(before);
+  const res = { ent, t, fin, refs, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null };
+  if (counts) {
+    Career.record(ent, sc, t);
+    res.after = Career.prestige;
+    res.unlocked = openShips(res.after).filter((sk) => !openBefore.has(sk));
+    res.newMan = openCount(res.after) - cntBefore;
+    KapServer.submitRun({ player: { id: Career.d.id, name: Career.d.name }, key: { port: ent.port, sc: ent.sc, k: ent.k, ld: ent.ld },
+      t, log: r.log, finish: fin, flags: { rewound: r.rewound, windChanged: r.windChanged }, claimed: sc.points })
+      .then((sv) => { res.server = sv; const el = $('#resRank'); if (el) el.innerHTML = rankLine(sv); });
+  }
+  renderCareer();
+  return res;
+}
+function rankLine(sv) {
+  if (!sv || !sv.ok) return 'Ranking: wynik odrzucony (' + (sv ? sv.reason : 'brak odpowiedzi') + ').';
+  return 'Ranking lokalny: miejsce ' + sv.rank + ' z ' + sv.of + ' wśród kapitanów · ten manewr: miejsce ' + sv.trackRank + ' z ' + sv.trackOf + '.';
+}
+
+function showResult(res, hit) {
+  if (!res || res.training) {                          // trening: bez punktów, stare komunikaty
+    if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + fmtT(app.s.t) + ' (' + PORT.name + '), bez kolizji. To trening: bez punktów prestiżu.');
+    return;
+  }
+  const e = res.ent, b = $('#banner'); b.hidden = false; b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
+  const title = { dock: 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
+  const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
+  const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : 'odstęp od brzegu ' + (res.fin.dmin > 9 * res.fin.B ? 'duży' : f0.format(res.fin.dmin) + ' m');
+  const mu = M.level(res.after), unl = res.unlocked.length ? '<p class="unl">Odblokowano: <b>' + res.unlocked.map(shipLabel).join(', ') + '</b></p>' : '';
+  b.innerHTML = '<strong>' + title + '</strong>' +
+    '<p class="sub">' + PORT.name + ' · ' + SHIP_NAMES[e.k] + ' · ' + TYPE_NAME[e.type] + '. Trudność manewru <b class="num">' + f1.format(e.m) + '</b> (statek ' + f1.format(e.s) + ' + port ' + f1.format(e.p) + (e.type === 'dock' ? '' : ' − ' + f2.format(-M.PARAMS.DELTA[e.type]) + ' za ' + (e.type === 'exit' ? 'wyjście' : 'przejście')) + ')</p>' +
+    '<div class="rbs">' + bar('Czas', res.ct, fmtT(res.t) + ' / wzorzec ' + fmtT(res.refs.tRef)) + bar('Interakcje', res.ci, f0.format(res.N) + ' / wzorzec ' + f0.format(res.refs.NRef)) + bar('Końcówka', res.cf, finTxt) + '</div>' +
+    '<p class="big">Czystość <b class="num">' + f0.format(res.C * 100) + ' %</b> · ' + (res.counts ? '<b class="num">+' + M.fmtPts(res.points) + ' pkt</b> prestiżu' : '<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)') + '</p>' +
+    (res.counts ? '<p class="sub">Prestiż ' + M.fmtPts(res.before) + ' → <b class="num">' + M.fmtPts(res.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + (res.newMan ? ' · nowych manewrów: ' + res.newMan : '') + '</p>' : '') + unl +
+    (res.counts && e.m < 0 ? '<p class="sub">Samouczek: ten manewr jest poniżej skali kutra dalekomorskiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>' : '') +
+    (res.counts ? '<p class="sub" id="resRank">Ranking: zapisuję…</p>' : '') +
+    '<div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
+  $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld; $('#bnRank').onclick = openRank;
+  if (res.server) $('#resRank').innerHTML = rankLine(res.server);
+}
+
+function renderCareer() {
+  const box = $('#careerBox'); if (!box || !Career.d) return;
+  const mu = Career.mu, fr = mu - Math.floor(mu), nm = M.rankName(mu), nOpen = openShips(Career.prestige).length;
+  box.title = 'Poziom prestiżu rośnie logarytmicznie: każdy kolejny to 100 razy więcej punktów. Odblokowane statki (z załadowaniem): ' + nOpen + ' z ' + Object.keys(SHIP_MIN).length + '.';
+  box.innerHTML = '<span class="cr-name">' + Career.d.name + '</span><span class="cr-rank">' + nm + '</span><span class="num">poziom ' + f1.format(mu) + '</span><span class="cr-bar" role="img" aria-label="Postęp do kolejnego poziomu ' + f0.format(fr * 100) + ' procent"><i style="width:' + Math.round(fr * 100) + '%"></i></span><span class="num cr-pts">' + M.fmtPts(Career.d.prestige) + ' pkt</span>';
+}
+
+// Ranking (modal)
+const rankState = { tab: 'cap', track: null, resetArm: 0 };
+function openRank() { $('#rank').hidden = false; $('#rkName').value = Career.d.name; renderRank(); }
+function closeRank() { $('#rank').hidden = true; }
+async function renderRank() {
+  const body = $('#rankBody');
+  $('#rkTabCap').setAttribute('aria-pressed', String(rankState.tab === 'cap')); $('#rkTabTrack').setAttribute('aria-pressed', String(rankState.tab === 'track'));
+  if (rankState.tab === 'cap') {
+    const rows = await KapServer.leaderboard();
+    body.innerHTML = '<p class="sub">Kolejność: najpierw liga (poziom prestiżu), w lidze wskaźnik czystości WC: suma czystości pięciu najlepszych zaliczeń o trudności w przedziale ±1 poziom od Twojego, podzielona przez 5.</p>' +
+      (rows.length ? '<table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Ranga</th><th>WC</th><th>Prestiż</th><th>Zaliczeń</th></tr></thead><tbody>' +
+        rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td>' + M.rankName(r.mu) + ' <small class="num">' + f1.format(r.mu) + '</small></td><td class="num">' + f0.format(r.wc * 100) + ' %</td><td class="num">' + M.fmtPts(r.prestige) + '</td><td class="num">' + r.runs + '</td></tr>').join('') + '</tbody></table>'
+        : '<p class="sub">Brak wyników. Zalicz pierwszy manewr (wyjście z portu, dokowanie albo przejście toru).</p>');
+  } else {
+    const keys = await KapServer.trackKeys();
+    if (!keys.length) { body.innerHTML = '<p class="sub">Brak rekordów. Rekord toru to najczystsze zaliczenie jednego manewru (port, statek, załadowanie, rodzaj).</p>'; return; }
+    if (!rankState.track || !keys.includes(rankState.track)) rankState.track = keys[0];
+    const nameOf = (k) => { const e = CAT.get(k); return PORTS.find((p) => p.id === e.port).name + ' · ' + SHIP_NAMES[e.k] + (e.ld === 'laden' ? ' (załadowany)' : ' (balast)') + ' · ' + TYPE_NAME[e.type]; };
+    const rows = await KapServer.track(rankState.track);
+    body.innerHTML = '<label class="fld"><span>Manewr</span><select id="rkTrack">' + keys.map((k) => '<option value="' + k + '"' + (k === rankState.track ? ' selected' : '') + '>' + nameOf(k) + '</option>').join('') + '</select></label>' +
+      '<table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Czystość</th><th>Czas</th></tr></thead><tbody>' +
+      rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td class="num">' + f0.format(r.C * 100) + ' %</td><td class="num">' + fmtT(r.t) + '</td></tr>').join('') + '</tbody></table>';
+    $('#rkTrack').onchange = (e) => { rankState.track = e.target.value; renderRank(); };
+  }
+}
+function initRank() {
+  $('#btnRank').onclick = openRank; $('#btnRankClose').onclick = closeRank;
+  $('#rank').addEventListener('click', (e) => { if (e.target === $('#rank')) closeRank(); });
+  $('#rkTabCap').onclick = () => { rankState.tab = 'cap'; renderRank(); };
+  $('#rkTabTrack').onclick = () => { rankState.tab = 'track'; renderRank(); };
+  $('#rkSave').onclick = () => {
+    const nm = $('#rkName').value.trim().slice(0, 24) || 'Kapitan';
+    Career.d.name = nm; Career.save(); KapServer.rename(Career.d.id, nm).then(() => { renderCareer(); renderRank(); });
+  };
+  $('#rkReset').onclick = () => {
+    const b = $('#rkReset');
+    if (!rankState.resetArm || Date.now() - rankState.resetArm > 4000) { rankState.resetArm = Date.now(); b.textContent = 'Na pewno? Kliknij ponownie'; setTimeout(() => { if (Date.now() - rankState.resetArm >= 3900) { b.textContent = 'Zeruj postęp'; rankState.resetArm = 0; } }, 4000); return; }
+    rankState.resetArm = 0; b.textContent = 'Zeruj postęp';
+    const id = Career.d.id; Career.reset(); KapServer.reset(id).then(() => { ensurePlayable(); refreshLocks(); renderCareer(); renderCard(); renderRank(); });
+  };
+}
+
+/* ============================================================
    11. START
    ============================================================ */
 function boot() {
+  Career.load();
   buildUI();
+  initRank();
   setPort('cw');
   loadScenario();
   initWorld();
+  renderCareer();
   try { startPhaser(); }
   catch (err) {
     const d = document.createElement('div'); d.className = 'fatal';
@@ -1821,7 +2199,8 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld();
-  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT };
+  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+    Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

@@ -1,20 +1,21 @@
-// Generator lokalnych map portów dla trybu szkoleniowego.
+// Generator map portów dla gry.
 //
-// UWAGA O ŹRÓDLE DANYCH: to są SZKICE, nie mapy z OpenStreetMap. Położenie (szerokość i długość geograficzna), nazwy,
-// rodzaj portu (falochrony, kanał, ujście rzeki) i rząd wielkości wymiarów pochodzą z ogólnej wiedzy o prawdziwych portach,
-// a kształt jest składany z prostych figur. Kierunki podejścia i wymiary są przybliżone. Gdy będzie dostęp do danych OSM
-// (overpass-api.de), kształty można podmienić na prawdziwe, bez zmiany formatu `ports.json`.
+// ŹRÓDŁA DANYCH. Porty z plikiem `real/<id>.json` mają PRAWDZIWE kontury: woda, falochrony, pirsy i nabrzeża pochodzą z Overture Maps
+// (warstwy base: water, infrastructure; dane pochodzą z OpenStreetMap, licencja ODbL), przetworzone skryptami w `real-src/`
+// (patrz `real-src/README.md`). Współrzędne w tych plikach są już w układzie gry (x = północ, y = wschód, metry od punktu odniesienia
+// portu), bez obrotu. Port bez pliku `real/<id>.json` dostaje stary SZKIC składany z prostych figur (generatory `harbour`, `bay`, `channel`
+// z tabeli SPECS niżej): wymiary orientacyjne z wiedzy o prawdziwych portach, a nie z map.
 //
-// Układ lokalny (kanoniczny): x = północ (m), y = wschód (m). Statek wchodzi z morza (x < 0) kursem północnym.
-// Na końcu cały port jest obracany o `bearing` (kurs podejścia, stopnie kompasowe), żeby kursy w grze były prawdopodobne.
+// Układ lokalny szkiców (kanoniczny): x = północ (m), y = wschód (m). Statek wchodzi z morza (x < 0) kursem północnym.
+// Na końcu szkic jest obracany o `bearing` (kurs podejścia, stopnie kompasowe), żeby kursy w grze były prawdopodobne.
 //
 // Format wyjściowy jednego portu (współrzędne po obrocie, w metrach, x = północ, y = wschód):
 //   water:  [[ [x,y], ... ], ...]            wielokąty wody (suma); wszystko poza nimi jest lądem
-//   land:   [{kind:'mole'|'pier', poly}]     lądy nałożone na wodę (główki, pirsy)
+//   land:   [{kind:'mole'|'pier'|'shore', poly}]  lądy nałożone na wodę (główki, pirsy, wyspy = `shore`)
 //   berths: [{name,a,b,w}]                   odcinki nabrzeża do dobijania; w = jednostkowa normalna skierowana w stronę wody
 //   quays:  [{a,b}]                          wszystkie krawędzie nabrzeży (rysowanie, rozpoznanie kontaktu z nabrzeżem)
 //   lights: [{x,y,side}], axis: [[x,y],...], labels: [{text,x,y}]
-//   scen:   [{id,name,type,hint,start,mission,wind}]
+//   scen:   [{id,name,type,hint,start,mission,wind,axis?}]
 import fs from 'fs';
 
 const D = Math.PI / 180;
@@ -201,6 +202,62 @@ function finalize(spec, P) {
   return out;
 }
 
+/* ---------- porty z prawdziwych danych (real/<id>.json, patrz real-src/) ---------- */
+function loadReal(id) {
+  try { return JSON.parse(fs.readFileSync(new URL('./real/' + id + '.json', import.meta.url), 'utf8')); } catch { return null; }
+}
+// Opisy prawdziwych portów (zastępują opisy szkiców): to, co widać na mapie.
+const REAL_INFO = {
+  rtm: { kind: 'ujście rzeki i doki', note: 'Maasmond: wejście między długimi falochronami, dalej Nieuwe Waterweg i doki Europoortu. Kontury z OpenStreetMap.' },
+  ham: { kind: 'rzeka i baseny', note: 'Elba w górę rzeki do Köhlbrandu i basenów Waltershofer Hafen: wąski, kręty tor, bez morza. Kontury z OpenStreetMap.' },
+  gdn: { kind: 'nabrzeża na zatoce', note: 'Port Północny nad Zatoką Gdańską: nabrzeża otwarte na zatokę, falochrony, na zachodzie wąski tor Martwej Wisły. Kontury z OpenStreetMap.' },
+  gdy: { kind: 'awanport i baseny', note: 'Gdynia: awanport osłonięty falochronem i ciasne baseny portowe z pirsami. Kontury z OpenStreetMap.' },
+  alg: { kind: 'zatoka z falochronem', note: 'Zatoka Algeciras: długi falochron równoległy do półwyspu Isla Verde z nabrzeżem kontenerowym. Kontury z OpenStreetMap.' },
+  pir: { kind: 'port z falochronami', note: 'Pireus: pirsy terminali kontenerowych w północnej części Zatoki Sarońskiej, podejście od południa obok wyspy Psyttalia. Kontury z OpenStreetMap.' },
+  psd: { kind: 'kanał', note: 'Port Said: północne wejście do Kanału Sueskiego między falochronami, dalej długie nabrzeże Port Said Wschodni wzdłuż kanału. Kontury z OpenStreetMap.' },
+  suz: { kind: 'kanał', note: 'Suez (Port Taufiq): południowe wejście do kanału od Zatoki Sueskiej i baseny portowe. Kontury z OpenStreetMap.' },
+  sin: { kind: 'nabrzeża na cieśninie', note: 'Singapur (Pasir Panjang): terminale na sztucznych półwyspach nad Cieśniną Singapurską, dużo otwartej wody. Kontury z OpenStreetMap.' },
+  sha: { kind: 'nabrzeża na wyspie', note: 'Szanghaj (Yangshan): terminale głębokowodne na wyspie, otwarta woda od strony morza. Kontury z OpenStreetMap.' },
+  lax: { kind: 'port z falochronami', note: 'Los Angeles i Long Beach: wejście między długimi falochronami San Pedro Bay, dalej duże baseny wewnętrzne. Kontury z OpenStreetMap.' },
+  nyc: { kind: 'tor wodny', note: 'Nowy Jork (Newark): od Upper Bay przez Kill Van Kull (ostre zakręty), potem Zatoka Newark i terminale Port Newark i Elizabeth. Kontury z OpenStreetMap.' },
+  bal: { kind: 'kanał', note: 'Balboa: pacyficzne wejście do Kanału Panamskiego pod Mostem Ameryk, nabrzeża Balboa po zachodniej stronie. Kontury z OpenStreetMap.' },
+  cri: { kind: 'kanał', note: 'Cristóbal: wejście do Zatoki Limón między dwoma falochronami, potem tor w stronę śluz Gatún (Kanał Panamski). Kontury z OpenStreetMap.' },
+  sts: { kind: 'ujście rzeki', note: 'Santos: długi, kręty tor estuarium z terminalami po obu brzegach i zakrętem przy ujściu. Kontury z OpenStreetMap.' },
+  jea: { kind: 'port z falochronami', note: 'Jebel Ali: kanał wejściowy między falochronami i dwa duże baseny z długimi nabrzeżami. Kontury z OpenStreetMap.' },
+  cpt: { kind: 'port z falochronami', note: 'Kapsztad: Zatoka Stołowa, tor do Duncan Dock i Ben Schoeman Dock; silny wiatr południowo-wschodni. Kontury z OpenStreetMap.' },
+  syd: { kind: 'port w zatoce', note: 'Botany Bay: wejście między cyplami, dalej nabrzeża Port Botany na północnym brzegu zatoki. Kontury z OpenStreetMap.' },
+};
+// Statki, które przeszły tor pilotem skryptowym (world/make-fit.mjs z wyników tests-e2e/route-fit.mjs); brak wpisu = przeszły wszystkie.
+const FIT = (() => { try { return JSON.parse(fs.readFileSync(new URL('./real/fit.json', import.meta.url), 'utf8')); } catch { return {}; } })();
+function finalizeReal(spec, R) {
+  const info = REAL_INFO[spec.id] || {};
+  const psi0 = round1(((R.entry.psi % 360) + 360) % 360);
+  const out = {
+    id: spec.id, name: spec.name, country: spec.country, lat: R.lat, lon: R.lon, kind: info.kind || spec.kind, diff: spec.diff, rec: spec.rec, fit: FIT[spec.id] || null,
+    note: info.note || spec.note, bearing: Math.round(psi0), fidelity: 'osm',
+    water: R.water, land: R.land, berths: R.berths, quays: R.quays, lights: R.lights || [], axis: R.axis, labels: R.labels, focus: R.focus,
+  };
+  const all = [...out.water.flat(), ...out.land.flatMap((l) => l.poly)];
+  out.bounds = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))].map((v) => Math.round(v / 10) * 10);
+  const tIdx = R.target ?? 0, tName = out.berths[tIdx].name, wind = spec.wind;
+  const start = { type: 'abs', x: R.entry.x, y: R.entry.y, psi: psi0, tel: 6 };
+  const side = R.exitFlip ? 'prawą' : 'lewą';
+  out.scen = [
+    { id: 'entry', name: 'Wejście do portu', type: 'entry', start, mission: { type: 'berth', berth: tIdx }, wind,
+      hint: 'Wejdź do portu ' + spec.name + ' i zacumuj przy: ' + tName + '. Limity dobicia: 0,15 m/s i 6°. ' + out.note },
+    { id: 'exit', name: 'Wyjście z portu', type: 'exit', start: { type: 'berth', berth: tIdx, gap: 2.5, tel: 4, flip: !!R.exitFlip },
+      mission: { type: 'gate', gate: R.exitGate }, wind,
+      hint: 'Statek stoi przy: ' + tName + ', burtą ' + side + ' do nabrzeża. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na torze lub na morzu bez kolizji. ' + out.note },
+  ];
+  if (R.farGate) {
+    out.farGate = R.farGate;
+    out.scen.push({ id: 'transit', name: 'Przejście toru', type: 'transit', start, mission: { type: 'gate', gate: R.farGate }, wind, axis: R.transitAxis,
+      hint: 'Przejdź tor do zielonej linii na jego końcu, trzymając środek. Blisko brzegu statek jest przyciągany do niego, a dziób odpychany, a efekt rośnie z prędkością. ' + out.note });
+  }
+  out.wind = wind;
+  return out;
+}
+
 /* ---------- port ćwiczebny: dokładnie ten sam układ co w pierwszym prototypie ---------- */
 function practice() {
   const P = newPort();
@@ -289,6 +346,8 @@ const SPECS = [
 
 const ports = [practice()];
 for (const sp of SPECS) {
+  const R = loadReal(sp.id);
+  if (R) { ports.push(finalizeReal(sp, R)); continue; }
   const P = sp.gen(sp.p);
   const out = finalize({ ...sp, kind: sp.kind }, P);
   ports.push(out);

@@ -3,7 +3,7 @@
 Skrypty, którymi sprawdzano prototyp. To testy robocze, nie zestaw CI: odwołują się do `window.__kap` (uchwyt diagnostyczny w stronie).
 
 - `wrap.mjs`: z `mostek.html` robi `wrapped.html` z doctype (artefakt jest fragmentem bez `<html>`).
-- `shot.mjs`: wspólny start (`open()`): Chromium z SwiftShader, Phaser serwowany lokalnie przez przechwycenie żądania do jsDelivr (ścieżka `PH` na górze pliku, trzeba ją ustawić na `phaser.min.js` z `npm i phaser@4.2.1`). Gra startuje na mapie świata, a symulacja stoi, dopóki mapa jest otwarta, więc `open()` domyślnie ją zamyka; `open({ world: true })` zostawia ją otwartą.
+- `shot.mjs`: wspólny start (`open()`): Chromium z SwiftShader, Phaser serwowany lokalnie przez przechwycenie żądania do jsDelivr (ścieżka `PH` na górze pliku, trzeba ją ustawić na `phaser.min.js` z `npm i phaser@4.2.1`). Gra startuje na mapie świata, a symulacja stoi, dopóki mapa jest otwarta, więc `open()` domyślnie ją zamyka; `open({ world: true })` zostawia ją otwartą. Domyślnie `open()` włącza tryb „cheat” kariery (wszystko odblokowane, nic nie jest zapisywane) i wybiera PCTC załadowany, na którym pisano starsze testy; `open({ unlock: false })` zostawia świeżą karierę i kutra, a `ship`/`load` zmieniają statek.
 
 Wersja podstawowa (basen ćwiczebny, scenariusze indeksowane 0–3):
 
@@ -21,5 +21,13 @@ Mapa świata i porty:
 - `pilot-sweep.mjs <port> <statek>`: ten sam pilot z różnymi nastawami (do strojenia).
 - `world-ui.mjs`: kliknięcia w interfejsie mapy świata (lista, znacznik, karta, wybór statku, start scenariusza, `W`, `Esc`), motyw ciemny i telefon 390 px (zrzuty `c_world_*.png`).
 - `world-warn.mjs`: ostrzeżenie o zbyt dużym statku w karcie Nowego Jorku.
+- `route-fit.mjs [statki] [porty] [scenariusze]`: pilot skryptowy na torze (wejście do końca osi, przejście toru); wyniki dla trzynastu statków składa `../world/make-fit.mjs` w `world/real/fit.json` (logi w `world/real/fit-logs/`). Przebieg się kończy po 4800 s czasu symulacji; kuter jest tak wolny, że w kilku portach kończy limitem czasu bez kolizji, a to liczone jest jako przejście toru.
+
+Prestiż, kariera, ranking:
+
+- `prestige-ui.mjs`: blokady statków i manewrów, ocena próby (dokowanie, wyjście), trening po cofnięciu i zmianie wiatru, zbyt mocne dobicie, trwałość po przeładowaniu, odblokowanie na progu, okno rankingu (nazwa, rekordy torów, zerowanie). Statek jest ustawiany tuż przed celem, bo test sprawdza okablowanie punktacji, nie pilota. Kilkanaście sekund.
+- `prestige-pilot.mjs [port] [wyprzedzenie] [telegraf]`: prawdziwy przebieg bez teleportów: kuter przechodzi tor Cristóbal pilotem pure pursuit (2–4 minuty), po drodze rejestrator zbiera interakcje, na końcu karta wyniku, kariera i ranking.
+- Testy wzorów (bez przeglądarki): `node ../prestige.test.mjs`.
+- `ports-start.mjs` sprawdza teraz wszystkie statki w obu załadowaniach (864 starty).
 
 Uruchamianie: `node wrap.mjs mostek.html wrapped.html && node exit.mjs` (z katalogiem roboczym w folderze z `wrapped.html`; testy portów używają `__kap.PORTS`, `__kap.setPort`, `__kap.advance`).

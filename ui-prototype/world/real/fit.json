@@ -1,0 +1,192 @@
+{
+ "rtm": [
+  "feeder",
+  "pctc",
+  "kuterek",
+  "holownik",
+  "kuter",
+  "coaster",
+  "carrier"
+ ],
+ "ham": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "gdn": [
+  "feeder",
+  "pctc",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "carrier"
+ ],
+ "gdy": [
+  "feeder",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax"
+ ],
+ "alg": [
+  "feeder",
+  "pctc",
+  "vlcc",
+  "kuterek",
+  "holownik",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "pir": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "psd": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "suz": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "sha": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "lax": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "nyc": [
+  "feeder",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "bal": [
+  "feeder",
+  "pctc",
+  "vlcc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "cri": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "sts": [
+  "feeder",
+  "pctc",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ],
+ "jea": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster"
+ ],
+ "cpt": [
+  "feeder",
+  "pctc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "carrier"
+ ],
+ "syd": [
+  "feeder",
+  "pctc",
+  "vlcc",
+  "ponton",
+  "kuterek",
+  "holownik",
+  "barka",
+  "kuter",
+  "coaster",
+  "panamax",
+  "carrier"
+ ]
+}

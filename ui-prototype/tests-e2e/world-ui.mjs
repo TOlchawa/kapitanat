@@ -10,6 +10,7 @@ const ok = (c, m) => log.push((c ? 'OK    ' : 'BŁĄD ') + m);
   });
   let s = await st();
   ok(s.open && !s.hidden, 'na starcie otwarta mapa świata ' + JSON.stringify(s));
+  await page.click('#sideTabs [data-t="ports"]');                       // na starcie panel pokazuje zakładkę Misje, lista portów jest w zakładce Porty
   const names = await page.$$eval('.wl-item', (els) => els.map((e) => e.dataset.id));
   ok(names.length === 19, 'lista portów: ' + names.length + ' → ' + names.join(','));
   await page.click('.wl-item[data-id="rtm"]');

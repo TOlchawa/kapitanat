@@ -24,7 +24,7 @@ for (const ID of ids) for (const SC of SCENS) for (const SHIP of SHIPS) {
     }
     let r;
     for (const [LA, SLOW] of [[500, false], [800, false], [300, false], [400, true], [800, true], [300, true]]) {   // wariant: długość wyprzedzenia, ciągła mała prędkość
-      A.shipKey = SHIP; A.loading = 'laden'; K.setPort(ID); A.scen = si; K.closeWorld(); K.loadScenario();
+      A.shipKey = SHIP; A.loading = 'laden'; K.setPort(ID); A.scen = si; K.closeWorld(); K.loadScenario(); A.steerMode = 'angle';   // pilot skryptowy zadaje kąt steru (barka domyślnie ma dźwignię zwrotu)
       const sc = K.port.scen[si], ax = sc.axis || K.port.axis, end = ax[ax.length - 1]; let maxOff = 0, reached = false, tel = A.tel;
       while (!A.contact && A.s.t < 4800) {
         const s = A.s, tg = target(s, LA, ax), tg2 = target(s, LA * 2.5, ax); maxOff = Math.max(maxOff, tg.off);

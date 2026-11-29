@@ -26,6 +26,7 @@ export const PARAMS = {
   CLEAR_B: 0.5,      // końcówka wyjścia/przejścia: odstęp od brzegu do 0,5 szerokości statku daje pełną ocenę
   CF_MIN: 0.05,      // dolna granica oceny końcówki
   REF_SHIP: 'kuter.ballast',   // statek odniesienia skali s (s = 0)
+  SHIP_ADJ: { barka: -3.0 },   // redakcyjna korekta trudności statku (decyzja użytkownika o kolejności: barka rzeczna na szczeblu małego kutra, choć z masy i drogi hamowania wychodzi nad kutrem 25 m)
   TOP_N: 5,          // ranking: ile najlepszych zaliczeń liczy się do wskaźnika czystości
 };
 
@@ -34,8 +35,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /* ---------- trudność statku ---------- */
 // ind: { dispKt, stopKm, Tp } ze `ship-indicators.json`; ref: te same pola statku odniesienia.
-export function shipS(ind, ref) {
-  return (log2(ind.dispKt / ref.dispKt) + log2(ind.stopKm / ref.stopKm) + log2(ind.Tp / ref.Tp)) / 3;
+// adj: redakcyjna korekta statku (PARAMS.SHIP_ADJ), 0 gdy brak.
+export function shipS(ind, ref, adj = 0) {
+  return (log2(ind.dispKt / ref.dispKt) + log2(ind.stopKm / ref.stopKm) + log2(ind.Tp / ref.Tp)) / 3 + adj;
 }
 
 /* ---------- trudność portu dla statku ---------- */
@@ -76,7 +78,7 @@ export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS
   const met = DIFF[port.id];
   if (!type || !met || port.id === 'cw') return null;
   const ref = IND[P.REF_SHIP], ind = IND[shipKey + '.' + load];
-  const s = shipS(ind, ref), parts = portP(met, SHIPS[shipKey].B, sc.wind ? sc.wind[1] : met.wind, P);
+  const s = shipS(ind, ref, P.SHIP_ADJ[shipKey] || 0), parts = portP(met, SHIPS[shipKey].B, sc.wind ? sc.wind[1] : met.wind, P);
   const m = maneuverM(s, parts.total, type, P);
   return { type, s, p: parts.total, parts, m, R1: reward(m, 1, P), theta: threshold(m, P), ell: (met.ell && met.ell[sc.id]) || met.len };
 }

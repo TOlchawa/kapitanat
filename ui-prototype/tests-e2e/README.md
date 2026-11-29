@@ -28,6 +28,8 @@ Prestiż, kariera, ranking:
 - `prestige-ui.mjs`: blokady statków i manewrów, ocena próby (dokowanie, wyjście), trening po cofnięciu i zmianie wiatru, zbyt mocne dobicie, trwałość po przeładowaniu, odblokowanie na progu, okno rankingu (nazwa, rekordy torów, zerowanie). Statek jest ustawiany tuż przed celem, bo test sprawdza okablowanie punktacji, nie pilota. Kilkanaście sekund.
 - `prestige-pilot.mjs [port] [wyprzedzenie] [telegraf]`: prawdziwy przebieg bez teleportów: kuter przechodzi tor Cristóbal pilotem pure pursuit (2–4 minuty), po drodze rejestrator zbiera interakcje, na końcu karta wyniku, kariera i ranking.
 - Testy wzorów (bez przeglądarki): `node ../prestige.test.mjs`.
+- `steer-ui.mjs`: profile sterowania (ponton: skala suwaka, krok 0,5°, strzałki; PCTC bez zmian; holownik; barka: dźwignia zwrotu ROT, przełącznik trybu, predykcja). Skrypty pilota (`route-fit.mjs`, `transit.mjs`, `pilot-sweep.mjs`) ustawiają `steerMode = 'angle'`, bo barka domyślnie steruje zwrotem.
+- `missions-ui.mjs`: zakładka Misje (cztery karty, trasa z–do, ładunek, zapłata), losowanie tylko z odblokowanych manewrów, przyjęcie misji, wypłata po zaliczeniu wyjścia, brak wypłaty po cofnięciu czasu, trwałość po przeładowaniu, „Losuj nowe”, zerowanie, zasady statków śródlądowych (próbkowanie 600 misji), telefon 390 px (zrzuty `m_*.png`). Testy modelu bez przeglądarki: `node ../missions.test.mjs`. Stare testy mapy świata (`world-ui.mjs`, `world-warn.mjs`) przełączają najpierw na zakładkę Porty.
 - `ports-start.mjs` sprawdza teraz wszystkie statki w obu załadowaniach (864 starty).
 
 Uruchamianie: `node wrap.mjs mostek.html wrapped.html && node exit.mjs` (z katalogiem roboczym w folderze z `wrapped.html`; testy portów używają `__kap.PORTS`, `__kap.setPort`, `__kap.advance`).

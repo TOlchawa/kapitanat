@@ -29,12 +29,15 @@ t('poziom prestiżu: 0 na starcie, odwrotność progu', () => {
 });
 t('drabina statków rośnie od pontonu do ULCC (kuter jest zerem skali), a ładunek jest trudniejszy niż balast', () => {
   const ref = IND[P.REF_SHIP], s = {};
-  for (const k of Object.keys(SHIPS)) for (const ld of ['laden', 'ballast']) s[k + '.' + ld] = M.shipS(IND[k + '.' + ld], ref);
+  for (const k of Object.keys(SHIPS)) for (const ld of ['laden', 'ballast']) s[k + '.' + ld] = M.shipS(IND[k + '.' + ld], ref, P.SHIP_ADJ[k] || 0);
   assert.strictEqual(s['kuter.ballast'], 0);
-  assert.ok(s['ponton.laden'] < -2 && s['kuterek.laden'] < -1 && s['holownik.laden'] < 0.1, 'ponton, mały kuter i holownik są samouczkami poniżej skali kutra dalekomorskiego');
-  assert.ok(s['kuterek.laden'] < s['holownik.ballast'] && s['holownik.laden'] < s['kuter.laden'], 'mały kuter < holownik < kuter dalekomorski');
-  assert.ok(s['barka.ballast'] > 0.5, 'barka rzeczna jest trudniejsza od kutra (długa, wolna, dryfuje)');
-  const order = ['ponton', 'kuterek', 'holownik', 'kuter', 'barka', 'coaster', 'feeder', 'pctc', 'panamax', 'vlcc', 'ulcc'];
+  assert.ok(s['ponton.laden'] < -2 && s['kuterek.laden'] < -1 && s['holownik.laden'] < 0.1, 'ponton, mały kuter i holownik są samouczkami poniżej skali dużego kutra');
+  // kolejność ustalona z użytkownikiem 2026-11-29: ponton | mały kuter i barka (szczebel) | holownik i duży kuter (szczebel) | reszta
+  assert.ok(Math.abs(s['barka.laden'] - s['kuterek.laden']) < 0.3, 'barka rzeczna na szczeblu małego kutra (' + s['barka.laden'].toFixed(2) + ' vs ' + s['kuterek.laden'].toFixed(2) + ')');
+  assert.ok(Math.abs(s['holownik.laden'] - s['kuter.laden']) < 0.4, 'holownik na szczeblu dużego kutra');
+  assert.ok(s['barka.laden'] < s['holownik.ballast'], 'barka rzeczna łatwiejsza od holownika');
+  assert.ok(M.shipS(IND['barka.laden'], ref) > M.shipS(IND['kuter.laden'], ref), 'bez korekty redakcyjnej barka wychodzi trudniej niż kuter (masa, droga hamowania): korekta jest świadoma');
+  const order = ['ponton', 'kuterek', 'barka', 'holownik', 'kuter', 'coaster', 'feeder', 'pctc', 'panamax', 'vlcc', 'ulcc'];
   for (let i = 1; i < order.length; i++) assert.ok(s[order[i] + '.laden'] > s[order[i - 1] + '.laden'], order[i] + ' trudniejszy od ' + order[i - 1]);
   for (const k of Object.keys(SHIPS)) assert.ok(s[k + '.laden'] > s[k + '.ballast'], k + ': załadowany trudniejszy');
   assert.ok(s['carrier.laden'] > s['pctc.laden'] && s['carrier.laden'] < s['ulcc.laden'], 'lotniskowiec w środku drabiny');

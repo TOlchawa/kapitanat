@@ -3,7 +3,8 @@
 Prototyp w czystym JavaScript (Node 22, moduły ESM), na którym oparto liczby w dokumencie projektowym.
 To prototyp do eksperymentów, nie kod produkcyjny: docelowo rdzeń zostanie przepisany na TypeScript.
 
-- `sim.mjs`: parametry trzynastu statków, od najmniejszego: ponton z silnikiem 6,5 m, mały kuter rybacki 12 m, holownik portowy 28 m (statki szkoleniowe, dodane 2026-11-29), kuter dalekomorski 25 m (zero skali), barka rzeczna 85 m, kabotażowiec 3000 dwt, feeder 1000 TEU, PCTC 6500 aut, lotniskowiec 100 000 t, Panamax 4500 TEU, ULCV 24 000 TEU, VLCC 320 000 dwt, ULCC 440 000 dwt; budowa statku z załadowania, krok całkowania 3-DOF
+- `sim.mjs`: parametry trzynastu statków, od najmniejszego: ponton z silnikiem 6,5 m, mały kuter rybacki 12 m, barka rzeczna 85 m, holownik portowy 28 m (statki szkoleniowe, dodane 2026-11-29), duży kuter rybacki 25 m (zero skali), kabotażowiec 3000 dwt, feeder 1000 TEU, PCTC 6500 aut, lotniskowiec 100 000 t, Panamax 4500 TEU, ULCV 24 000 TEU, VLCC 320 000 dwt, ULCC 440 000 dwt; budowa statku z załadowania, krok całkowania 3-DOF
+- `rot.test.mjs`: regulator zwrotu (ROT) w `step` (`ctl.rotSet` w rad/s, stałe `ROT`), sprawdzany na barce (ustalenie, przeregulowanie, znak, brak zmian bez `rotSet`)
 - `tests.mjs`, `zz.mjs`: cyrkulacja, hamowanie awaryjne, zygzak
 - `calibrate4.mjs`: kalibracja Nelder–Mead (kR, kH, kappa, kz) do wskaźników docelowych (cztery pierwsze statki); wynik w `calib_all.json`
 - `calibrate5.mjs`: ta sama metoda dla pięciu nowych statków (tabela `TARGET` z wartościami docelowymi: średnica taktyczna, wysunięcie, zygzak, droga hamowania, czasy maszyny); dopisuje do `calib_all.json`, nie rusza starych wpisów

@@ -1,6 +1,7 @@
 import { open } from './shot.mjs';
 const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', world: true });
 await page.waitForTimeout(1500);
+await page.click('#sideTabs [data-t="ports"]');
 await page.click('.wl-item[data-id="nyc"]');
 await page.waitForTimeout(800);
 const vis = () => page.$eval('#wWarn', (e) => !e.hidden);

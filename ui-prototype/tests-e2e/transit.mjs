@@ -20,7 +20,7 @@ const out = await page.evaluate(([ID, SHIP]) => {
   }
   for (const [LA, KP, KD] of [[500,8,150],[800,8,150]]) {
     A.shipKey = SHIP; A.loading = 'laden'; K.setPort(ID); const si = K.port.scen.findIndex((x) => x.id === 'transit'); A.scen = si;
-    K.closeWorld(); K.loadScenario();
+    K.closeWorld(); K.loadScenario(); K.app.steerMode = 'angle';
     let maxc = 0;
     while (!A.contact && !A.missionDone && A.s.t < 4800) {
       const s = A.s, tg = target(s, LA); maxc = Math.max(maxc, Math.abs(tg.cross));

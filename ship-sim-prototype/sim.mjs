@@ -44,7 +44,7 @@ export const SHIPS = {
   },
   // --- klasy dodane 2026-11-29 (drabina prestiżu: od kutra do lotniskowca i ULCC). Parametry z pamięci, jak reszta; kalibracja: calibrate5.mjs ---
   kuter: {
-    name: 'Kuter dalekomorski 25 m', L: 25, B: 7.0, prop: 'CPP', powerW: 0.45e6, vDesignKn: 10, etaD: 0.65,
+    name: 'Duży kuter rybacki 25 m', L: 25, B: 7.0, prop: 'CPP', powerW: 0.45e6, vDesignKn: 10, etaD: 0.65,
     rudderAreaRatio: 1 / 30, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.05,
     loading: {
       laden: { T: 3.0, Cb: 0.50, AL: 110, AF: 28 },
@@ -118,6 +118,7 @@ export const SHIPS = {
   },
   barka: {   // samobieżna barka rzeczna: wolna, długa, niska woda; brak steru dziobowego, więc wiatr znosi ją mocno (nauka dryfu)
     name: 'Barka rzeczna 85 m', L: 85, B: 9.5, prop: 'CPP', powerW: 0.9e6, vDesignKn: 7, etaD: 0.65,
+    hull: { type: 'box', rb: 0.45, rs: 0.2 },   // obrys prostokątny: promienie narożników dziobu i rufy w ułamkach B (rysunek i kontakt z lądem; fizyka bez zmian)
     rudderAreaRatio: 1 / 45, thrusterW: 0, thrusterX: 0.42, xWindFrac: -0.12,
     loading: {
       laden: { T: 2.6, Cb: 0.88, AL: 140, AF: 38 },
@@ -190,8 +191,11 @@ export const openWater = {
   current: () => [0, 0], wind: () => [0, 0],
 };
 
+// Regulator zwrotu (ROT) dla statków sterowanych dźwignią zwrotu (barka). Wzmocnienia dobrane na modelu barki: przy 7 kn przeregulowanie ok. 5 %, ustalenie w ok. 45 s.
+export const ROT = { Kp: 12, Ki: 0.4, schedMax: 3 };
+
 // ---------- jeden krok fizyki ----------
-// ctl: { nuCmd [-1..1], rudderCmd (rad), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
+// ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
 export function step(s, ship, ctl, env, dt) {
   const { L, B, T } = ship;
   // 1) maszyna: ograniczona szybkość zmian; FPP przy nawrocie musi zatrzymać obroty i odczekać
@@ -207,8 +211,18 @@ export function step(s, ship, ctl, env, dt) {
     s.nu += clamp(target - s.nu, -rate * dt, rate * dt);
     if (reversing && s.nu === 0) s.hold = ship.tHold;
   }
-  // 2) ster: ograniczona prędkość przekładania
-  const rc = clamp(ctl.rudderCmd ?? 0, -ship.deltaMax, ship.deltaMax);
+  // 2) ster: ograniczona prędkość przekładania. Gdy ctl.rotSet (zadany zwrot [rad/s]) jest podane, ster wyznacza regulator zwrotu (ROT):
+  // PI z prędkości kątowej, ze wzmocnieniem rosnącym przy małej prędkości (ster słabnie z kwadratem prędkości). Całka startuje od bieżącego steru (przełączenie bez szarpnięcia).
+  let rcmd = ctl.rudderCmd ?? 0;
+  if (ctl.rotSet != null) {
+    const Uh = Math.max(Math.hypot(s.u, s.v), 0.3), sched = Math.min(ROT.schedMax, ship.vD / Math.max(Uh, 0.25 * ship.vD));
+    const e = ctl.rotSet - s.r;
+    let integ = (s.rotInt ?? s.rudder) + ROT.Ki * sched * e * dt;
+    let c = ROT.Kp * sched * e + integ;
+    if (Math.abs(c) > ship.deltaMax) { c = Math.sign(c) * ship.deltaMax; integ = c - ROT.Kp * sched * e; }   // ograniczenie całki (anti-windup)
+    s.rotInt = integ; rcmd = c;
+  } else s.rotInt = s.rudder;
+  const rc = clamp(rcmd, -ship.deltaMax, ship.deltaMax);
   s.rudder += clamp(rc - s.rudder, -ship.rudderRate * dt, ship.rudderRate * dt);
 
   const cps = Math.cos(s.psi), sps = Math.sin(s.psi);

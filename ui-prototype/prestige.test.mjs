@@ -45,16 +45,38 @@ t('drabina statków rośnie od motorówki do ULCC (kuter jest zerem skali), a ł
   near(s['ulcv.laden'] - s['feeder.ballast'], 2.59, 0.03, 'ULCV zał. względem Feedera w balaście');
   near(s['vlcc.laden'] - s['feeder.ballast'], 2.90, 0.03, 'VLCC zał. względem Feedera w balaście');
 });
-t('trudność portu: składniki i monotoniczność względem szerokości statku', () => {
+t('trudność portu: składniki i monotoniczność względem szerokości statku (wiatr nie wchodzi do trudności)', () => {
   const rtm = DIFF.rtm;
-  const f = M.portP(rtm, SHIPS.feeder.B, 7), u = M.portP(rtm, SHIPS.ulcv.B, 7);
+  const f = M.portP(rtm, SHIPS.feeder.B), u = M.portP(rtm, SHIPS.ulcv.B);
   assert.strictEqual(f.space, 0); assert.ok(u.space > 0.9 && u.space < 1.1, 'ULCV w Rotterdamie ma ciasny tor: ' + u.space);
-  near(f.bends, Math.log2(1 + 380 / 360), 1e-9); near(f.size, Math.log2(1 + 10728 / 10000), 1e-9); near(f.wind, 2 * Math.log2(7 / 5), 1e-9);
-  assert.strictEqual(M.portP(rtm, 20, 4).wind, 0, 'wiatr ≤ 5 m/s nic nie dodaje');
-  assert.ok(M.portP(DIFF.cpt, 30, 12).total > M.portP(DIFF.sin, 30, 3).total, 'Kapsztad (wiatr 12) trudniejszy niż Singapur');
-  assert.ok(M.portP({ ...rtm, adj: 1 }, 30, 7).total - M.portP(rtm, 30, 7).total === 1, 'korekta redakcyjna dodaje się 1:1');
-  assert.ok(M.portP(DIFF.nyc, 30, 6).size > M.portP(DIFF.gdy, 30, 6).size, 'większy port = więcej punktów (rozmiar)');
-  assert.ok(M.portP(DIFF.nyc, 30, 6).bends > M.portP(DIFF.alg, 30, 6).bends, 'więcej zakrętów = więcej punktów');
+  near(f.bends, Math.log2(1 + 380 / 360), 1e-9); near(f.size, Math.log2(1 + 10728 / 10000), 1e-9);
+  assert.strictEqual(f.wind, undefined, 'wiatr nie jest składnikiem trudności portu');
+  assert.ok(M.portP({ ...rtm, adj: 1 }, 30).total - M.portP(rtm, 30).total === 1, 'korekta redakcyjna dodaje się 1:1');
+  assert.ok(M.portP(DIFF.nyc, 30).size > M.portP(DIFF.gdy, 30).size, 'większy port = więcej punktów (rozmiar)');
+  assert.ok(M.portP(DIFF.nyc, 30).bends > M.portP(DIFF.alg, 30).bends, 'więcej zakrętów = więcej punktów');
+});
+t('mnożnik wiatru: −25 % bez wiatru, +250 % od wiatru ekstremalnego, rośnie monotonicznie', () => {
+  near(M.windMult(0), 0.75, 1e-12); near(M.windMult(20), 3.5, 1e-12); near(M.windMult(40), 3.5, 1e-12, 'powyżej progu bez dalszego wzrostu');
+  near(M.windMult(4), 1.0, 0.01, 'łagodna bryza ok. ×1');
+  let prev = 0; for (let u = 0; u <= 25; u += 0.5) { const w = M.windMult(u); assert.ok(w >= prev - 1e-12, 'monotoniczny w ' + u); assert.ok(w >= 0.75 - 1e-12 && w <= 3.5 + 1e-12); prev = w; }
+  assert.ok(M.windMult(3) < M.windMult(6), 'słabszy wiatr (osłona) daje mniej punktów');
+});
+t('limity dobicia zależne od statku: małe statki mają większy margines, duże jak dotąd', () => {
+  const L = {}; for (const k of Object.keys(SHIPS)) L[k] = M.berthLimits({ dispKt: IND[k + '.laden'].dispKt, L: IND[k + '.laden'].L });
+  for (const k of ['ulcv', 'vlcc', 'ulcc', 'carrier', 'panamax']) { near(L[k].v, 0.15, 0.002, k + ': 0,15 m/s jak dotąd'); near(L[k].ang, 6, 1e-9); assert.strictEqual(L[k].reach, 10); }
+  for (const k of ['motorowka', 'kuterek', 'kuter', 'holownik']) { near(L[k].v, 0.4, 1e-9, k + ': ograniczone do 0,4 m/s'); assert.ok(L[k].ang > 9 && L[k].ang <= 15, k + ' kąt ' + L[k].ang); }
+  near(L.motorowka.ang, 15, 1e-9); assert.strictEqual(L.motorowka.reach, 3); assert.strictEqual(L.kuter.reach, 5); assert.strictEqual(L.barka.reach, 8);
+  const order = ['ulcc', 'pctc', 'feeder', 'coaster', 'kuter']; for (let i = 1; i < order.length; i++) assert.ok(L[order[i]].v >= L[order[i - 1]].v - 1e-12, 'limit rośnie ku mniejszym statkom: ' + order[i]);
+  assert.ok(L.feeder.v > 0.15 && L.feeder.v < 0.3 && L.pctc.v > 0.15 && L.pctc.v < L.feeder.v, 'feeder i PCTC pośrednio: ' + L.feeder.v + ', ' + L.pctc.v);
+  for (const k of Object.keys(L)) assert.ok(L[k].v >= 0.15 && L[k].v <= 0.4 && L[k].ang >= 6 && L[k].ang <= 15, k);
+});
+t('ocena końcówki dobijania względem limitów statku, mnożnik wiatru w punktach', () => {
+  const lim = { vLim: 0.4, angLim: 15 };
+  near(M.finishScore('dock', { v: 0.2, ang: 3, ...lim }), 0.5, 1e-9, 'połowa limitu motorówki to 0,5');
+  near(M.finishScore('dock', { v: 0.2, ang: 3 }), M.PARAMS.CF_MIN, 1e-9, 'bez limitów statku: limit dużych statków 0,15 → poniżej minimum');
+  const base = { m: 2, type: 'dock', t: 100, log: [], finish: { v: 0.05, ang: 2, ...lim }, tRef: 100, NRef: 4 };
+  const a = M.scoreRun(base), b = M.scoreRun({ ...base, wEff: 20 }), c = M.scoreRun({ ...base, wEff: 0 });
+  near(b.points / a.points, 3.5, 1e-9); near(c.points / a.points, 0.75, 1e-9); near(a.wm, 1, 1e-12);
 });
 t('katalog: każdy port ma wejście, wyjście i (w kanałach) przejście z poprawną trudnością', () => {
   let c = 0;
@@ -128,7 +150,9 @@ t('kariera zachłanna (zawsze najtrudniejszy otwarty manewr, bez porażek): ok. 
     const lv = Math.floor(M.level(Pi)); if (!(lv in atLevel)) atLevel[lv] = runs;
     if (best === list.at(-1) && Pi > 2 * best.theta) break;
   }
-  assert.ok(runs >= 120 && runs <= 170, 'zaliczeń do szczytu: ' + runs);
-  for (let lv = 2; lv <= 9; lv++) { const d = atLevel[lv + 1] - atLevel[lv]; assert.ok(d >= 10 && d <= 18, 'poziom ' + lv + ' trwa ' + d); }
+  console.log('     (kariera: ' + runs + ' zaliczeń, poziomy: ' + JSON.stringify(atLevel) + ')');
+  assert.ok(runs >= 110 && runs <= 170, 'zaliczeń do szczytu: ' + runs);
+  const top = Math.max(...Object.keys(atLevel).map(Number));   // wiatr nie wchodzi już do trudności, więc najtrudniejszy manewr jest nieco łatwiejszy niż dawniej
+  for (let lv = 2; lv < top; lv++) { const d = atLevel[lv + 1] - atLevel[lv]; assert.ok(d >= 10 && d <= 18, 'poziom ' + lv + ' trwa ' + d); }
 });
 console.log('\nGotowe: ' + n + ' testów przeszło.');

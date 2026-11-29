@@ -187,7 +187,7 @@ function finalize(spec, P) {
   out.scen = [
     { id: 'entry', name: 'Wejście do portu', type: 'entry', start: { type: 'abs', x: e[0], y: e[1], psi: round1(((P.entry.psi + spec.bearing) % 360 + 360) % 360), tel: 6 },
       mission: { type: 'berth', berth: tIdx }, wind,
-      hint: 'Wejdź do portu ' + spec.name + ' i zacumuj przy: ' + tName.replace(/\.$/, '') + '. Limity dobicia: 0,15 m/s i 6°. ' + spec.note },
+      hint: 'Wejdź do portu ' + spec.name + ' i zacumuj przy: ' + tName.replace(/\.$/, '') + '. Limit dobicia zależy od statku (podaje go karta Dobijanie). ' + spec.note },
     { id: 'exit', name: 'Wyjście z portu', type: 'exit', start: { type: 'berth', berth: tIdx, gap: 2.5, tel: 4 },
       mission: { type: 'gate', gate: gate(P.exitGate) }, wind,
       hint: 'Statek stoi przy: ' + tName.replace(/\.$/, '') + '. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na morzu bez kolizji. ' + spec.note },
@@ -244,7 +244,7 @@ function finalizeReal(spec, R) {
   const side = R.exitFlip ? 'prawą' : 'lewą';
   out.scen = [
     { id: 'entry', name: 'Wejście do portu', type: 'entry', start, mission: { type: 'berth', berth: tIdx }, wind,
-      hint: 'Wejdź do portu ' + spec.name + ' i zacumuj przy: ' + tName + '. Limity dobicia: 0,15 m/s i 6°. ' + out.note },
+      hint: 'Wejdź do portu ' + spec.name + ' i zacumuj przy: ' + tName + '. Limit dobicia zależy od statku (podaje go karta Dobijanie). ' + out.note },
     { id: 'exit', name: 'Wyjście z portu', type: 'exit', start: { type: 'berth', berth: tIdx, gap: 2.5, tel: 4, flip: !!R.exitFlip },
       mission: { type: 'gate', gate: R.exitGate }, wind,
       hint: 'Statek stoi przy: ' + tName + ', burtą ' + side + ' do nabrzeża. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na torze lub na morzu bez kolizji. ' + out.note },

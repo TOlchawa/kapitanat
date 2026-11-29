@@ -13,7 +13,10 @@ export const PARAMS = {
   K: 2,              // próg odblokowania = tyle czystych zaliczeń danego manewru, ile mówi K
   M0: 1.0,           // manewry o trudności ≤ M0 są otwarte od startu („Kadet”): kuter ma od razu wyjścia i dokowanie w łatwych portach
   Q0: 8,             // tor szerszy niż Q0 szerokości statku nie dodaje trudności
-  V0: 5,             // wiatr poniżej V0 m/s nie dodaje trudności
+  W_MIN: 0.75,       // mnożnik punktów od wiatru: bezwietrznie −25 %
+  W_MAX: 3.5,        // ... a przy wietrze ekstremalnym (od W_EXT) +250 % (od użytkownika; wiatr nie zmienia trudności ani progów, tylko punkty)
+  W_EXT: 20,         // wiatr [m/s], od którego mnożnik jest największy (Beaufort 8, sztorm); liczy się wiatr faktycznie działający na statek, w osłonie brzegu mniejszy
+  W_POW: 1.5,        // kształt: 4 m/s ≈ ×1,0 (łagodna bryza), 10 m/s ≈ ×1,7, 15 m/s ≈ ×2,5
   SIZE_M: 10000,     // każde 10 km osi toru = +1 stopień (rozmiar portu)
   TURN_DEG: 360,     // każde 360° zmian kursu na torze = +1 stopień (zakręty)
   DELTA: { dock: 0, exit: -0.5, transit: -0.25 },   // poprawka trudności za rodzaj manewru (wyjście: 10 razy mniej punktów)
@@ -22,7 +25,10 @@ export const PARAMS = {
   MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
   MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
   DEV_W: { tel: 1, rud: 1, thr: 1, bow: 2, stern: 2, lin: 1 },   // waga interakcji: maszyna, ster, ster dziobowy, holowniki (po 2), liny cumownicze (podanie albo puszczenie)
-  DOCK_V: 0.15, DOCK_ANG: 6,   // limity dobicia (m/s, stopnie), jak w grze
+  DOCK_V: 0.15, DOCK_ANG: 6,   // limity dobicia dużych statków (m/s, stopnie); mniejsze statki mają większe, zob. berthLimits
+  DOCK_V_MAX: 0.4,   // najwyższy limit prędkości dobicia [m/s] (= miękki kontakt z odbijaczem w grze)
+  DOCK_ANG_MAX: 15,  // najwyższy limit kąta dobicia [°] (motorówka)
+  DWT_PER_DISP: 0.7, // nośność ≈ 0,7 wyporności (do krzywych PIANC/EAU)
   CLEAR_B: 0.5,      // końcówka wyjścia/przejścia: odstęp od brzegu do 0,5 szerokości statku daje pełną ocenę
   CF_MIN: 0.05,      // dolna granica oceny końcówki
   REF_SHIP: 'kuter.ballast',   // statek odniesienia skali s (s = 0)
@@ -41,15 +47,14 @@ export function shipS(ind, ref, adj = 0) {
 }
 
 /* ---------- trudność portu dla statku ---------- */
-// met: { wmin, turn, len, adj } z `world/difficulty.json`; B: szerokość statku [m]; V: wiatr scenariusza [m/s].
-export function portP(met, B, V, P = PARAMS) {
+// met: { wmin, turn, len, adj } z `world/difficulty.json`; B: szerokość statku [m]. Wiatr nie wchodzi do trudności: zmienia tylko punkty (windMult).
+export function portP(met, B, P = PARAMS) {
   const q = met.wmin / B;
   const space = q >= P.Q0 ? 0 : Math.min(3.5, log2((P.Q0 - 1) / Math.max(q - 1, 0.25)));
   const bends = log2(1 + met.turn / P.TURN_DEG);
   const size = log2(1 + met.len / P.SIZE_M);
-  const wind = Math.max(0, 2 * log2(V / P.V0));
   const adj = met.adj || 0;
-  return { space, bends, size, wind, adj, total: space + bends + size + wind + adj };
+  return { space, bends, size, adj, total: space + bends + size + adj };
 }
 
 /* ---------- trudność manewru, nagroda, próg, poziom ---------- */
@@ -72,15 +77,40 @@ export function maneuverType(sc) {
   return null;
 }
 
-// Cały opis manewru: { type, s, p, parts, m, R1 (nagroda przy C=1), theta, ell }.
+// Mnożnik punktów od wiatru (−25 % bez wiatru … +250 % przy wietrze ekstremalnym); U: wiatr faktycznie działający na statek [m/s].
+export const windMult = (U, P = PARAMS) => P.W_MIN + (P.W_MAX - P.W_MIN) * Math.pow(clamp((U || 0) / P.W_EXT, 0, 1), P.W_POW);
+
+// Limity dobicia zależne od statku (v: prędkość do nabrzeża [m/s], ang: kąt [°], reach: zasięg rzutu cumy [m]); ind: { dispKt, L } ze `ship-indicators.json`.
+// v: krzywa EAU 2012 „normal” (prędkość dobijania w funkcji nośności, 15 cm/s od 60 000 t w górę, 45 cm/s przy 2000 t, poniżej tej nośności ekstrapolacja
+// z tym samym nachyleniem), z ograniczeniem do DOCK_V_MAX. Kąt: 6° od 100 m długości, mniejsze statki więcej (6° · (100/L)^0,4, najwyżej 15°).
+// Zasięg: rzut linki rzutowej z wolnej burty (12 m/s pod 35° z oporem 0,7), z którego bierzemy część pewną: 3 m (poniżej 15 m długości), 5 (do 40 m), 8 (do 120 m), 10 m.
+const EAU = [[2000, 0.45], [8000, 0.34], [20000, 0.20], [40000, 0.1525], [60000, 0.15]];
+export function berthLimits(ind, P = PARAMS) {
+  const dwt = ind.dispKt * 1000 * P.DWT_PER_DISP;
+  let v;
+  if (dwt >= EAU[EAU.length - 1][0]) v = EAU[EAU.length - 1][1];
+  else {
+    let i = 0; while (i < EAU.length - 2 && dwt > EAU[i + 1][0]) i++;
+    const [a, va] = EAU[i], [b, vb] = EAU[i + 1];
+    v = va * Math.pow(dwt / a, Math.log(vb / va) / Math.log(b / a));      // dla dwt < 2000 ta sama potęga co w pierwszym przedziale
+  }
+  const L = ind.L;
+  return {
+    v: Math.min(P.DOCK_V_MAX, v),
+    ang: L >= 100 ? P.DOCK_ANG : Math.min(P.DOCK_ANG_MAX, P.DOCK_ANG * Math.pow(100 / L, 0.4)),
+    reach: L < 15 ? 3 : L < 40 ? 5 : L < 120 ? 8 : 10,
+  };
+}
+
+// Cały opis manewru: { type, s, p, parts, m, wm (mnożnik wiatru scenariusza), R1 (nagroda przy C=1 i wietrze scenariusza), theta, ell }.
 export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS }) {
   const type = maneuverType(sc);
   const met = DIFF[port.id];
   if (!type || !met || port.id === 'cw') return null;
   const ref = IND[P.REF_SHIP], ind = IND[shipKey + '.' + load];
-  const s = shipS(ind, ref, P.SHIP_ADJ[shipKey] || 0), parts = portP(met, SHIPS[shipKey].B, sc.wind ? sc.wind[1] : met.wind, P);
-  const m = maneuverM(s, parts.total, type, P);
-  return { type, s, p: parts.total, parts, m, R1: reward(m, 1, P), theta: threshold(m, P), ell: (met.ell && met.ell[sc.id]) || met.len };
+  const s = shipS(ind, ref, P.SHIP_ADJ[shipKey] || 0), parts = portP(met, SHIPS[shipKey].B, P);
+  const m = maneuverM(s, parts.total, type, P), wm = windMult(sc.wind ? sc.wind[1] : met.wind, P);
+  return { type, s, p: parts.total, parts, m, wm, R1: reward(m, 1, P) * wm, theta: threshold(m, P), ell: (met.ell && met.ell[sc.id]) || met.len };
 }
 
 /* ---------- interakcje ---------- */
@@ -107,9 +137,9 @@ export function refsFor(type, ell, turn, ship) {
 }
 
 /* ---------- czystość ---------- */
-// finish: dokowanie { v, ang }, wyjście i przejście { dmin, B }.
+// finish: dokowanie { v, ang, vLim, angLim } (limity statku z berthLimits; bez nich limity dużych statków), wyjście i przejście { dmin, B }.
 export function finishScore(type, finish, P = PARAMS) {
-  if (type === 'dock') return Math.max(P.CF_MIN, 1 - Math.max(finish.v / P.DOCK_V, finish.ang / P.DOCK_ANG));
+  if (type === 'dock') return Math.max(P.CF_MIN, 1 - Math.max(finish.v / (finish.vLim || P.DOCK_V), finish.ang / (finish.angLim || P.DOCK_ANG)));
   return clamp(finish.dmin / (P.CLEAR_B * finish.B), P.CF_MIN, 1);
 }
 export function cleanliness({ t, tRef, N, NRef, type, finish }, P = PARAMS) {
@@ -118,10 +148,12 @@ export function cleanliness({ t, tRef, N, NRef, type, finish }, P = PARAMS) {
   return { ct, ci, cf, C };
 }
 // Pełna ocena zaliczonego manewru.
-export function scoreRun({ m, type, t, log, finish, tRef, NRef }, P = PARAMS) {
+// wEff: średni wiatr działający na statek w próbie [m/s] (bez niego mnożnik wiatru = 1).
+export function scoreRun({ m, type, t, log, finish, tRef, NRef, wEff }, P = PARAMS) {
   const { N, by } = countInteractions(log, P);
   const c = cleanliness({ t, tRef, N, NRef, type, finish }, P);
-  return { N, by, ...c, points: reward(m, c.C, P) };
+  const wm = wEff == null ? 1 : windMult(wEff, P);
+  return { N, by, ...c, wm, points: reward(m, c.C, P) * wm };
 }
 
 /* ---------- ranking ---------- */

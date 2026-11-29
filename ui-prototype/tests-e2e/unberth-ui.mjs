@@ -1,6 +1,6 @@
 // Odbijanie od nabrzeża przy wietrze dociskającym: odbijacze (miękki kontakt), szpring dziobowy i rufowy, karta „Odbijanie”.
 // Sprawdza model (kuter 25 m, port ćwiczebny, wiatr 8 m/s z południa dociska do kei), technikę z rzeczywistości (szpring dziobowy, rufa na 30°, wstecz, naprzód),
-// pękanie liny, cofanie czasu z linami, dziennik próby i układ karty na telefonie.
+// liny, które nie pękają (założenie gry), cofanie czasu z linami, dziennik próby i układ karty na telefonie.
 // Uruchomienie z tego katalogu: node wrap.mjs ../mostek.html wrapped.html && node unberth-ui.mjs   (PHASER_JS=ścieżka do phaser.min.js)
 import { open } from './shot.mjs';
 
@@ -76,17 +76,26 @@ const run = (page, secs, stop) => page.evaluate(([secs, stop]) => {
   const lg = await page.evaluate(() => window.__kap.app.run.log.filter((e) => e.d === 'lin').map((e) => e.v));
   ok(lg.length >= 2 && lg[0] === 1 && lg.includes(0), 'dziennik próby zapisuje podanie i puszczenie liny: ' + JSON.stringify(lg));
 
-  // 4) lina nie wytrzymuje szarpnięcia (statek z prędkością na linie), komunikat, brak liny
+  // 4) szarpnięcie liną (statek z prędkością na linie): liny w grze nie pękają, lina zostaje, statek się zatrzymuje, nic nie wybucha
   await exitScenario(page, 8); await run(page, 5);
   await page.evaluate(() => { const K = window.__kap; K.attachLine('bow'); K.app.s.u = 2.5; });
   r = await run(page, 8);
-  const br = await page.evaluate(() => ({ n: window.__kap.app.lines.length, msg: window.__kap.app.lineMsg && window.__kap.app.lineMsg.txt }));
-  ok(br.n === 0 && /pękła/.test(br.msg || ''), 'lina pęka przy zbyt dużym obciążeniu i pojawia się komunikat', JSON.stringify(br));
+  const br = await page.evaluate(() => { const A = window.__kap.app, K = window.__kap; const T = A.lines.length ? K.quayState(A.s, A.ship) : null; return { n: A.lines.length, msg: A.lineMsg && A.lineMsg.txt, u: A.s.u, fin: Number.isFinite(A.s.x) && Number.isFinite(A.s.u) && Math.abs(A.s.u) < 10 }; });
+  ok(br.n === 1 && !/pękła/.test(br.msg || '') && br.fin, 'lina nie pęka przy szarpnięciu (założenie gry), statek stabilny', JSON.stringify(br));
 
   // 5) lina za daleko od nabrzeża
   await exitScenario(page, 0);
   const far = await page.evaluate(() => { const K = window.__kap, A = K.app; A.s.y += 0; A.s.x -= 60; const okAtt = K.attachLine('bow'); return { okAtt, n: A.lines.length, msg: A.lineMsg && A.lineMsg.txt }; });
-  ok(far.okAtt === false && far.n === 0 && /Za daleko/.test(far.msg || ''), 'liny nie podasz z odległości większej niż 6 m od kei', JSON.stringify(far));
+  ok(far.okAtt === false && far.n === 0 && /Za daleko/.test(far.msg || ''), 'liny nie podasz z odległości większej niż zasięg rzutu cumy', JSON.stringify(far));
+  // zasięg rzutu cumy zależy od statku: kuter 5 m (z limitów EAU/rzut ukośny), przy wietrze dociskającym bez skrócenia
+  await exitScenario(page, 0);
+  const rr = await page.evaluate(() => {
+    const K = window.__kap, A = K.app, out = { reach: K.limOf(A.ship).reach };
+    const at = (gap) => { A.lines = []; const st = K.quayState(A.s, A.ship), d = gap - st.gap; A.s.x += st.q.w[0] * d; A.s.y += st.q.w[1] * d; return K.attachLine('bow'); };
+    out.in = at(4.5); out.out = at(5.6);
+    return out;
+  });
+  ok(rr.reach === 5 && rr.in === true && rr.out === false, 'kuter: lina w zasięgu 5 m (4,5 m tak, 5,6 m nie)', JSON.stringify(rr));
 
   // 6) cofanie czasu przywraca liny
   await exitScenario(page, 8); await run(page, 5);

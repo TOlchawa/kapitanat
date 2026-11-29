@@ -433,6 +433,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .compass{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));right:auto;width:64px}
   .compass svg{width:56px;height:56px}
   .compass .wt{font-size:10px;padding:0 3px}
+  .compass .wdir{display:none}
   .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 10 przycisków: 3 kolumny × 4 rzędy (koniec pasa przy kompaktowym panelu po prawej), „cały port” na końcu, żeby + i − stały obok siebie */
   .mapctl #btnFit{order:99}
   :root[data-panel="full"] .hud{grid-template-columns:repeat(3,auto);gap:2px 10px;padding:5px 8px}
@@ -536,7 +537,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <path id="compassShip" d="M0 -11 L5 8 L0 5 L-5 8 Z" style="fill:var(--accent);opacity:.9;display:none"/>
           <g id="windArrow"><line x1="0" y1="20" x2="0" y2="-8" style="stroke:var(--assist);stroke-width:3;stroke-linecap:round"/><path d="M0 -17 L-7 -6 L7 -6 Z" style="fill:var(--assist)"/></g>
         </svg>
-        <div class="wt num" id="windTxt">cisza</div>
+        <div class="wt num" id="windTxt"><span id="windTxtV">cisza</span><span class="wdir" id="windTxtD"></span></div>
       </div>
       <div class="ov minimap" id="minimap">
         <canvas id="mmCv" width="184" height="132" role="img" aria-label="Minimapa portu: statek, kontury predykcji i kadr głównej mapy. Dotknięcie przesuwa mapę."></canvas>
@@ -631,7 +632,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <section class="sec">
           <h2>Wiatr <small>środowisko</small></h2>
           <div class="wind">
-            <label for="windSpd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.8 2.8 0 1 1-2.8 2.8M3 17.5h6"/></svg><span class="lt">Prędkość</span><span class="num" id="windSpdTxt"></span></label>
+            <label for="windSpd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.8 2.8 0 1 1-2.8 2.8M3 17.5h6"/></svg><span class="lt">Na morzu</span><span class="num" id="windSpdTxt"></span></label>
             <input type="range" id="windSpd" min="0" max="25" step="1" value="0">
             <label for="windDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M8.5 10L12 6.5l3.5 3.5"/></svg><span class="lt">Z kierunku</span><span class="num" id="windDirTxt"></span></label>
             <input type="range" id="windDir" min="0" max="355" step="5" value="270">
@@ -704,12 +705,13 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Bursztynowe kontury pokazują, gdzie statek znajdzie się za 30, 60 i 90 s, jeśli <b>nic już nie zmienisz</b>: ani telegrafu, ani steru, ani holowników, ani wiatru.</li>
       <li>To nie jest wzór ani wygładzona krzywa. Program kopiuje stan statku i uruchamia ten sam model fizyki 90 s do przodu, na kopii, bez wpływu na grę.</li>
       <li>Im dalszy kontur, tym bardziej blady: zakładasz, że przez ten czas zostawisz wszystko bez zmian, a to coraz mniej realne.</li>
-      <li>Kontur czerwony: przewidywane zetknięcie z lądem lub nabrzeżem (podany czas i prędkość do przeszkody). Zielony: dobicie w limicie 0,15 m/s i 6°.</li>
+      <li>Kontur czerwony: przewidywane zetknięcie z lądem lub nabrzeżem (podany czas i prędkość do przeszkody). Zielony: dobicie w limicie statku (karta Dobijanie podaje go: duże statki 0,15 m/s i 6°, małe łodzie do 0,4 m/s i 15°).</li>
     </ul>
     <h4>Karta »Dobijanie«</h4>
     <ul>
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
-      <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
+      <li>Zacumować można, gdy burta jest w zasięgu rzutu cumy (motorówka 3 m, kuter 5 m, statki towarowe 8–10 m; wiatr od kei skraca go), prędkość zbliżania i kąt mieszczą się w limicie statku i statek mieści się w polu. Im mniejszy statek, tym większy dopuszczalny błąd: duże statki 0,15 m/s i 6°, motorówka 0,4 m/s i 15° (krzywa EAU dla prędkości dobijania). Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
+      <li>Suwak wiatru ustawia wiatr na morzu i działa tylko w treningu; na misji wiatr jest zadany i stały. Przy statku wieje tyle, ile zostanie po drodze nad lądem: wiatr od brzegu przy kei ma około połowy siły morskiej i narasta nad wodą z odległością od brzegu, wiatr od morza dociera prawie w całości. Kompas pokazuje wiatr przy statku („tu”). Kierunek się nie zmienia, porywów nie ma. Wiatr zmienia punkty: od ×0,75 bez wiatru do ×3,5 przy sztormie, liczone ze średniego wiatru przy statku w całej próbie.</li>
     </ul>
     <h4>Widok z mostka</h4>
     <ul>
@@ -727,7 +729,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <ul>
       <li>Pojawia się przy nabrzeżu (nie w zadaniu dobijania). Gdy wiatr dociska statek do kei, sama maszyna i ster nie wystarczą: dziób się nie odsunie, a rufa zahaczy o nabrzeże. Załogi robią wtedy tak jak w rzeczywistości: <b>szpring dziobowy</b>.</li>
       <li>Technika: podaj szpring dziobowy, daj maszynę lekko naprzód i ster w stronę kei. Dziób opiera się na odbijaczu, a rufa odchodzi od kei. Gdy rufa odeszła o około 30°, puść liny, cofaj, aż burta będzie ponad 3 m od kei, i dopiero wtedy płyń naprzód.</li>
-      <li>Odbijacze przyjmują lekkie dotknięcie nabrzeża (do 0,4 m/s) bez kończenia próby; mocniejsze uderzenie, brzeg bez nabrzeża albo dobijanie w zadaniu kończą próbę jak dotąd. Lina pęka, gdy obciążenie przekroczy jej wytrzymałość (około 8 % wyporności w tonach siły).</li>
+      <li>Odbijacze przyjmują lekkie dotknięcie nabrzeża (do 0,4 m/s) bez kończenia próby; mocniejsze uderzenie, brzeg bez nabrzeża albo dobijanie w zadaniu kończą próbę jak dotąd. Liny w grze nie pękają (założenie); wytrzymałość (około 8 % wyporności w tonach siły) służy tylko do pokazania obciążenia w procentach.</li>
       <li>Szpring rufowy trzyma rufę przy kei i przydaje się głównie do ściągania rufy. Zwykle łatwiej odejść na szpringu dziobowym.</li>
     </ul>
     <h4>Mapa na cały ekran i kafelki</h4>
@@ -973,7 +975,7 @@ const app = {
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
   lines: [], lineMsg: null,
 };
-const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd], ext: (s, ship) => extForces(s, ship) };
+const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: (x, y) => [app.windFrom, app.windSpd * windFactor(x, y)], ext: (s, ship) => extForces(s, ship) };
 
 // kBank = 0,01: wartość dobrana jakościowo w eksperymentach z design doca (exp3.mjs); domyślne 0,15 z rdzenia jest zbyt mocne.
 const getShip = (key, ld) => buildShip(SHIPS[key], ld, Object.assign({}, CALIB[key + '.' + ld], { kBank: 0.01 }));
@@ -1082,12 +1084,61 @@ function detectContact(ship, s) {
   best.berth = berth;
   const dN = Math.cos(s.psi), dE = Math.sin(s.psi);                   // wersor kursu
   best.angle = Math.asin(Math.min(1, Math.abs(dN * best.nn[0] + dE * best.nn[1]))) / DEG;   // kąt między osią statku a ścianą
-  best.ok = quay && best.vin <= 0.15 && best.angle <= 6;
+  const lim = limOf(ship);
+  best.ok = quay && best.vin <= lim.v && best.angle <= lim.ang;
   return best;
 }
 
-// Dobijanie: czy statek mógłby teraz zacumować przy tym nabrzeżu? Kryteria z design doca: v⊥ ≤ 0,15 m/s, kąt ≤ 6°.
-const BERTH_LIM = { v: 0.15, ang: 6, gap: 3 };   // gap: największa odległość burty od nabrzeża, z której liny jeszcze dociągną statek
+// Dobijanie: czy statek mógłby teraz zacumować przy tym nabrzeżu? Limity zależą od statku (ship.lim z M.berthLimits, prestige.mjs):
+// prędkość do nabrzeża v⊥ (krzywa EAU „normal”: im mniejszy statek, tym większy dopuszczalny błąd, do 0,4 m/s), kąt (6° od 100 m długości, mała łódź do 15°)
+// i zasięg cumy (do tej odległości burty od nabrzeża da się podać linę: 3 m motorówka, 5 m kuter, 8–10 m statki towarowe).
+const LIM_DEFAULT = { v: 0.15, ang: 6, reach: 3 };
+const limOf = (ship) => (ship && ship.lim) || LIM_DEFAULT;
+
+/* ============================================================
+   4a. WIATR LOKALNY (osłona brzegu)
+   ============================================================ */
+// Suwak i wiatr scenariusza to wiatr „bazowy”, jak nad otwartą wodą: na morzu wieje mocniej niż w porcie. Przy statku wieje tyle, ile zostanie po drodze
+// nad lądem. Wiatr z lądu przy kei ma tylko FL = 0,55 wartości morskiej (stosunek wiatru nad morzem do wiatru nad lądem 1,6–1,8, zob. dokument planu),
+// a nad wodą narasta z powrotem z odległością x od brzegu, z którego wieje: 1 − (1 − FL)·exp(−x/F0), F0 = 1,5 km (wartość dobrana jakościowo).
+// Wiatr od morza dociera prawie w całości. Nie ma porywów ani skręcania: wiatr zmienia się tylko przez osłonę brzegiem (założenie gry).
+// Pole osłony liczymy leniwie w węzłach siatki o boku WIND.cs i interpolujemy, więc jest gładkie i tanie w predykcji; zależy od portu i kierunku wiatru.
+const WIND = { FL: 0.55, F0: 1500, step: 24, minRun: 60, reach: 6000, cs: 48 };
+let wf = null;
+function shelterRaw(n, e, fromDeg) {
+  const g = PORT.grid, a = fromDeg * DEG, un = Math.cos(a), ue = Math.sin(a);
+  let runStart = -1, x = WIND.reach;
+  for (let d = 0; d <= WIND.reach; d += WIND.step) {
+    const nn = n + un * d, ee = e + ue * d, i = Math.floor((nn - g.n0) / g.cs), j = Math.floor((ee - g.e0) / g.cs);
+    if (i < 0 || j < 0 || i >= g.nn || j >= g.ne) break;             // poza siatką portu: otwarta woda
+    if (landKind(nn, ee)) {
+      if (runStart < 0) runStart = d;
+      if (d - runStart + WIND.step >= WIND.minRun) { x = runStart; break; }   // cienkie główki i pirsy nie osłaniają, liczy się ląd co najmniej minRun szeroki
+    } else runStart = -1;
+  }
+  return 1 - (1 - WIND.FL) * Math.exp(-x / WIND.F0);
+}
+function windNode(a, b) {
+  const k = (a + 4096) * 8192 + (b + 4096);
+  let v = wf.map.get(k);
+  if (v === undefined) { v = shelterRaw(a * WIND.cs, b * WIND.cs, app.windFrom); wf.map.set(k, v); }
+  return v;
+}
+// Współczynnik wiatru przy statku w punkcie (n, e): 0,55…1 × wiatr na morzu.
+function windFactor(n, e) {
+  if (!PORT || !PORT.grid || !(app.windSpd > 0)) return 1;
+  if (!wf || wf.port !== PORT || wf.dir !== app.windFrom) wf = { port: PORT, dir: app.windFrom, map: new Map() };
+  const fi = n / WIND.cs, fj = e / WIND.cs, i = Math.floor(fi), j = Math.floor(fj), ti = fi - i, tj = fj - j;
+  return (windNode(i, j) * (1 - tj) + windNode(i, j + 1) * tj) * (1 - ti) + (windNode(i + 1, j) * (1 - tj) + windNode(i + 1, j + 1) * tj) * ti;
+}
+// Składowa wiatru przy statku w stronę nabrzeża [m/s]: + dociska do kei, − odpycha (w = normalna nabrzeża skierowana ku wodzie).
+function windPress(s, w) {
+  const U = app.windSpd * windFactor(s.x, s.y); if (!(U > 0)) return 0;
+  const wb = (app.windFrom + 180) * DEG;
+  return U * -(Math.cos(wb) * w[0] + Math.sin(wb) * w[1]);
+}
+// Zasięg podania liny: zasięg rzutu cumy dla statku, krótszy, gdy wiatr od kei znosi linkę rzutową (2,5 % na każdy m/s, najwyżej o 40 %).
+const reachEff = (ship, press) => limOf(ship).reach * (1 - Math.min(0.4, 0.025 * Math.max(0, -press)));
 function berthMetrics(ship, s, bi) {
   const b = PORT.berths[bi], c = Math.cos(s.psi), sn = Math.sin(s.psi);
   let gap = 1e9, nearN = 0, nearE = 0, closing = -1e9;
@@ -1111,7 +1162,7 @@ function activeBerth(s) {                                   // nabrzeże docelow
 }
 function berthHtml(m, P, name) {
   const chip = (cls, txt) => '<span class="chip ' + cls + '">' + txt + '</span>';
-  const distOk = m.gap <= BERTH_LIM.gap, spdOk = m.closing <= BERTH_LIM.v, angOk = m.ang <= BERTH_LIM.ang;
+  const L = limOf(app.ship), reach = reachEff(app.ship, windPress(app.s, m.w)), distOk = m.gap <= reach, spdOk = m.closing <= L.v, angOk = m.ang <= L.ang;
   const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? 'oddala się ' + f2.format(-m.closing) : '0,00 m/s');
   const why = [];
   if (!distOk) why.push('za daleko (' + f1.format(m.gap) + ' m)');
@@ -1133,7 +1184,7 @@ function berthHtml(m, P, name) {
     '<tr><td>Prędkość zbliżania</td><td class="v">' + closingTxt + '</td><td class="s">' + chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? 'oddala się' : 'w limicie') : 'za szybko') + '</td></tr>' +
     '<tr><td>Kąt do nabrzeża</td><td class="v">' + f0.format(m.ang) + '°</td><td class="s">' + chip(angOk ? 'ok' : 'bad', angOk ? 'w limicie' : 'za duży kąt') + '</td></tr>' +
     '<tr><td>Pole dobijania</td><td class="v">' + (m.inBerth ? 'w polu' : 'poza') + '</td><td class="s">' + chip(m.inBerth ? 'ok' : 'warn', m.inBerth ? 'OK' : 'przesuń się') + '</td></tr>' +
-    '</table>' + fc + '<p class="fc lim">Limity: ' + f2.format(BERTH_LIM.v) + ' m/s, ' + BERTH_LIM.ang + '°, odległość do ' + BERTH_LIM.gap + ' m.</p>';
+    '</table>' + fc + '<p class="fc lim">Limity dla tego statku: ' + f2.format(L.v) + ' m/s, ' + f0.format(L.ang) + '°, odległość do ' + f1.format(reach) + ' m' + (reach < L.reach - 0.05 ? ' (wiatr od kei znosi linkę)' : '') + '.</p>';
 }
 
 /* ============================================================
@@ -1142,9 +1193,9 @@ function berthHtml(m, P, name) {
 // Lekki kontakt burty z nabrzeżem przyjmują odbijacze (sprężyna z tłumieniem i tarciem), więc statek może stać dociśnięty wiatrem do kei;
 // próbę kończy dopiero uderzenie mocniejsze niż FENDER.soft albo inny brzeg niż nabrzeże (i zawsze przy zadaniu typu dobijanie).
 // Szpring to jednostronna sprężyna (lina) między kluczem na dziobie lub rufie a pachołkiem na nabrzeżu: ciągnie tylko wtedy, gdy jest naprężona,
-// ma tłumienie i pęka powyżej wytrzymałości. Siły wchodzą do kroku fizyki przez env.ext (sim.mjs), więc predykcja liczy je tak samo jak gra.
+// ma tłumienie. Liny nie pękają (założenie gry); wytrzymałość służy tylko do pokazania obciążenia w procentach. Siły wchodzą do kroku fizyki przez env.ext (sim.mjs), więc predykcja liczy je tak samo jak gra.
 const FENDER = { omega: 1.2, zeta: 0.8, nRef: 8, mu: 0.3, soft: 0.4, maxPen: 1.2 };
-const LINE = { mblPerKg: 0.08 * 9.81, mblMax: 2.5e6, strain: 0.06, atWork: 0.3, zeta: 0.3, reach: 6, along: 0.5 };
+const LINE = { mblPerKg: 0.08 * 9.81, mblMax: 2.5e6, strain: 0.06, atWork: 0.3, zeta: 0.3, along: 0.5 };
 const lineMbl = (ship) => Math.min(LINE.mblMax, LINE.mblPerKg * ship.disp);
 // Najbliższe nabrzeże w zasięgu statku (indeks w PORT.qsegs albo −1); wynik trzyma stan i odświeża go co 0,5 s symulacji.
 function quayNear(s, ship, fresh) {
@@ -1194,7 +1245,7 @@ function extForces(s, ship) {
   if (qi >= 0) fenderForces(s, ship, PORT.qsegs[qi], out);
   for (const ln of app.lines) {
     const l = lineTension(s, ship, ln);
-    if (l.T > 0) { const T = Math.min(l.T, ln.mbl); out.push({ x: ln.A[0], y: ln.A[1], fn: T * l.un, fe: T * l.ue }); }
+    if (l.T > 0) { const T = l.T; out.push({ x: ln.A[0], y: ln.A[1], fn: T * l.un, fe: T * l.ue }); }
   }
   return out;
 }
@@ -1216,7 +1267,8 @@ function attachLine(kind) {
   const s = app.s, ship = app.ship, st = quayState(s, ship);
   const say = (txt) => { app.lineMsg = { txt, until: performance.now() + 5000 }; };
   if (!st) { say('Za daleko od nabrzeża, żeby podać linię.'); return false; }
-  if (st.gap > LINE.reach) { say('Za daleko, żeby podać linię (' + f1.format(st.gap) + ' m, najwyżej ' + LINE.reach + ' m).'); return false; }
+  const reach = reachEff(ship, windPress(s, st.q.w));
+  if (st.gap > reach) { say('Za daleko, żeby podać linię (' + f1.format(st.gap) + ' m, najwyżej ' + f1.format(reach) + ' m' + (reach < limOf(ship).reach - 0.05 ? ': wiatr od kei znosi linkę' : '') + ').'); return false; }
   if (Math.hypot(s.u, s.v) > 1.5) { say('Statek płynie za szybko, żeby podać linię.'); return false; }
   const q = st.q, c = Math.cos(s.psi), sn = Math.sin(s.psi);
   const ax = (kind === 'bow' ? 0.42 : -0.42) * ship.L, ay = st.ys * (ship.B / 2 - 0.3);
@@ -1237,18 +1289,8 @@ function releaseLine(kind) {
   if (app.lines.length !== n) { app.lineMsg = null; rec('lin', 0); markDirty(); }
 }
 function toggleLine(kind) { if (app.lines.some((l) => l.kind === kind)) releaseLine(kind); else attachLine(kind); }
-// Lina pęka, gdy napięcie przekroczy wytrzymałość (wywołanie po każdej klatce symulacji).
-function checkLines() {
-  for (const ln of app.lines.slice()) {
-    if (lineTension(app.s, app.ship, ln).T > ln.mbl) {
-      app.lines = app.lines.filter((l) => l !== ln);
-      app.lineMsg = { txt: 'Lina pękła: za duże obciążenie. Mniej maszyny albo wolniej na linie.', until: performance.now() + 8000 }; markDirty();
-    }
-  }
-}
-
 // Podpowiedź do karty „Odbijanie”: kolejny krok techniki (szpring dziobowy, rufa na kąt około 30°, wstecz od kei, naprzód).
-function lineHint(qs, s, ship, press) {
+function lineHint(qs, s, ship, press, reach) {
   const bow = app.lines.find((l) => l.kind === 'bow'), stern = app.lines.find((l) => l.kind === 'stern');
   const a = f0.format(Math.abs(qs.ang)), ang = qs.ang;
   if (bow) {
@@ -1257,15 +1299,15 @@ function lineHint(qs, s, ship, press) {
     return ['ok', 'Rufa odeszła o ' + a + '°. Puść liny, daj wstecz i cofaj, aż burta będzie ponad 3 m od kei; potem naprzód.'];
   }
   if (stern) return ['warn', 'Szpring rufowy trzyma rufę przy kei. Dziób odejdzie dopiero, gdy ster albo wiatr go odepchną. Zwykle łatwiej odejść na szpringu dziobowym.'];
-  if (qs.gap > LINE.reach) return qs.gap > 8 ? ['ok', 'Burta jest ' + f0.format(qs.gap) + ' m od kei. Płyń naprzód i skręć od nabrzeża, jeśli droga wolna.'] : ['warn', 'Burta jest ' + f1.format(qs.gap) + ' m od kei. Linę podasz z odległości do ' + LINE.reach + ' m.'];
+  if (qs.gap > reach) return qs.gap > reach + 2 ? ['ok', 'Burta jest ' + f0.format(qs.gap) + ' m od kei. Płyń naprzód i skręć od nabrzeża, jeśli droga wolna.'] : ['warn', 'Burta jest ' + f1.format(qs.gap) + ' m od kei. Linę podasz z odległości do ' + f1.format(reach) + ' m.'];
   if (ang >= 12 && qs.gap < 3) return ['ok', 'Rufa jest odsunięta o ' + a + '°. Daj wstecz, aż burta będzie ponad 3 m od kei, potem naprzód.'];
   if (press >= 1) return ['warn', 'Wiatr dociska statek do nabrzeża (' + f1.format(press) + ' m/s). Podaj szpring dziobowy: maszyna naprzód ze sterem w stronę kei odsunie rufę.'];
   return ['ok', 'Wiatr nie dociska statku do nabrzeża. Szpring dziobowy odsuwa rufę od kei; możesz też odejść bez liny, powoli i bez ostrego steru.'];
 }
 function updateLinesCard(qs, s, ship) {
   const set = (sel, t) => { const el = $(sel); if (el.textContent !== t) el.textContent = t; };
-  const wb = (app.windFrom + 180) * DEG, press = app.windSpd * -(Math.cos(wb) * qs.q.w[0] + Math.sin(wb) * qs.q.w[1]);   // składowa wiatru w stronę kei, + = dociska
-  const [tone, txt] = lineHint(qs, s, ship, press), hint = $('#lnHint');
+  const press = windPress(s, qs.q.w), reach = reachEff(ship, press);   // składowa wiatru przy statku w stronę kei, + = dociska
+  const [tone, txt] = lineHint(qs, s, ship, press, reach), hint = $('#lnHint');
   if (hint.dataset.tone !== tone) hint.dataset.tone = tone;
   set('#lnHint', txt);
   set('#lnGap', f1.format(Math.max(0, qs.gap)) + ' m');
@@ -1347,8 +1389,10 @@ function advance(dt) {
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
   }
   if (app.acc >= DT) app.acc = 0;
+  const rn = app.run;
+  if (rn && !rn.done && n > 0) { rn.wInt += app.windSpd * windFactor(app.s.x, app.s.y) * n * DT; rn.tInt += n * DT; }   // średni wiatr przy statku → mnożnik punktów
   const hit = detectContact(app.ship, app.s);
-  if (hit && contactHard(hit)) onContact(hit); else { checkLines(); trackRun(); checkMission(px, py); }
+  if (hit && contactHard(hit)) onContact(hit); else { trackRun(); checkMission(px, py); }
 }
 
 // Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
@@ -1402,6 +1446,7 @@ function loadScenario() {
   ship.outline = makeOutline(ship.L, ship.B, ship.Cb, ship.spec.hull);
   ship.contactPts = makeContactPts(ship.outline, ship.spec.hull ? 10 : 0);   // prosty kadłub: punkty kontaktu co ok. 10 m (siatka lądu ma 12 m)
   ship.decor = decorFor(app.shipKey);
+  ship.lim = M.berthLimits(IND[app.shipKey + '.' + app.loading]);   // limity dobicia i zasięg cumy zależne od statku
   const o = startFor(sc, ship);
   app.tel = o.tel; app.nu = TELE[app.tel].nu; app.rudder = 0; app.rotSet = 0; app.steerMode = steerProf().rot ? 'rot' : 'angle'; buildSteerUI(); app.thr = 0; app.tugBow = 0; app.tugStern = 0;
   app.windFrom = sc.wind[0]; app.windSpd = sc.wind[1];
@@ -1497,7 +1542,7 @@ function buildUI() {
   // podpowiedzi (w trybie kompaktowym nie ma opisów, nazwy są w dymkach)
   $('#rudSlider').title = 'Ster: lewo / prawo'; $('#thrSlider').title = 'Ster dziobowy: lewo / prawo';
   $('#bowSlider').title = 'Holownik dziobowy: siła na lewo / na prawo'; $('#sternSlider').title = 'Holownik rufowy: siła na lewo / na prawo';
-  $('#windSpd').title = 'Prędkość wiatru'; $('#windDir').title = 'Kierunek, z którego wieje wiatr';
+  $('#windSpd').title = 'Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)'; $('#windDir').title = 'Kierunek, z którego wieje wiatr';
   // panel: pełny, kompaktowy albo ukryty; kafelki: pasek u góry, przyrządy, sama mapa
   $('#btnPanel').onclick = cyclePanel;
   $('#btnAll').onclick = () => { UI.min = !UI.min; applyUi(); };
@@ -1798,11 +1843,18 @@ function onKey(e) {
 
 function syncWind() {
   $('#windSpd').value = app.windSpd; $('#windDir').value = app.windFrom;
-  $('#windSpdTxt').textContent = f0.format(app.windSpd) + ' m/s · ' + f0.format(app.windSpd * 1.944) + ' kn';
   const d = app.windFrom; const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   $('#windDirTxt').textContent = String(d).padStart(3, '0') + '° (' + names[Math.round(d / 45) % 8] + ')';
-  syncCompass();
-  $('#windTxt').textContent = app.windSpd > 0 ? f0.format(app.windSpd) + ' m/s z ' + String(d).padStart(3, '0') + '°' : 'cisza';
+  syncCompass(); updateWindText();
+}
+// Wiatr na morzu (suwak, scenariusz) i wiatr przy statku (po osłonie brzegu); kompas pokazuje ten przy statku. Wołane co klatkę, bo statek się przemieszcza.
+function updateWindText() {
+  const base = app.windSpd, here = app.s ? base * windFactor(app.s.x, app.s.y) : base, diff = base - here >= 0.5, d = String(app.windFrom).padStart(3, '0');
+  const t1 = f0.format(base) + ' m/s · ' + (diff ? 'tu ' + f1.format(here) + ' m/s' : f0.format(base * 1.944) + ' kn'), t2 = base > 0 ? (diff ? 'tu ' : '') + (diff ? f1 : f0).format(here) + ' m/s' : 'cisza', t3 = base > 0 ? ' z ' + d + '°' : '';
+  const e1 = $('#windSpdTxt'), e2 = $('#windTxtV'), e3 = $('#windTxtD');
+  if (e1._t !== t1) { e1.textContent = t1; e1._t = t1; }
+  if (e2._t !== t2) { e2.textContent = t2; e2._t = t2; }
+  if (e3._t !== t3) { e3.textContent = t3; e3._t = t3; }
 }
 
 function syncControls(fromSlider) {
@@ -1849,8 +1901,10 @@ function renderShipInfo() {
     ['Prędkość proj.', f1.format(sp.vDesignKn) + ' kn'],
     ['Śruba', sp.prop === 'CPP' ? 'nastawna' : 'stała (FPP)'],
     ['Holowniki', g.nF + g.nA > 0 ? g.nF + g.nA + ' × ' + sp.tug.bpT + ' t' : 'brak'],
+    ['Limity dobicia', f2.format(limOf(sh).v) + ' m/s · ' + f0.format(limOf(sh).ang) + '° · cuma do ' + f0.format(limOf(sh).reach) + ' m'],
   ];
   $('#shipKv').innerHTML = kv.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('');
+  { const last = $('#shipKv').lastElementChild; if (last) last.style.gridColumn = '1 / -1'; }   // wiersz „Limity dobicia” na całą szerokość
   TELE.forEach((t, i) => { ui['tele' + i].querySelector('.sp').textContent = t.nu > 0 ? '≈ ' + f1.format(t.nu * sh.vD / KN) + ' kn' : (t.nu < 0 ? 'wstecz' : ''); });
   const fpp = sp.prop === 'FPP';
   const sP = steerProf();
@@ -1862,7 +1916,7 @@ function renderShipInfo() {
     (g.nF + g.nA + (sp.thrusterW > 0 ? 1 : 0) === 0
       ? '<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: ' + (sp.xWindFrac < 0 ? 'wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.' : 'plan podejścia musi uwzględniać dryf od pierwszej chwili.')
       : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
-    '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit to 0,15 m/s.',
+    '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit dla tego statku to ' + f2.format(limOf(sh).v) + ' m/s.',
     '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
   ].filter(Boolean).map((t) => '<li>' + t + '</li>').join('');
 }
@@ -1872,13 +1926,14 @@ function showBanner(hit) {
   const v = f2.format(hit.vin), a = f0.format(hit.angle);
   const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   let title, text, tone = 'bad';
+  const L = limOf(app.ship);
   if (hit.kind === 'quay') {
     if (hit.ok) {
       tone = 'ok';
       if (mb >= 0 && hit.berth !== mb) { title = 'Dobicie udane, ale przy innym nabrzeżu'; tone = 'warn'; text = 'Celem było: ' + PORT.berths[mb].name + '. Prędkość do nabrzeża ' + v + ' m/s, kąt ' + a + '°.'; }
-      else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15) i kąt ' + a + '° (limit 6°). Odbojnice przyjmą taką energię.'; }
+      else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Odbojnice przyjmą taką energię.'; }
     }
-    else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit 0,15), kąt ' + a + '° (limit 6°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > 0.15 ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
+    else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + '), kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > L.v ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
   } else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
   b.dataset.tone = tone;
   b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
@@ -2227,7 +2282,7 @@ function drawFrame() {
   if (bi >= 0) {
     const b = PORT.berths[bi], bm = berthMetrics(ship, s, bi);
     if (!app.contact && bm.near && bm.gap > 0.5 && bm.gap < 400) {
-      const a = WX(bm.nearN, bm.nearE), c = WX(bm.nearN - b.w[0] * bm.gap, bm.nearE - b.w[1] * bm.gap), ok = bm.gap <= BERTH_LIM.gap && bm.closing <= BERTH_LIM.v && bm.ang <= BERTH_LIM.ang && bm.inBerth;
+      const a = WX(bm.nearN, bm.nearE), c = WX(bm.nearN - b.w[0] * bm.gap, bm.nearE - b.w[1] * bm.gap), ok = bm.gap <= reachEff(ship, windPress(s, b.w)) && bm.closing <= limOf(ship).v && bm.ang <= limOf(ship).ang && bm.inBerth;
       g.lineStyle(view.px * 1.6, ok ? pal.stbd : pal.accent, 0.95); dashLine(g, [a, c], view.px * 6, view.px * 4);
       g.fillStyle(ok ? pal.stbd : pal.accent, 0.95); g.fillCircle(a.x, a.y, view.px * 2.8);
       putLabel(f1.format(bm.gap) + ' m', (a.x + c.x) / 2, (a.y + c.y) / 2, 'gap', 28, 0);
@@ -2409,12 +2464,13 @@ function updateHud(now) {
   }
   if (bb.hidden === showB) bb.hidden = !showB;
   const qs = !app.contact && !(app.mission && app.mission.type === 'berth') ? quayState(s, ship) : null;
-  const showL = !!qs && (qs.gap <= LINE.reach + 14 || app.lines.length > 0);
+  const showL = !!qs && (qs.gap <= limOf(ship).reach + 14 || app.lines.length > 0);
   if (showL) updateLinesCard(qs, s, ship);
   if (lb.hidden === showL) lb.hidden = !showL;
   const showBox = showB || showL;
   if (box.hidden === showBox) box.hidden = !showBox;
   // tabela predykcji
+  updateWindText();
   renderPred();
 }
 
@@ -2763,9 +2819,9 @@ function renderCard() {
   };
   const first = P.scen.map((sc) => CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading))).find(Boolean);
   const why = first ? '<details class="why"><summary>Z czego wynika trudność portu dla tego statku</summary><table><tbody>' +
-    [['Ciasnota toru (szerokość do szerokości statku)', first.parts.space], ['Zakręty toru', first.parts.bends], ['Rozmiar portu (długość toru ' + f1.format((DIFF[P.id].len) / 1000) + ' km)', first.parts.size], ['Wiatr w zadaniu', first.parts.wind], ['Poprawka redakcyjna', first.parts.adj]]
+    [['Ciasnota toru (szerokość do szerokości statku)', first.parts.space], ['Zakręty toru', first.parts.bends], ['Rozmiar portu (długość toru ' + f1.format((DIFF[P.id].len) / 1000) + ' km)', first.parts.size], ['Poprawka redakcyjna', first.parts.adj]]
       .map(([n, v]) => '<tr><td>' + n + '</td><td class="num">' + (v ? f2.format(v) : '–') + '</td></tr>').join('') +
-    '<tr><td><b>Trudność portu</b></td><td class="num"><b>' + f2.format(first.p) + '</b></td></tr><tr><td>Trudność statku' + (M.PARAMS.SHIP_ADJ[app.shipKey] ? ' (z korektą redakcyjną ' + f1.format(M.PARAMS.SHIP_ADJ[app.shipKey]) + ')' : '') + '</td><td class="num">' + f2.format(first.s) + '</td></tr></tbody></table><p>Jednostka to „stopień podwojenia”: +1 oznacza 2 razy trudniej i 100 razy więcej punktów.</p></details>' : '';
+    '<tr><td><b>Trudność portu</b></td><td class="num"><b>' + f2.format(first.p) + '</b></td></tr><tr><td>Trudność statku' + (M.PARAMS.SHIP_ADJ[app.shipKey] ? ' (z korektą redakcyjną ' + f1.format(M.PARAMS.SHIP_ADJ[app.shipKey]) + ')' : '') + '</td><td class="num">' + f2.format(first.s) + '</td></tr></tbody></table><p>Jednostka to „stopień podwojenia”: +1 oznacza 2 razy trudniej i 100 razy więcej punktów. Wiatr nie zmienia trudności, tylko punkty: od ×0,75 bez wiatru do ×3,5 przy sztormie (przy wietrze tego zadania najwyżej ×' + f2.format(first.wm) + '; przy statku wieje zwykle słabiej, bo brzeg osłania).</p></details>' : '';
   box.innerHTML = '<h3>' + P.name + ' <small>' + P.country + '</small></h3>' +
     '<p class="meta"><span class="dots">' + dotsOf(P.diff) + '</span> ' + LEVEL[P.diff] + (P.kind ? ' · ' + P.kind : '') + '</p>' +
     (P.rec ? '<p class="meta">Typowy statek tego portu: ' + P.rec + '</p>' : '') +
@@ -2908,7 +2964,7 @@ function syncJob() {                         // misja trwa, dopóki gracz gra do
 }
 // Na misji warunki zadaje misja: statek, załadowanie, scenariusz i wiatr są zablokowane (listy i suwaki wyłączone, a skrypty niczego nie zmienią).
 // Wyjście: „Zrezygnuj z misji” (misja zostaje na tablicy) albo wybór innego manewru na mapie świata. Cofanie czasu zostaje, ale odbiera wypłatę.
-const LOCKED = { '#selShip': '', '#selLoad': '', '#selScen': '', '#windSpd': 'Prędkość wiatru', '#windDir': 'Kierunek, z którego wieje wiatr' };
+const LOCKED = { '#selShip': '', '#selLoad': '', '#selScen': '', '#windSpd': 'Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)', '#windDir': 'Kierunek, z którego wieje wiatr' };
 function applyLock() {
   const on = !!app.job;
   document.documentElement.dataset.mission = on ? 'on' : 'off';
@@ -2942,7 +2998,10 @@ const KapServer = {
     if (!ent) return { ok: false, reason: 'nieznany manewr' };
     if (run.flags.rewound || run.flags.windChanged) return { ok: false, reason: 'próba nierankingowa' };
     const refs = M.refsFor(ent.type, ent.ell, DIFF[ent.port].turn, shipRefInfo(ent.k));
-    const sc = M.scoreRun({ m: ent.m, type: ent.type, t: run.t, log: run.log, finish: run.finish, tRef: refs.tRef, NRef: refs.NRef });
+    const lim = M.berthLimits(IND[ent.k + '.' + ent.ld]);
+    const fin = ent.type === 'dock' ? { v: run.finish.v, ang: run.finish.ang, vLim: lim.v, angLim: lim.ang } : run.finish;     // limity z danych statku, nie od klienta
+    if (!(run.wEff >= 0 && run.wEff < 60)) return { ok: false, reason: 'brak wiatru w dzienniku' };
+    const sc = M.scoreRun({ m: ent.m, type: ent.type, t: run.t, log: run.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef, wEff: run.wEff });
     if (Math.abs(sc.points - run.claimed) > 1e-6 * Math.max(1, sc.points)) return { ok: false, reason: 'wynik niezgodny z dziennikiem nastaw' };
     const p = db.players[run.player.id] || (db.players[run.player.id] = { id: run.player.id, name: run.player.name, prestige: 0, runs: 0, bests: {} });
     p.name = run.player.name; p.prestige += sc.points; p.runs++;
@@ -2966,7 +3025,7 @@ const KapServer = {
 // Próba: jedno podejście do manewru od załadowania scenariusza do zaliczenia. Liczy interakcje, odstęp od brzegu i flagi nierankingowe.
 function startRun() {
   const sc = PORT.scen[app.scen], ent = CAT.get(catKey(PORT.id, sc.id, app.shipKey, app.loading)) || null;
-  app.run = { ent, log: [], rewound: false, windChanged: false, minClear: Infinity, farthest: 0, x0: app.s.x, y0: app.s.y, done: false, nomWind: sc.wind.slice() };
+  app.run = { ent, log: [], rewound: false, windChanged: false, wInt: 0, tInt: 0, minClear: Infinity, farthest: 0, x0: app.s.x, y0: app.s.y, done: false, nomWind: sc.wind.slice() };
 }
 function rec(dev, v) {
   const r = app.run;
@@ -2990,11 +3049,12 @@ function completeRun(finish) {
   const ent = r.ent, sh = app.ship, t = app.s.t;
   if (!ent) return { training: true, t };
   const refs = M.refsFor(ent.type, ent.ell, DIFF[ent.port].turn, shipRefInfo(ent.k));
-  const fin = ent.type === 'dock' ? { v: finish.v, ang: finish.ang } : { dmin: isFinite(r.minClear) ? r.minClear : 10 * sh.B, B: sh.B };
-  const sc = M.scoreRun({ m: ent.m, type: ent.type, t, log: r.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef });
+  const fin = ent.type === 'dock' ? { v: finish.v, ang: finish.ang, vLim: limOf(sh).v, angLim: limOf(sh).ang } : { dmin: isFinite(r.minClear) ? r.minClear : 10 * sh.B, B: sh.B };
+  const wEff = r.tInt > 1 ? r.wInt / r.tInt : app.windSpd * windFactor(app.s.x, app.s.y);   // średni wiatr przy statku w próbie [m/s]
+  const sc = M.scoreRun({ m: ent.m, type: ent.type, t, log: r.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef, wEff });
   const counts = !r.rewound && !r.windChanged;
   const before = Career.prestige, openBefore = new Set(openShips(before)), cntBefore = openCount(before);
-  const res = { ent, t, fin, refs, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, pay: 0, jobKept: !counts && !!app.job && app.job.key === ent.key };
+  const res = { ent, t, fin, refs, wEff, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, pay: 0, jobKept: !counts && !!app.job && app.job.key === ent.key };
   if (counts) {
     Career.record(ent, sc, t);
     res.after = Career.prestige;
@@ -3006,7 +3066,7 @@ function completeRun(finish) {
       Career.d.board = Career.d.board.filter((j) => j.id !== jb.id); app.job = null; ensureBoard(); renderJobLine();
     }
     KapServer.submitRun({ player: { id: Career.d.id, name: Career.d.name }, key: { port: ent.port, sc: ent.sc, k: ent.k, ld: ent.ld },
-      t, log: r.log, finish: fin, flags: { rewound: r.rewound, windChanged: r.windChanged }, claimed: sc.points })
+      t, log: r.log, finish: fin, wEff, flags: { rewound: r.rewound, windChanged: r.windChanged }, claimed: sc.points })
       .then((sv) => { res.server = sv; const el = $('#resRank'); if (el) el.innerHTML = rankLine(sv); });
   }
   renderCareer();
@@ -3030,6 +3090,7 @@ function showResult(res, hit) {
   b.innerHTML = '<strong>' + title + '</strong>' +
     '<p class="sub">' + PORT.name + ' · ' + SHIP_NAMES[e.k] + ' · ' + TYPE_NAME[e.type] + '. Trudność manewru <b class="num">' + f1.format(e.m) + '</b> (statek ' + f1.format(e.s) + ' + port ' + f1.format(e.p) + (e.type === 'dock' ? '' : ' − ' + f2.format(-M.PARAMS.DELTA[e.type]) + ' za ' + (e.type === 'exit' ? 'wyjście' : 'przejście')) + ')</p>' +
     '<div class="rbs">' + bar('Czas', res.ct, fmtT(res.t) + ' / wzorzec ' + fmtT(res.refs.tRef)) + bar('Interakcje', res.ci, f0.format(res.N) + ' / wzorzec ' + f0.format(res.refs.NRef)) + bar('Końcówka', res.cf, finTxt) + '</div>' +
+    '<p class="sub">Wiatr przy statku średnio <b class="num">' + f1.format(res.wEff) + ' m/s</b> (na morzu ' + f0.format(app.windSpd) + ' m/s, brzeg osłania): mnożnik punktów <b class="num">×' + f2.format(res.wm) + '</b>.</p>' +
     '<p class="big">Czystość <b class="num">' + f0.format(res.C * 100) + ' %</b> · ' + (res.counts ? '<b class="num">+' + M.fmtPts(res.points) + ' pkt</b> prestiżu' : '<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)') + '</p>' +
     (res.counts ? '<p class="sub">Prestiż ' + M.fmtPts(res.before) + ' → <b class="num">' + M.fmtPts(res.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + (res.newMan ? ' · nowych manewrów: ' + res.newMan : '') + '</p>' : '') + unl +
     (res.job ? '<p class="sub jobok">Misja wykonana: <b>' + res.job.from.name + ' → ' + res.job.to.name + '</b>' + (res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + res.job.cargo.name + ')' : ' (bez ładunku)') + '. Wypłata <b class="num">' + J.fmtMoney(res.pay) + '</b> (stawka ' + J.fmtMoney(res.job.pay) + ' × ' + f0.format(50 + 50 * res.C) + ' % za czystość), kasa razem <span class="num">' + J.fmtMoney(Career.d.money) + '</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>' : '') +
@@ -3110,7 +3171,7 @@ function boot() {
   }
   openWorld('jobs');
   window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
-    Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
+    windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
      FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard };
 }

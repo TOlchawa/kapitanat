@@ -1,21 +1,15 @@
-# id: (lon0, lat0, lon1, lat1)  okno pobierania (z zapasem)
-WIN = {
- 'rtm': (3.96, 51.92, 4.16, 52.02),
- 'ham': (9.82, 53.47, 10.02, 53.58),
- 'gdn': (18.60, 54.34, 18.78, 54.47),
- 'gdy': (18.45, 54.47, 18.62, 54.59),
- 'alg': (-5.50, 36.06, -5.36, 36.18),
- 'pir': (23.52, 37.88, 23.70, 38.00),
- 'psd': (32.22, 31.16, 32.40, 31.32),
- 'suz': (32.48, 29.86, 32.64, 29.99),
- 'sin': (103.68, 1.19, 103.86, 1.32),
- 'sha': (121.95, 30.50, 122.20, 30.72),
- 'lax': (-118.36, 33.69, -118.19, 33.79),
- 'nyc': (-74.20, 40.62, -74.04, 40.72),
- 'bal': (-79.62, 8.87, -79.48, 8.99),
- 'cri': (-79.97, 9.28, -79.84, 9.41),
- 'sts': (-46.40, -24.03, -46.22, -23.90),
- 'jea': (54.98, 24.93, 55.16, 25.07),
- 'cpt': (18.36, -33.96, 18.52, -33.86),
- 'syd': (151.15, -34.02, 151.28, -33.94),
-}
+"""Okno pobierania danych (lon0, lat0, lon1, lat1) każdego portu = okno gry `win` z specs.py, powiększone o `ext_m` (domyślnie EXT_M) z każdej strony
+(to obszar „poza oknem”, z którego bierzemy prawdziwą wodę i ląd aż do końca mapy, zob. build_port.extend) i o zapas 500 m na obróbkę brzegów."""
+import math
+from specs import SPECS
+EXT_M = 5000          # o ile mapa wychodzi poza okno gry; dalej woda i ląd są przedłużane do nieskończoności (w grze: kolor ostatniej komórki)
+PAD = 500
+def ext_box(pid):
+    """(n0, n1, e0, e1) w metrach względem środka portu: okno gry + margines `ext_m`."""
+    sp = SPECS[pid]; n0, n1, e0, e1 = sp['win']; m = sp.get('ext_m', EXT_M)
+    return (n0 - m, n1 + m, e0 - m, e1 + m)
+def _lonlat(pid):
+    sp = SPECS[pid]; lat0, lon0 = sp['center']; n0, n1, e0, e1 = ext_box(pid)
+    kx = 111320.0 * math.cos(math.radians(lat0)); M_LAT = 111132.954
+    return (lon0 + (e0 - PAD) / kx, lat0 + (n0 - PAD) / M_LAT, lon0 + (e1 + PAD) / kx, lat0 + (n1 + PAD) / M_LAT)
+WIN = {pid: tuple(round(v, 4) for v in _lonlat(pid)) for pid in SPECS}

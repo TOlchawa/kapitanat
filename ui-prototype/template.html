@@ -860,6 +860,8 @@ function pipBand(n, e, bd) {
 const withBands = (o) => { o.bd = o.p.length > 40 ? bandsOf(o.p, o.bb) : null; return o; };
 const inPoly = (n, e, o) => n >= o.bb[0] && n <= o.bb[1] && e >= o.bb[2] && e <= o.bb[3] && (o.bd ? pipBand(n, e, o.bd) : pip(n, e, o.p));
 function exactKind(P, n, e) {                          // 0 = woda, inaczej rodzaj lądu
+  const X = P.ext;                                     // poza oknem danych woda i ląd ciągną się dalej (jak ostatnia komórka przy brzegu okna), bez ściany
+  if (X) { n = n < X[0] + 0.5 ? X[0] + 0.5 : n > X[1] - 0.5 ? X[1] - 0.5 : n; e = e < X[2] + 0.5 ? X[2] + 0.5 : e > X[3] - 0.5 ? X[3] - 0.5 : e; }
   for (const l of P.L) if (inPoly(n, e, l)) return l.k === 'pier' ? K_PIER : l.k === 'shore' ? K_SHORE : K_MOLE;   // 'shore' = wyspa lub półwysep z prawdziwych danych
   for (const w of P.W) if (inPoly(n, e, w)) return 0;
   return K_SHORE;
@@ -882,14 +884,23 @@ function preparePort(P) {
     const i = Math.floor((n - g.n0) / cs), j = Math.floor((e - g.e0) / cs);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < g.nn && jj < g.ne) cells[ii * g.ne + jj] = K_MIX; }
   };
-  const pieces = [];
+  const pieces = [], X = P.ext;
+  const onEdge = (a, b) => X && ((Math.abs(a[0] - X[0]) < 0.05 && Math.abs(b[0] - X[0]) < 0.05) || (Math.abs(a[0] - X[1]) < 0.05 && Math.abs(b[0] - X[1]) < 0.05) ||
+    (Math.abs(a[1] - X[2]) < 0.05 && Math.abs(b[1] - X[2]) < 0.05) || (Math.abs(a[1] - X[3]) < 0.05 && Math.abs(b[1] - X[3]) < 0.05));   // brzeg okna danych: tam woda ciągnie się dalej
   for (const poly of [...P.W.map((o) => o.p), ...P.L.map((o) => o.p)]) {
     for (let k = 0; k < poly.length; k++) {
       const a = poly[k], b = poly[(k + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (onEdge(a, b)) continue;
       const m = Math.max(1, Math.ceil(len / (cs * 0.4)));
       for (let t = 0; t <= m; t++) mark(a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m);
       const q = Math.max(1, Math.ceil(len / 25));            // kawałki do 25 m; zostają te, które oddzielają wodę od lądu
       for (let t = 0; t < q; t++) pieces.push([[a[0] + (b[0] - a[0]) * t / q, a[1] + (b[1] - a[1]) * t / q], [a[0] + (b[0] - a[0]) * (t + 1) / q, a[1] + (b[1] - a[1]) * (t + 1) / q]]);
+    }
+  }
+  if (X) {                                               // pas 3 komórek przy brzegu okna danych liczony dokładnie (z przedłużeniem): bez tego zalew z rogu mapy przeciekałby do wody dotykającej brzegu
+    for (let i = 0; i < g.nn; i++) {
+      const row = i < 3 || i >= g.nn - 3;
+      for (let j = 0; j < g.ne; j++) { if (row || j < 3 || j >= g.ne - 3) cells[i * g.ne + j] = K_MIX; else j = g.ne - 4; }
     }
   }
   const queue = new Int32Array(N);
@@ -924,20 +935,42 @@ function preparePort(P) {
 
 function landKind(n, e) {                                // 0 = woda; 1 brzeg, 2 główka, 3 pirs
   const g = PORT.grid, i = Math.floor((n - g.n0) / g.cs), j = Math.floor((e - g.e0) / g.cs);
-  if (i < 0 || j < 0 || i >= g.nn || j >= g.ne) return K_SHORE;
+  if (i < 0 || j < 0 || i >= g.nn || j >= g.ne) return PORT.ext ? extKind(n, e) : K_SHORE;   // poza siatką: przedłużenia brzegu okna danych (woda) albo ląd
   const c = g.cells[i * g.ne + j];
   return c === K_MIX ? exactKind(PORT, n, e) : c;
 }
 
 // Najbliższa krawędź lądu: odległość, normalna skierowana ku wodzie i punkt na krawędzi.
+// Po rozszerzeniu mapy poza okno gry krawędzi jest kilkanaście tysięcy, więc szukamy w koszach 150 m (pierścienie wokół punktu, aż najbliższa znaleziona
+// krawędź jest bliżej niż granica pierścienia): wynik ten sam co przy przeglądaniu wszystkich.
+const EB = 150, ekey = (i, j) => (i + 4096) * 16384 + (j + 4096);
+function edgeBuckets(P) {
+  if (P.eb) return P.eb;
+  const m = new Map(), g = P.grid;
+  for (const ed of P.edges) {
+    const a = ed[0], b = ed[1];
+    const i0 = Math.floor((Math.min(a[0], b[0]) - g.n0) / EB), i1 = Math.floor((Math.max(a[0], b[0]) - g.n0) / EB), j0 = Math.floor((Math.min(a[1], b[1]) - g.e0) / EB), j1 = Math.floor((Math.max(a[1], b[1]) - g.e0) / EB);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ekey(i, j); let q = m.get(k); if (!q) m.set(k, q = []); q.push(ed); }
+  }
+  return (P.eb = m);
+}
 function nearestEdge(n, e) {
   let bd = 1e18, bq = null, be = null;
-  for (const ed of PORT.edges) {
+  const probe = (ed) => {
     const a = ed[0], b = ed[1], dn = b[0] - a[0], de = b[1] - a[1], L2 = dn * dn + de * de;
     let t = L2 ? ((n - a[0]) * dn + (e - a[1]) * de) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qn = a[0] + dn * t, qe = a[1] + de * t, d = (n - qn) * (n - qn) + (e - qe) * (e - qe);
     if (d < bd) { bd = d; bq = [qn, qe]; be = ed; }
+  };
+  const bk = edgeBuckets(PORT), g = PORT.grid, ci = Math.floor((n - g.n0) / EB), cj = Math.floor((e - g.e0) / EB);
+  for (let r = 0; r <= 400; r++) {
+    for (let di = -r; di <= r; di++) {
+      const step = Math.abs(di) === r ? 1 : 2 * r || 1;
+      for (let dj = -r; dj <= r; dj += step) { const q = bk.get(ekey(ci + di, cj + dj)); if (q) for (const ed of q) probe(ed); }
+    }
+    if (bq && bd <= (r * EB) * (r * EB)) break;
   }
+  if (!bq) for (const ed of PORT.edges) probe(ed);
   const dist = Math.sqrt(bd);
   let nn;
   if (dist > 1e-3) nn = [(bq[0] - n) / dist, (bq[1] - e) / dist];
@@ -1110,7 +1143,7 @@ function shelterRaw(n, e, fromDeg) {
   let runStart = -1, x = WIND.reach;
   for (let d = 0; d <= WIND.reach; d += WIND.step) {
     const nn = n + un * d, ee = e + ue * d, i = Math.floor((nn - g.n0) / g.cs), j = Math.floor((ee - g.e0) / g.cs);
-    if (i < 0 || j < 0 || i >= g.nn || j >= g.ne) break;             // poza siatką portu: otwarta woda
+    if (!PORT.ext && (i < 0 || j < 0 || i >= g.nn || j >= g.ne)) break;             // poza siatką portu bez okna danych: otwarta woda
     if (landKind(nn, ee)) {
       if (runStart < 0) runStart = d;
       if (d - runStart + WIND.step >= WIND.minRun) { x = runStart; break; }   // cienkie główki i pirsy nie osłaniają, liczy się ląd co najmniej minRun szeroki
@@ -2056,14 +2089,88 @@ function arrow(g, x0, y0, x1, y1, headW, headL) {
   g.fillTriangle(x1, y1, x1 - ux * hl - uy * headW, y1 - uy * hl + ux * headW, x1 - ux * hl + uy * headW, y1 - uy * hl - ux * headW);
 }
 
+// Krawędzie mapy: dane portu kończą się na brzegu okna `ext` (okno gry plus kilka km prawdziwej wody i lądu). Woda dotykająca tego brzegu ciągnie się dalej,
+// a ląd zostaje lądem (tło), więc prosta krawędź okna nie jest widoczna. Morze i szerokie ujścia (≥ 3 km) ciągną się do końca mapy; wąska rzeka lub kanał zwęża się
+// w klin i znika po 3 swoich szerokościach (najmniej 1,5 km), bo nieskończony pas rzeki wyglądałby sztucznie. Te same kształty są „rzeczywistością” dla kontaktu
+// poza siatką (`extKind`), więc obraz i kolizje się zgadzają. Odcinek wody na brzegu okna to krawędź pierścienia leżąca na tym brzegu (wielokąty są przycięte do okna).
+const XFAR = 120000, XIN = 6, XWIDE = 3000, XMIN = 1500;   // koniec mapy (m od okna), wejście pod wypełnienie okna (zakrywa kreskę brzegu), próg „szerokiego” odcinka, najkrótszy klin
+function mapEdgeWater(P) {
+  if (P.xr) return P.xr;
+  const X = P.ext, rects = [], tris = [], lines = [];  // rects: [n0, n1, e0, e1, żeglowna]; tris: [n, e, n, e, n, e, żeglowna]; lines: [n0, e0, n1, e1]
+  P.xr = { rects, tris, lines };
+  if (!X) return P.xr;
+  const [n0, n1, e0, e1] = X, on = (v, w) => Math.abs(v - w) < 0.05;
+  const SD = { n1: { N: 1, base: n1, sg: 1, lo: e0, hi: e1 }, n0: { N: 1, base: n0, sg: -1, lo: e0, hi: e1 }, e1: { N: 0, base: e1, sg: 1, lo: n0, hi: n1 }, e0: { N: 0, base: e0, sg: -1, lo: n0, hi: n1 } };
+  const S = { n1: [], n0: [], e1: [], e0: [] };
+  const rings = [...P.water.map((p) => [p, true]), ...(P.decor || []).map((d) => [d.p, false])];
+  for (const [ring, play] of rings) {
+    for (let k = 0; k < ring.length; k++) {
+      const a = ring[k], b = ring[(k + 1) % ring.length];
+      const side = on(a[0], n1) && on(b[0], n1) ? 'n1' : on(a[0], n0) && on(b[0], n0) ? 'n0' : on(a[1], e1) && on(b[1], e1) ? 'e1' : on(a[1], e0) && on(b[1], e0) ? 'e0' : null;
+      if (!side) continue;
+      const i = SD[side].N ? 1 : 0;                       // współrzędna wzdłuż brzegu: dla brzegów n (północ/południe) to e, dla brzegów e to n
+      S[side].push([Math.min(a[i], b[i]), Math.max(a[i], b[i]), play]);
+    }
+  }
+  for (const side of Object.keys(S)) {                    // sklej sąsiednie odcinki tego samego rodzaju i oznacz szerokie
+    const mer = [];
+    for (const iv of S[side].sort((p, q) => p[0] - q[0] || p[2] - q[2])) { const l = mer[mer.length - 1]; if (l && l[2] === iv[2] && iv[0] <= l[1] + 0.05) l[1] = Math.max(l[1], iv[1]); else mer.push(iv.slice()); }
+    S[side] = mer.map(([u0, u1, play]) => ({ u0, u1, play, wide: u1 - u0 >= XWIDE }));
+  }
+  const cornerQ = {};                                     // ćwiartka za rogiem tylko gdy po obu stronach rogu dochodzi do niego szeroki odcinek
+  for (const [cn, ce, sn, se, sN, sE] of [[n0, e0, -1, -1, 'n0', 'e0'], [n0, e1, -1, 1, 'n0', 'e1'], [n1, e0, 1, -1, 'n1', 'e0'], [n1, e1, 1, 1, 'n1', 'e1']]) {
+    const a = S[sN].find((iv) => iv.wide && on(ce === e0 ? iv.u0 : iv.u1, ce)), b = S[sE].find((iv) => iv.wide && on(cn === n0 ? iv.u0 : iv.u1, cn));
+    if (!a || !b) continue;
+    cornerQ[cn + ',' + ce] = true;
+    const nn = [cn - sn * XIN, cn + sn * XFAR], ee = [ce - se * XIN, ce + se * XFAR];
+    rects.push([Math.min(...nn), Math.max(...nn), Math.min(...ee), Math.max(...ee), a.play && b.play]);
+  }
+  const atQ = (side, u, d) => {                            // czy koniec odcinka u leży w rogu z ćwiartką
+    const c = SD[side].N ? [SD[side].base, u] : [u, SD[side].base];
+    return cornerQ[c[0] + ',' + c[1]] && (on(u, SD[side].lo) || on(u, SD[side].hi));
+  };
+  for (const side of Object.keys(S)) {
+    const { N, base, sg } = SD[side], P_ = (u, d) => (N ? [base + sg * d, u] : [u, base + sg * d]);   // punkt: wzdłuż brzegu u, w głąb przedłużenia d
+    for (const { u0, u1, play, wide } of S[side]) {
+      const inner = -XIN;
+      if (wide) {
+        const A = P_(u0, inner), B = P_(u1, XFAR);
+        rects.push([Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[1], B[1]), play]);
+        for (const u of [u0, u1]) if (!atQ(side, u)) { const p = P_(u, 0), q = P_(u, XFAR); lines.push([p[0], p[1], q[0], q[1]]); }
+      } else {
+        const L = Math.max(XMIN, 3 * (u1 - u0)), A = P_(u0, inner), B = P_(u1, inner), C = P_((u0 + u1) / 2, L), p0 = P_(u0, 0), p1 = P_(u1, 0);
+        tris.push([A[0], A[1], B[0], B[1], C[0], C[1], play]);
+        lines.push([p0[0], p0[1], C[0], C[1]], [p1[0], p1[1], C[0], C[1]]);
+      }
+    }
+  }
+  return P.xr;
+}
+// Kontakt poza siatką portu: woda żeglowna w przedłużeniach brzegu okna, wszędzie indziej ląd.
+function extKind(n, e) {
+  const xr = mapEdgeWater(PORT);
+  for (const r of xr.rects) if (r[4] && n >= r[0] && n <= r[1] && e >= r[2] && e <= r[3]) return 0;
+  for (const t of xr.tris) {
+    if (!t[6]) continue;
+    const d1 = (n - t[2]) * (t[1] - t[3]) - (t[0] - t[2]) * (e - t[3]), d2 = (n - t[4]) * (t[3] - t[5]) - (t[2] - t[4]) * (e - t[5]), d3 = (n - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (e - t[1]);
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return 0;
+  }
+  return K_SHORE;
+}
 function drawStatic(g) {
   g.clear();
-  const P = PORT, pts = (poly) => poly.map(([n, e]) => WX(n, e));
-  g.fillStyle(pal.land, 1); g.fillRect(-20000, -20000, 40000, 40000);
+  const P = PORT, pts = (poly) => poly.map(([n, e]) => WX(n, e)), xr = mapEdgeWater(P), D = P.decor || [];
+  g.fillStyle(pal.land, 1); g.fillRect(-XFAR - 20000, -XFAR - 20000, 2 * XFAR + 40000, 2 * XFAR + 40000);
   g.lineStyle(7, pal.landedge, 1);                         // linia brzegowa: obrys wszystkich wód pod wypełnieniem
   for (const w of P.W) g.strokePoints(pts(w.p), true, true);
+  for (const d of D) g.strokePoints(pts(d.p), true, true);   // woda tylko do rysowania (jeziora, odcięte baseny): ta sama kreska i kolor
+  for (const [an, ae, bn, be] of xr.lines) { const a = WX(an, ae), b = WX(bn, be); g.lineBetween(a.x, a.y, b.x, b.y); }
   g.fillStyle(pal.sea, 1);
   for (const w of P.W) g.fillPoints(pts(w.p), true, true);
+  for (const d of D) { g.fillStyle(pal.sea, 1); g.fillPoints(pts(d.p), true, true); g.fillStyle(pal.land, 1); g.lineStyle(7, pal.landedge, 1); for (const h of d.h) { const q = pts(h); g.fillPoints(q, true, true); g.strokePoints(q, true, true); } }
+  g.fillStyle(pal.sea, 1);
+  for (const [n0, n1, e0, e1] of xr.rects) fillRectN(g, n0, n1, e0, e1);   // (piąty element: czy żeglowna, tylko dla kontaktu)
+  for (const t of xr.tris) { const a = WX(t[0], t[1]), b = WX(t[2], t[3]), c = WX(t[4], t[5]); g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y); }
   for (const l of P.L) {
     const q = pts(l.p), isl = l.k === 'shore';                 // wyspy i półwyspy z map: kolor lądu; główki i pirsy szkiców: kamień
     g.fillStyle(isl ? pal.land : pal.stone, 1); g.lineStyle(isl ? 7 : 3, pal.landedge, 1);
@@ -2336,7 +2443,10 @@ function mmRenderStatic(w, h, ext) {
   const path = (poly) => { c.beginPath(); for (let i = 0; i < poly.length; i++) { const x = mmX(poly[i][1]), y = mmY(poly[i][0]); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); };
   c.lineJoin = 'round'; c.strokeStyle = edge; c.lineWidth = 2;
   for (const wp of P.W) { path(wp.p); c.stroke(); }                           // obrys wody pod wypełnieniem: linia brzegowa
+  for (const d of P.decor || []) { path(d.p); c.stroke(); }
   c.fillStyle = sea; for (const wp of P.W) { path(wp.p); c.fill(); }
+  for (const d of P.decor || []) { c.fillStyle = sea; path(d.p); c.fill(); c.fillStyle = land; for (const h of d.h) { path(h); c.fill(); } }
+  c.fillStyle = sea;
   for (const l of P.L) { path(l.p); c.fillStyle = l.k === 'shore' ? land : stone; c.fill(); c.lineWidth = 1; c.stroke(); }
   c.strokeStyle = stone; c.lineWidth = 2.2; c.lineCap = 'round';
   for (const q of P.qsegs) { c.beginPath(); c.moveTo(mmX(q.a[1]), mmY(q.a[0])); c.lineTo(mmX(q.b[1]), mmY(q.b[0])); c.stroke(); }

@@ -7,6 +7,9 @@ def plot(pid, path=None):
     o = json.load(open(path or os.path.join(HERE, '..', 'real', f'{pid}.json')))
     n0, n1, e0, e1 = o['bounds']
     fig, ax = plt.subplots(figsize=(13, 13 * (n1 - n0) / (e1 - e0))); ax.set_facecolor('#d9cfae')
+    for d in o.get('decor', []):
+        ax.add_patch(MP([(p[1], p[0]) for p in d['p']], fc='#c9dff0', ec='#68a', lw=.4))
+        for h in d['h']: ax.add_patch(MP([(p[1], p[0]) for p in h], fc='#d9cfae', ec='#a82', lw=.4))
     for w in o['water']: ax.add_patch(MP([(p[1], p[0]) for p in w], fc='#9ec7e8', ec='#246', lw=.5))
     for l in o['land']: ax.add_patch(MP([(p[1], p[0]) for p in l['poly']], fc='#d9cfae', ec='#a82', lw=.5))
     for q in o['quays']: ax.plot([q['a'][1], q['b'][1]], [q['a'][0], q['b'][0]], color='#888', lw=1.6)

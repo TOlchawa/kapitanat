@@ -18,6 +18,10 @@ Dlaczego to działa bez ściągania całego świata: pliki są posortowane przes
 Pomocnicze: `overview.py <id>` (podgląd okna pobierania), `zoom.py <id> lat0 lon0 e0 e1 n0 n1 [krok]` (wycinek z siatką w metrach, do wybierania kotwic).
 Wymagania: Python 3.10+, `pip install pyarrow shapely pyproj requests numpy scipy scikit-image matplotlib`. Katalogi `raw/`, `idx/`, `out/` są ignorowane przez git.
 
+## Naturalne krawędzie mapy: okno danych `ext` (2026-11-29)
+
+`windows.py` liczy okno pobierania z `win` (specs.py) powiększonego o `ext_m` (domyślnie `EXT_M` = 5000 m) i zapas 500 m, więc `fetch_port.py` pobiera ok. 3× więcej danych niż przedtem (kilka–kilkanaście MB na port). `build_port.extend` (wołane z `run_all.py`; `--core` pomija ten krok) zostawia rdzeń portu bez zmian (nabrzeża, oś, bramki, `focus`: `git diff` na `real/*.json` pokazuje różnice tylko w `water`, `land`, `bounds`, `stats` i nowych `ext`, `decor`), dokłada woda i ląd z całego okna danych (uproszczenie `EXT_SIMPLIFY` = 8 m przed przycięciem, więc krawędzie wielokątów leżą dokładnie na brzegu okna, a to gra odczytuje jako „woda dotyka brzegu”) i dzieli wodę na żeglowną (połączoną z wejściem, szew z rdzeniem w pasie 30 m wewnątrz okna) i `decor` (reszta, tylko rysunek, ≥ 6000 m², bez pasków przy brzegu wody żeglownej). Zmienna środowiskowa `EXT_SIMPLIFY` pozwala sprawdzić inną tolerancję.
+
 ## Co robi `build_port.py`
 
 1. Łączy wielokąty wody (bez strumieni, rowów, basenów kąpielowych), odejmuje falochrony i groble (`infrastructure`: `water/breakwater`, `dam`, pirsy; linie pogrubione do ~22 m).

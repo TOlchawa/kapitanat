@@ -238,7 +238,10 @@ function finalizeReal(spec, R) {
     water: R.water, land: R.land, berths: R.berths, quays: R.quays, lights: R.lights || [], axis: R.axis, labels: R.labels, focus: R.focus,
   };
   const all = [...out.water.flat(), ...out.land.flatMap((l) => l.poly)];
-  out.bounds = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))].map((v) => Math.round(v / 10) * 10);
+  out.bounds = R.ext || [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))].map((v) => Math.round(v / 10) * 10);
+  // Naturalne krawędzie mapy: `ext` to okno z prawdziwymi danymi (okno gry + margines), `decor` to woda tylko do rysowania (jeziora, odcięte baseny; nie żeglowna).
+  // Poza `ext` gra przedłuża wodę i ląd, które dotykają jego brzegu, do końca mapy (patrz „Krawędzie mapy” w template.html).
+  if (R.ext) { out.ext = R.ext; out.decor = R.decor || []; }
   const tIdx = R.target ?? 0, tName = out.berths[tIdx].name, wind = spec.wind;
   const start = { type: 'abs', x: R.entry.x, y: R.entry.y, psi: psi0, tel: 6 };
   const side = R.exitFlip ? 'prawą' : 'lewą';
@@ -272,6 +275,8 @@ function practice() {
   P.entry = { x: -720, y: -130, psi: 8 };
   P.exitGate = [[-3300, -2600], [-3300, 2600]];
   const o = finalize({ id: 'cw', name: 'Port ćwiczebny', country: 'basen szkoleniowy', lat: null, lon: null, kind: 'basen', diff: 1, rec: 'dowolny statek', note: '', bearing: 0, wind: [250, 0] }, P);
+  // morze rozciąga się dalej na zachód, północ i południe (woda dotyka krawędzi okna), za basenem jest ląd
+  o.ext = [-7000, 3000, -7000, 7000]; o.bounds = o.ext; o.decor = [];
   o.scen = [
     { id: 'wejscie', name: 'Wejście do portu', type: 'entry', start: { type: 'abs', x: -720, y: -130, psi: 8, tel: 6 }, mission: { type: 'berth', berth: 0 }, wind: [250, 0],
       hint: 'Statek zbliża się do wejścia. Przełóż ster i patrz, jak kontury zakręcają. Zwróć uwagę, że ster zmienia kurs z opóźnieniem: zanim kadłub zacznie skręcać, mija kilkadziesiąt sekund.' },

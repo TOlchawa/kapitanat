@@ -43,12 +43,11 @@ def straighten(pts, tol):
     idx = [o % n for o in out[:-1]]
     return [tuple(P[j]) for j in idx], out
 
-def build(pid):
-    sp = SPECS[pid]
-    lat0, lon0 = sp['center']; n0, n1, e0, e1 = sp['win']
-    water, infra, fwd, inv = load_raw(pid, lat0, lon0)
-    win = box(e0, n0, e1, n1)
-    big = win.buffer(400)
+def water_union(sp, water, infra, box_win, simp=None):
+    """Woda w oknie `box_win` (m względem środka portu) jako lista wielokątów (komponentów): suma wielokątów OSM, odjęte falochrony i pirsy,
+    ręczne poprawki, wygładzenie i otwarcie 6 m (wąskie rowy znikają). `simp` = tolerancja uproszczenia konturu przed końcowym przycięciem do okna
+    (dla obszaru poza oknem gry; przycięcie po uproszczeniu daje krawędzie leżące dokładnie na brzegu okna)."""
+    big = box_win.buffer(400)
     W = unary_union([g.buffer(0) for g, s, c, nm in water if g.intersects(big)]).buffer(0)
     cuts = []
     for g, s, c, nm in infra:
@@ -64,11 +63,19 @@ def build(pid):
         W = W.union(Polygon(extra))
     for extra in sp.get('add_land', []):
         W = W.difference(Polygon(extra))
-    W = W.intersection(win.buffer(60))
+    W = W.intersection(box_win.buffer(60))
     W = W.buffer(2.5).buffer(-2.5)
     W = W.buffer(-sp.get('open', 6)).buffer(sp.get('open', 6))
-    W = W.intersection(win)
-    comps = polys_of(W)
+    if simp: W = W.simplify(simp, preserve_topology=True)
+    W = W.intersection(box_win)
+    return polys_of(W)
+
+def build(pid):
+    sp = SPECS[pid]
+    lat0, lon0 = sp['center']; n0, n1, e0, e1 = sp['win']
+    water, infra, fwd, inv = load_raw(pid, lat0, lon0)
+    win = box(e0, n0, e1, n1)
+    comps = water_union(sp, water, infra, win)
     ent = Point(sp['entry'])
     keep = None
     for c in comps:
@@ -332,4 +339,54 @@ def finish(r):
     allp = np.array(keep + [tm] + ([tuple(pth[-1])] if sp.get('transit_end') else []))
     fe0, fe1 = allp[:, 0].min() - 600, allp[:, 0].max() + 600; fn0, fn1 = allp[:, 1].min() - 600, allp[:, 1].max() + 600
     out['focus'] = [round(max(fn0, n0)), round(min(fn1, n1)), round(max(fe0, e0)), round(min(fe1, e1))]
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Przedłużenie mapy poza okno gry (naturalne krawędzie)
+# Rdzeń portu (okno `win`) zostaje dokładnie taki jak był: z niego liczone są nabrzeża, tor, wejście i bramki. Dookoła dochodzi pas o szerokości
+# `ext_m` (EXT_M w windows.py) z prawdziwymi wodami i lądami z Overture, uproszczony grubiej (EXT_SIMPLIFY). Woda połączona z wejściem (z rdzeniem)
+# jest wodą żeglowną: gra liczy w niej kontakt z brzegiem. Pozostała woda (jeziora, odcięte baseny, rzeki bez połączenia) to `decor`: tylko rysunek.
+# Dalej niż `ext` gra przedłuża to, co dotyka krawędzi, do końca mapy (woda zostaje wodą, ląd lądem): krawędź wielokąta leżąca na brzegu `ext` jest
+# „otwartą wodą” i w grze nie ma tam ściany.
+EXT_SIMPLIFY = float(os.environ.get('EXT_SIMPLIFY', 8.0))
+def extend(pid, r, out):
+    from windows import ext_box
+    sp = r['spec']; n0, n1, e0, e1 = sp['win']; X = ext_box(pid); xn0, xn1, xe0, xe1 = X
+    win = box(e0, n0, e1, n1); xbox = box(xe0, xn0, xe1, xn1)
+    tol = sp.get('ext_simplify', EXT_SIMPLIFY)
+    comps = water_union(sp, r['water'], r['infra'], xbox, simp=tol)
+    ent = Point(sp['entry'])
+    entry_comp = next((c for c in comps if c.buffer(120).contains(ent)), None)
+    if entry_comp is None: raise SystemExit(f'{pid}: entry nie w wodzie rozszerzonej; komponenty {len(comps)}')
+    near = win.buffer(40)
+    def tg(p):    # dalej niż 40 m od okna gry współrzędne w pełnych metrach (mniejszy plik, wizualnie bez różnicy)
+        return to_game(p) if near.contains(Point(p)) else [round(p[1]), round(p[0])]
+    core = r['W']
+    band = win.buffer(-30)                      # pas 30 m wewnątrz okna zakłada się z rdzeniem, więc szew znika po sumie
+    outer = entry_comp.difference(band)
+    P = unary_union([core, outer]).buffer(0)
+    P = max(polys_of(P), key=lambda g: g.area) if P.geom_type != 'Polygon' else P
+    # komponent z wejściem (suma mogła zostawić odłączone kawałki)
+    for c in polys_of(unary_union([core, outer]).buffer(0)):
+        if c.buffer(1).contains(ent): P = c; break
+    mh = sp.get('min_hole', 1500)
+    P = Polygon(P.exterior, [h for h in P.interiors if Polygon(h).area >= mh]).buffer(0)
+    P = max(polys_of(P), key=lambda g: g.area) if P.geom_type != 'Polygon' else P
+    # decor: reszta wód rozszerzonego okna, bez cienkich pasków przy brzegu wody żeglownej
+    rest = [c for c in comps if c is not entry_comp]
+    left = entry_comp.difference(P.buffer(8)).buffer(-3).buffer(3)
+    dmin = sp.get('decor_min', 6000)
+    decor = []
+    for g in polys_of(unary_union(rest + [left])):
+        if g.area < dmin: continue
+        holes = [h for h in g.interiors if Polygon(h).area >= mh]
+        decor.append(dict(p=[tg(p) for p in g.exterior.coords][:-1], h=[[tg(p) for p in h.coords][:-1] for h in holes]))
+    out['water'] = [[tg(p) for p in P.exterior.coords][:-1]]
+    out['land'] = [dict(kind='shore', poly=[tg(p) for p in h.coords][:-1]) for h in P.interiors]
+    out['decor'] = decor
+    out['ext'] = [xn0, xn1, xe0, xe1]
+    out['bounds'] = [xn0, xn1, xe0, xe1]
+    out['stats'] = dict(vertices=len(P.exterior.coords) + sum(len(h.coords) for h in P.interiors), area_km2=round(P.area / 1e6, 2),
+                        decor=len(decor), decor_vertices=sum(len(d['p']) + sum(len(h) for h in d['h']) for d in decor))
     return out

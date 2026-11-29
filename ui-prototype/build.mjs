@@ -20,6 +20,6 @@ const msNames = [...msSrc.matchAll(/^export (?:const|function) (\w+)/gm)].map((m
 const missions = '(() => {\n' + msSrc.replace(/^export /gm, '') + '\nreturn { ' + msNames.join(', ') + ' };\n})()';
 const out = tpl.replace('/*@@CORE@@*/', () => core).replace('/*@@PRESTIGE@@*/', () => prestige).replace('/*@@MISSIONS@@*/', () => missions)
   .replace('/*@@IND@@*/', () => json(new URL('../ship-sim-prototype/ship-indicators.json', dir).pathname)).replace('/*@@DIFF@@*/', () => json(new URL('./world/difficulty.json', dir).pathname)).replace('/*@@CALIB@@*/', () => json(calibPath))
-  .replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));
+  .replace('/*@@VESSELS@@*/', () => json(new URL('./world/vessels.json', dir).pathname)).replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));
 fs.writeFileSync(outPath, out);
 console.log('zapisano', outPath, (out.length / 1024).toFixed(1) + ' KB');

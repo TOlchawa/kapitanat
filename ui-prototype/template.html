@@ -786,6 +786,7 @@ const WORLD_LAND = /*@@WORLD@@*/;
 const PORTS = /*@@PORTS@@*/;
 const IND = /*@@IND@@*/;      // wskaźniki manewrowe statków (masa, droga hamowania, T') do trudności statku
 const DIFF = /*@@DIFF@@*/;    // miary trudności portów (zapas toru, zakręty, długość osi, wiatr)
+const VESSELS = /*@@VESSELS@@*/;   // statki stojące: nabrzeża, kotwicowiska, mariny (world/make-vessels.py): [klasa, n, e, kurs°, L, B, wariant, miejsce]
 const M = /*@@PRESTIGE@@*/;   // model prestiżu i rankingu (prestige.mjs)
 const J = /*@@MISSIONS@@*/;   // misje: losowanie 4, trasa z–do, ładunek i zapłata (missions.mjs)
 </script>
@@ -827,7 +828,7 @@ const SHIP_NAMES = Object.fromEntries(SHIP_LIST);
 // Dane portów (PORTS) powstają w world/genports.mjs: water = wielokąty wody (wszystko poza nimi jest lądem),
 // land = lądy nałożone na wodę (główki, pirsy), berths = odcinki nabrzeża z normalną skierowaną w stronę wody.
 let PORT = null;
-const K_SHORE = 1, K_MOLE = 2, K_PIER = 3, K_MIX = 4, KIND_NAME = ['', 'shore', 'mole', 'pier'];
+const K_SHORE = 1, K_MOLE = 2, K_PIER = 3, K_MIX = 4, K_VESSEL = 5, KIND_NAME = ['', 'shore', 'mole', 'pier', '', 'vessel'];   // K_VESSEL: kadłub statku stojącego (przeszkoda, nie ląd)
 const bboxOf = (poly) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of poly) { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > d) d = q[1]; } return [a, b, c, d]; };
 function pip(n, e, poly) {
   let c = false;
@@ -863,6 +864,7 @@ function exactKind(P, n, e) {                          // 0 = woda, inaczej rodz
   const X = P.ext;                                     // poza oknem danych woda i ląd ciągną się dalej (jak ostatnia komórka przy brzegu okna), bez ściany
   if (X) { n = n < X[0] + 0.5 ? X[0] + 0.5 : n > X[1] - 0.5 ? X[1] - 0.5 : n; e = e < X[2] + 0.5 ? X[2] + 0.5 : e > X[3] - 0.5 ? X[3] - 0.5 : e; }
   for (const l of P.L) if (inPoly(n, e, l)) return l.k === 'pier' ? K_PIER : l.k === 'shore' ? K_SHORE : K_MOLE;   // 'shore' = wyspa lub półwysep z prawdziwych danych
+  if (P.vh) { const a = P.vh.get(vKey(n, e)); if (a) for (let i = 0; i < a.length; i++) if (inPoly(n, e, P.V[a[i]])) return K_VESSEL; }   // statki stojące leżą na wodzie
   for (const w of P.W) if (inPoly(n, e, w)) return 0;
   return K_SHORE;
 }
@@ -877,6 +879,7 @@ function preparePort(P) {
   if (P.ready) return P;
   P.W = P.water.map((p) => withBands({ p, bb: bboxOf(p) }));
   P.L = P.land.map((l) => withBands({ p: l.poly, k: l.kind, bb: bboxOf(l.poly) }));
+  buildVessels(P);                                       // P.V (statki stojące), P.vh (indeks przestrzenny)
   const cs = 12, [n0, n1, e0, e1] = P.bounds;
   const g = { cs, n0: n0 - 2 * cs, e0: e0 - 2 * cs, nn: Math.ceil((n1 - n0) / cs) + 5, ne: Math.ceil((e1 - e0) / cs) + 5 };
   const N = g.nn * g.ne, cells = new Uint8Array(N).fill(255);
@@ -887,7 +890,7 @@ function preparePort(P) {
   const pieces = [], X = P.ext;
   const onEdge = (a, b) => X && ((Math.abs(a[0] - X[0]) < 0.05 && Math.abs(b[0] - X[0]) < 0.05) || (Math.abs(a[0] - X[1]) < 0.05 && Math.abs(b[0] - X[1]) < 0.05) ||
     (Math.abs(a[1] - X[2]) < 0.05 && Math.abs(b[1] - X[2]) < 0.05) || (Math.abs(a[1] - X[3]) < 0.05 && Math.abs(b[1] - X[3]) < 0.05));   // brzeg okna danych: tam woda ciągnie się dalej
-  for (const poly of [...P.W.map((o) => o.p), ...P.L.map((o) => o.p)]) {
+  for (const poly of [...P.W.map((o) => o.p), ...P.L.map((o) => o.p), ...P.V.map((o) => o.p)]) {
     for (let k = 0; k < poly.length; k++) {
       const a = poly[k], b = poly[(k + 1) % poly.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (onEdge(a, b)) continue;
@@ -921,6 +924,7 @@ function preparePort(P) {
     const mn = (a[0] + b[0]) / 2, me = (a[1] + b[1]) / 2, dn = b[0] - a[0], de = b[1] - a[1], L = Math.hypot(dn, de) || 1, pn = -de / L, pe = dn / L;
     return (exactKind(P, mn + pn * 0.8, me + pe * 0.8) === 0) !== (exactKind(P, mn - pn * 0.8, me - pe * 0.8) === 0);
   });
+  buildEdgeIndex(P);
   // nabrzeża: odcinki z jednostkową styczną, długością i normalną w stronę wody
   const seg = (a, b, w) => {
     const dn = b[0] - a[0], de = b[1] - a[1], L = Math.hypot(dn, de), t = [dn / L, de / L], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -940,37 +944,41 @@ function landKind(n, e) {                                // 0 = woda; 1 brzeg, 2
   return c === K_MIX ? exactKind(PORT, n, e) : c;
 }
 
+// Ląd bez statków stojących: efekt brzegu (bankDist) i osłona wiatru liczą się tylko z prawdziwym lądem, więc trudność i wiatr w porcie nie zależą od tego, ile statków tam stoi.
+const shoreKind = (n, e) => { const k = landKind(n, e); return k === K_VESSEL ? 0 : k; };
+
 // Najbliższa krawędź lądu: odległość, normalna skierowana ku wodzie i punkt na krawędzi.
-// Po rozszerzeniu mapy poza okno gry krawędzi jest kilkanaście tysięcy, więc szukamy w koszach 150 m (pierścienie wokół punktu, aż najbliższa znaleziona
-// krawędź jest bliżej niż granica pierścienia): wynik ten sam co przy przeglądaniu wszystkich.
-const EB = 150, ekey = (i, j) => (i + 4096) * 16384 + (j + 4096);
-function edgeBuckets(P) {
-  if (P.eb) return P.eb;
-  const m = new Map(), g = P.grid;
-  for (const ed of P.edges) {
+// Krawędzie (kawałki do 25 m, razem z kadłubami statków stojących jest ich kilkanaście tysięcy) leżą w indeksie komórek EH = 48 m; szukamy w kwadracie o rosnącym promieniu,
+// aż najbliższa znaleziona krawędź jest bliżej niż promień (wtedy żadna dalsza nie może być bliższa).
+const EH = 48;
+function buildEdgeIndex(P) {
+  const m = new Map();
+  P.edges.forEach((ed, i) => {
     const a = ed[0], b = ed[1];
-    const i0 = Math.floor((Math.min(a[0], b[0]) - g.n0) / EB), i1 = Math.floor((Math.max(a[0], b[0]) - g.n0) / EB), j0 = Math.floor((Math.min(a[1], b[1]) - g.e0) / EB), j1 = Math.floor((Math.max(a[1], b[1]) - g.e0) / EB);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ekey(i, j); let q = m.get(k); if (!q) m.set(k, q = []); q.push(ed); }
-  }
-  return (P.eb = m);
+    for (let x = Math.floor(Math.min(a[0], b[0]) / EH); x <= Math.floor(Math.max(a[0], b[0]) / EH); x++) for (let y = Math.floor(Math.min(a[1], b[1]) / EH); y <= Math.floor(Math.max(a[1], b[1]) / EH); y++) {
+      const k = (x + 4096) * 8192 + y + 4096; let q = m.get(k); if (!q) { q = []; m.set(k, q); } q.push(i);
+    }
+  });
+  P.eh = m;
 }
 function nearestEdge(n, e) {
   let bd = 1e18, bq = null, be = null;
-  const probe = (ed) => {
+  const test = (ed) => {
     const a = ed[0], b = ed[1], dn = b[0] - a[0], de = b[1] - a[1], L2 = dn * dn + de * de;
     let t = L2 ? ((n - a[0]) * dn + (e - a[1]) * de) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qn = a[0] + dn * t, qe = a[1] + de * t, d = (n - qn) * (n - qn) + (e - qe) * (e - qe);
     if (d < bd) { bd = d; bq = [qn, qe]; be = ed; }
   };
-  const bk = edgeBuckets(PORT), g = PORT.grid, ci = Math.floor((n - g.n0) / EB), cj = Math.floor((e - g.e0) / EB);
-  for (let r = 0; r <= 400; r++) {
-    for (let di = -r; di <= r; di++) {
-      const step = Math.abs(di) === r ? 1 : 2 * r || 1;
-      for (let dj = -r; dj <= r; dj += step) { const q = bk.get(ekey(ci + di, cj + dj)); if (q) for (const ed of q) probe(ed); }
+  const P = PORT;
+  let done = false;
+  for (let r = 48; r <= 3072; r *= 2) {
+    bd = 1e18; bq = null; be = null;
+    for (let x = Math.floor((n - r) / EH); x <= Math.floor((n + r) / EH); x++) for (let y = Math.floor((e - r) / EH); y <= Math.floor((e + r) / EH); y++) {
+      const q = P.eh.get((x + 4096) * 8192 + y + 4096); if (q) for (let i = 0; i < q.length; i++) test(P.edges[q[i]]);
     }
-    if (bq && bd <= (r * EB) * (r * EB)) break;
+    if (be !== null && bd <= r * r) { done = true; break; }
   }
-  if (!bq) for (const ed of PORT.edges) probe(ed);
+  if (!done) { bd = 1e18; bq = null; be = null; for (const ed of P.edges) test(ed); }   // daleko od wszystkiego: pełny przegląd
   const dist = Math.sqrt(bd);
   let nn;
   if (dist > 1e-3) nn = [(bq[0] - n) / dist, (bq[1] - e) / dist];
@@ -988,8 +996,8 @@ function bankDist(s, ship) {
   let dp = null, ds = null;
   for (const a of [-0.3 * ship.L, 0, 0.3 * ship.L]) {
     const n = s.x + a * c, e = s.y + a * sn;
-    for (let d = 0; d <= maxD; d += step) { if (landKind(n + sn * (half + d), e - c * (half + d))) { if (dp == null || d < dp) dp = d; break; } }
-    for (let d = 0; d <= maxD; d += step) { if (landKind(n - sn * (half + d), e + c * (half + d))) { if (ds == null || d < ds) ds = d; break; } }
+    for (let d = 0; d <= maxD; d += step) { if (shoreKind(n + sn * (half + d), e - c * (half + d))) { if (dp == null || d < dp) dp = d; break; } }
+    for (let d = 0; d <= maxD; d += step) { if (shoreKind(n - sn * (half + d), e + c * (half + d))) { if (ds == null || d < ds) ds = d; break; } }
   }
   return dp == null && ds == null ? null : { port: dp, stbd: ds };
 }
@@ -1108,10 +1116,10 @@ function detectContact(ship, s) {
     const vin = -(vN * nn[0] + vE * nn[1]);
     if (!best || vin > best.vin) best = { kd, vin: Math.max(vin, 0), nn, n, e, pen: ed.dist, q: ed.q };
   }
-  if (!best) return null;
+  if (!best) return vesselInHull(ship, s);                       // punkty kadłuba nic nie dotykają: sprawdź jeszcze małe statki stojące „wewnątrz” kadłuba
   best.deep = deep;                                              // najgłębsze wejście punktu kadłuba w ląd [m]
   let quay = false, berth = -1;
-  for (const q of PORT.qsegs) if (segDist(best.q[0], best.q[1], q.a, q.b) <= 3) { quay = true; break; }
+  if (best.kd !== K_VESSEL) for (const q of PORT.qsegs) if (segDist(best.q[0], best.q[1], q.a, q.b) <= 3) { quay = true; break; }   // statek stojący przy kei nie jest nabrzeżem
   if (quay) PORT.berths.forEach((b, i) => { if (berth < 0 && segDist(best.q[0], best.q[1], b.a, b.b) <= 3) berth = i; });
   best.kind = quay ? 'quay' : KIND_NAME[best.kd];
   best.berth = berth;
@@ -1144,7 +1152,7 @@ function shelterRaw(n, e, fromDeg) {
   for (let d = 0; d <= WIND.reach; d += WIND.step) {
     const nn = n + un * d, ee = e + ue * d, i = Math.floor((nn - g.n0) / g.cs), j = Math.floor((ee - g.e0) / g.cs);
     if (!PORT.ext && (i < 0 || j < 0 || i >= g.nn || j >= g.ne)) break;             // poza siatką portu bez okna danych: otwarta woda
-    if (landKind(nn, ee)) {
+    if (shoreKind(nn, ee)) {
       if (runStart < 0) runStart = d;
       if (d - runStart + WIND.step >= WIND.minRun) { x = runStart; break; }   // cienkie główki i pirsy nie osłaniają, liczy się ląd co najmniej minRun szeroki
     } else runStart = -1;
@@ -1210,7 +1218,7 @@ function berthHtml(m, P, name) {
     const h = P.contact.hit;
     fc = h.ok ? '<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
       : '<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>';
-  } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> z brzegiem za ' + P.contact.t + ' s</p>';
+  } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> ' + (P.contact.hit.kind === 'vessel' ? 'ze statkiem stojącym' : 'z brzegiem') + ' za ' + P.contact.t + ' s</p>';
   else fc = '<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>';
   return '<h3>Dobijanie' + (name ? ' · ' + name : '') + '</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
     '<tr><td>Odległość od nabrzeża</td><td class="v">' + f1.format(Math.max(m.gap, 0)) + ' m</td><td class="s">' + chip(distOk ? 'ok' : 'warn', distOk ? 'przy nabrzeżu' : 'za daleko') + '</td></tr>' +
@@ -1366,6 +1374,73 @@ function drawLines(g, ship, s) {
     else { g.lineStyle(px * 1.6, pal.accent, 0.85); dashLine(g, [a, p], px * 5, px * 4); }
     g.fillStyle(pal.accent, 1); g.fillCircle(p.x, p.y, px * 3.5);
   }
+}
+
+/* ============================================================
+   4c. STATKI STOJĄCE (przy nabrzeżach, na kotwicy, łódki w marinach)
+   ============================================================ */
+// Rozmieszcza je world/make-vessels.py z geometrii portu (VESSELS), na stałe i tak samo za każdym razem (fizyka zostaje deterministyczna dla „serwera”).
+// To przeszkody: kadłub jest wielokątem w siatce kontaktu (K_VESSEL), a uderzenie jest twarde jak w brzeg (kolizja kończy próbę, cofnięcie czasu = trening).
+// Tor (oś ± 110 m), starty, stanowisko docelowe 0 i linie wyjścia generator zostawia wolne, więc trudność portu i punkty się nie zmieniają, a efekt brzegu i osłona wiatru
+// ignorują statki stojące (shoreKind). Kadłub to ten sam obrys co u statku gracza (makeOutline), z mniejszą liczbą wierzchołków u małych łodzi.
+const VCLS = {
+  ulcv: { Cb: 0.66, key: 'ulcv', cont: 1 }, panamax: { Cb: 0.66, key: 'panamax', cont: 1 }, feeder: { Cb: 0.67, key: 'feeder', cont: 1 }, coaster: { Cb: 0.72, key: 'coaster' },
+  pctc: { Cb: 0.60, key: 'pctc' }, tanker: { Cb: 0.80, key: 'vlcc' }, vlcc: { Cb: 0.83, key: 'vlcc' }, bulker: { Cb: 0.82, key: 'bulker' },
+  barka: { Cb: 0.85, key: 'barka', hull: { type: 'box', rb: 0.45, rs: 0.2 } }, holownik: { Cb: 0.55, key: 'holownik' }, kuter: { Cb: 0.55, key: 'kuter' }, kuterek: { Cb: 0.55, key: 'kuterek' },
+  jacht: { Cb: 0.44, key: 'jacht' }, motorowka: { Cb: 0.58, key: 'motorowka' },
+};
+const VH = 64;                                                    // bok komórki indeksu przestrzennego statków [m]
+const vKey = (n, e) => (Math.floor(n / VH) + 4096) * 8192 + Math.floor(e / VH) + 4096;
+function vesselDecor(key) {
+  if (key === 'bulker') { const out = []; for (let i = 0; i < 7; i++) out.push({ x0: -0.30 + i * 0.1 + 0.006, x1: -0.20 + i * 0.1 - 0.006, w: 0.6, kind: 'cargo' }); return [...out, { x0: -0.44, x1: -0.34, w: 0.8, kind: 'bridge' }]; }
+  if (key === 'jacht') return [{ x0: -0.12, x1: 0.14, w: 0.5, kind: 'bridge' }, { x0: -0.46, x1: 0.20, w: 0.05, kind: 'line' }];   // kabina i bom
+  return decorFor(key);
+}
+function buildVessels(P) {
+  if (P.V) return P.V;
+  P.V = []; P.vh = null;
+  const recs = VESSELS[P.id]; if (!recs || !recs.length) return P.V;
+  const vh = new Map();
+  recs.forEach((r, i) => {
+    const [cls, n, e, kd, L, B, variant, place] = r, c = VCLS[cls], co = Math.cos(kd * DEG), si = Math.sin(kd * DEG);
+    let ol = makeOutline(L, B, c.Cb, c.hull);
+    const dec = L < 20 ? 3 : L < 100 ? 2 : 1;                      // małe kadłuby nie potrzebują 50 wierzchołków
+    if (dec > 1) ol = ol.filter((_, k) => k % dec === 0);
+    const p = ol.map(([bx, by]) => [n + bx * co - by * si, e + bx * si + by * co]);
+    const v = { i, cls, n, e, psi: kd * DEG, L, B, variant, place, p, bb: bboxOf(p), bd: null, R: Math.hypot(L, B) / 2 + 1, pts: p.map(([N, E]) => ({ x: E, y: -N })), dc: null, tri: [n + 0.5 * L * co, e + 0.5 * L * si, n - 0.5 * L * co + 0.46 * B * si, e - 0.5 * L * si - 0.46 * B * co, n - 0.5 * L * co - 0.46 * B * si, e - 0.5 * L * si + 0.46 * B * co] };
+    P.V.push(v);
+    for (let a = Math.floor(v.bb[0] / VH); a <= Math.floor(v.bb[1] / VH); a++) for (let b = Math.floor(v.bb[2] / VH); b <= Math.floor(v.bb[3] / VH); b++) {
+      const k = (a + 4096) * 8192 + b + 4096; let q = vh.get(k); if (!q) { q = []; vh.set(k, q); } q.push(i);
+    }
+  });
+  P.vh = vh;
+  P.vCount = [0, 0, 0]; P.V.forEach((v) => { P.vCount[v.place] = (P.vCount[v.place] || 0) + 1; });
+  return P.V;
+}
+// Zderzenie, którego test punktów kadłuba gracza mógłby nie zauważyć: mały statek stojący leży między punktami kontaktu dużego statku (na prostej burcie
+// są co kilkadziesiąt metrów). Szukamy wierzchołków i środków krawędzi statku stojącego wewnątrz obrysu statku gracza; wynik ma kształt wyniku detectContact.
+function vesselInHull(ship, s) {
+  const P = PORT; if (!P || !P.vh) return null;
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi), r = ship.L / 2 + ship.B;
+  const seen = new Set(), ol = ship.outline;
+  for (let i = Math.floor((s.x - r) / VH); i <= Math.floor((s.x + r) / VH); i++) for (let j = Math.floor((s.y - r) / VH); j <= Math.floor((s.y + r) / VH); j++) {
+    const a = P.vh.get((i + 4096) * 8192 + j + 4096); if (!a) continue;
+    for (const k of a) {
+      if (seen.has(k)) continue; seen.add(k);
+      const v = P.V[k]; if (Math.hypot(v.n - s.x, v.e - s.y) > r + v.R) continue;
+      const m = v.p.length;
+      for (let q = 0; q < 2 * m; q++) {                          // wierzchołki (parzyste q) i środki krawędzi (nieparzyste)
+        const A = v.p[q >> 1], Bq = v.p[((q >> 1) + 1) % m], pn = q & 1 ? (A[0] + Bq[0]) / 2 : A[0], pe = q & 1 ? (A[1] + Bq[1]) / 2 : A[1];
+        const dn = pn - s.x, de = pe - s.y, bx = dn * c + de * sn, by = -dn * sn + de * c;
+        if (Math.abs(bx) > ship.L / 2 + 1 || Math.abs(by) > ship.B / 2 + 1 || !pip(bx, by, ol)) continue;
+        const cn = v.n - s.x, ce = v.e - s.y, d = Math.hypot(cn, ce) || 1;
+        const vN = s.u * c - s.v * sn, vE = s.u * sn + s.v * c, vin = Math.max(0, (vN * cn + vE * ce) / d);
+        const nn = [-cn / d, -ce / d];
+        return { kd: K_VESSEL, vin, nn, n: pn, e: pe, pen: 1, q: [pn, pe], deep: 1, kind: 'vessel', berth: -1, ok: false, angle: Math.asin(Math.min(1, Math.abs(c * nn[0] + sn * nn[1]))) / DEG };
+      }
+    }
+  }
+  return null;
 }
 
 /* ============================================================
@@ -1967,7 +2042,8 @@ function showBanner(hit) {
       else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Odbojnice przyjmą taką energię.'; }
     }
     else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + '), kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > L.v ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
-  } else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  } else if (hit.kind === 'vessel') { title = 'Kolizja ze statkiem stojącym'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
   b.dataset.tone = tone;
   b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
   $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
@@ -2229,6 +2305,50 @@ function drawGrid(g) {
   return { sp };
 }
 
+// Statki stojące: rysowane co klatkę tylko te, które są w kadrze (okrąg opisany na kadrze po obrocie kamery), z poziomem szczegółu zależnym od rozmiaru na ekranie:
+// poniżej 1,2 px pomijane, do 9 px trójkąt (dziób i dwa narożniki rufy), do 18 px wielokąt z konturem, dalej dekoracje (kontenery, pokrywy ładowni, nadbudówka). Kolory to stonowana mieszanka morza i kadłuba
+// motywu (statek gracza ma mocniejszy kontrast), kontenery w kilku wyblakłych barwach zależnych od wariantu statku.
+let vpal = null;
+function vesselPal() {
+  if (vpal && vpal.key === pal.key) return vpal;
+  const mx = (a, b, t) => { const r = (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t, g = (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t, bl = (a & 255) + ((b & 255) - (a & 255)) * t; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
+  const hulls = [0.40, 0.48, 0.56, 0.64].map((t) => mx(pal.sea, pal.hull, t));
+  const hues = [0xb5624d, 0x4c78a8, 0xc9a24a, 0x6a9a6e, 0x9aa5ab, 0x4a9a9a];
+  vpal = { key: pal.key, hulls, edge: mx(pal.sea, pal.hulledge, 0.55), deck: mx(pal.sea, pal.deck, 0.7), bridge: mx(pal.sea, pal.bridge, 0.75), conts: hues.map((h) => hues.map((_, k) => mx(h, hulls[k % 4], 0.18))) };
+  return vpal;
+}
+function vesselDc(v) {                                              // dekoracje w układzie świata, liczone przy pierwszym narysowaniu z bliska
+  const vs = { x: v.n, y: v.e, psi: v.psi }, half = v.B / 2, key = VCLS[v.cls].key;
+  v.dc = vesselDecor(key).map((d) => {
+    const w = d.kind === 'line' ? d.w * half * (d.w < 0.1 ? 0.25 : 1) : d.w * half;
+    const y0 = d.kind === 'bridge' && d.y0 != null ? d.y0 * half : -w, y1 = d.kind === 'bridge' && d.y1 != null ? d.y1 * half : w;
+    return { kind: d.kind, pts: rectBody(vs, d.x0 * v.L, d.x1 * v.L, y0, y1) };
+  });
+  return v.dc;
+}
+function drawVessels(g) {
+  g.clear();
+  const V = PORT && PORT.V; if (!V || !V.length) return;
+  const z = view.zoom, gw = game.scale.width, gh = game.scale.height, [ccx, ccy] = camCenter(), rr = Math.hypot(gw, gh) / 2 / z, ppm = z / dpr, vp = vesselPal(), px = view.px;
+  for (const v of V) {
+    const dx = v.e - ccx, dy = -v.n - ccy, rv = rr + v.R; if (dx * dx + dy * dy > rv * rv) continue;
+    const sz = v.L * ppm; if (sz < 1.2) continue;
+    const hc = vp.hulls[v.variant & 3];
+    g.fillStyle(hc, 1);
+    if (sz < 9) { const t = v.tri; g.fillTriangle(t[1], -t[0], t[3], -t[2], t[5], -t[4]); continue; }   // z daleka strzałka z trzech punktów: bez triangulacji wielokąta (tanio przy setkach łódek)
+    g.fillPoints(v.pts, true, true);
+    g.lineStyle(px * 1.2, vp.edge, 1); g.strokePoints(v.pts, true, true);
+    if (sz < 18) continue;
+    const cont = VCLS[v.cls].cont, dc = v.dc || vesselDc(v);
+    for (let k = 0; k < dc.length; k++) {
+      const d = dc[k];
+      if (d.kind === 'bridge') { g.fillStyle(vp.bridge, 1); g.fillPoints(d.pts, true, true); g.lineStyle(px * 1, vp.edge, 0.9); g.strokePoints(d.pts, true, true); }
+      else if (d.kind === 'line') { g.fillStyle(vp.deck, 0.9); g.fillPoints(d.pts, true, true); }
+      else { g.fillStyle(cont ? vp.conts[((v.variant >> 2) + k * 5) % 6][(v.variant + k) % 6] : vp.deck, cont ? 0.95 : 0.8); g.fillPoints(d.pts, true, true); }
+    }
+  }
+}
+
 function drawShipBody(g, ship, s, ghost) {
   const hullPts = bodyPts(s, ship.outline);
   const a = ghost ? ghost.alpha : 1;
@@ -2450,6 +2570,9 @@ function mmRenderStatic(w, h, ext) {
   for (const l of P.L) { path(l.p); c.fillStyle = l.k === 'shore' ? land : stone; c.fill(); c.lineWidth = 1; c.stroke(); }
   c.strokeStyle = stone; c.lineWidth = 2.2; c.lineCap = 'round';
   for (const q of P.qsegs) { c.beginPath(); c.moveTo(mmX(q.a[1]), mmY(q.a[0])); c.lineTo(mmX(q.b[1]), mmY(q.b[0])); c.stroke(); }
+  c.fillStyle = css('--hull'); c.globalAlpha = 0.5;                                      // statki stojące: bryły (łódki poniżej 1,2 px pomijamy)
+  for (const v of P.V) if (v.L * MM.k >= 1.2) { path(v.p); c.fill(); }
+  c.globalAlpha = 1;
 }
 function updateMinimap() {
   const box = $('#minimap');
@@ -2619,6 +2742,7 @@ function startPhaser() {
       scene = this;
       this.gStatic = this.add.graphics().setDepth(0);
       this.gGrid = this.add.graphics().setDepth(1);
+      this.gVes = this.add.graphics().setDepth(1.5);        // statki stojące: nad siatką, pod statkiem gracza i predykcją
       this.gDyn = this.add.graphics().setDepth(2);
       this.cameras.main.setBackgroundColor(pal.sea);
       drawStatic(this.gStatic);
@@ -2680,6 +2804,7 @@ function startPhaser() {
       cam.setZoom(view.zoom); cam.setRotation(view.rot); cam.centerOn(cc[0], cc[1]);
       app.berthIdx = activeBerth(app.s);
       drawGrid(this.gGrid);
+      drawVessels(this.gVes);
       drawFrame();
       updateScale();
       updateHud(now);
@@ -2907,6 +3032,14 @@ function selectPort(id, fly) {
   else requestWorldDraw();
 }
 
+// Ruch w porcie: ile statków stoi przy nabrzeżach, na kotwicy i ile łódek w marinach (z world/make-vessels.py); to przeszkody, ale nie zmieniają trudności.
+function vesselsNote(P) {
+  const rec = VESSELS[P.id]; if (!rec || !rec.length) return '';
+  const c = [0, 0, 0]; for (const r of rec) c[r[7]]++;
+  const pl = (n, a, b, d) => n + ' ' + (n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : d);
+  return '<p class="fid">Ruch w porcie: ' + pl(c[0], 'statek stoi przy nabrzeżach', 'statki stoją przy nabrzeżach', 'statków stoi przy nabrzeżach') + ', ' + pl(c[2], 'na kotwicy', 'na kotwicy', 'na kotwicy') + ' i ' + pl(c[1], 'łódź w marinie', 'łodzie w marinach', 'łodzi w marinach') +
+    '. To przeszkody: uderzenie w nie kończy próbę jak uderzenie w brzeg. Tor, start i stanowisko docelowe są wolne, więc trudność portu się nie zmienia.</p>';
+}
 function renderCard() {
   const box = $('#worldCard'), P = PORTS.find((q) => q.id === world.sel);
   if (!P) {
@@ -2936,7 +3069,7 @@ function renderCard() {
     '<p class="meta"><span class="dots">' + dotsOf(P.diff) + '</span> ' + LEVEL[P.diff] + (P.kind ? ' · ' + P.kind : '') + '</p>' +
     (P.rec ? '<p class="meta">Typowy statek tego portu: ' + P.rec + '</p>' : '') +
     (P.note ? '<p>' + P.note + '</p>' : '<p>Prosty basen z wejściem i jednym nabrzeżem: dobre miejsce na pierwsze manewry.</p>') +
-    '<p class="fid">' + fid + '</p>' +
+    '<p class="fid">' + fid + '</p>' + vesselsNote(P) +
     '<div class="wsel"><label class="fld"><span>Statek</span><select id="wShip">' + ships + '</select></label><label class="fld"><span>Załadowanie</span><select id="wLoad">' + lds + '</select></label></div>' +
     '<p class="warn" id="wWarn" hidden></p>' + why +
     '<div class="wscen">' + P.scen.map(scenBtn).join('') + '</div>';
@@ -3283,7 +3416,7 @@ function boot() {
   window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

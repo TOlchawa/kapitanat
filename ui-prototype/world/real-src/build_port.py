@@ -353,6 +353,10 @@ EXT_SIMPLIFY = float(os.environ.get('EXT_SIMPLIFY', 8.0))
 def extend(pid, r, out):
     from windows import ext_box
     sp = r['spec']; n0, n1, e0, e1 = sp['win']; X = ext_box(pid); xn0, xn1, xe0, xe1 = X
+    # `win`: dawne `bounds` (obwiednia danych okna gry, zaokrąglona do 10 m), zanim woda wyszła poza okno. Potrzebują jej narzędzia pracujące na oknie gry (world/make-vessels.py).
+    _a = [p for ring in out['water'] for p in ring] + [p for l in out['land'] for p in l['poly']]
+    r10 = lambda v: int(math.floor(v / 10 + 0.5) * 10)
+    out['win'] = [r10(min(p[0] for p in _a)), r10(max(p[0] for p in _a)), r10(min(p[1] for p in _a)), r10(max(p[1] for p in _a))]
     win = box(e0, n0, e1, n1); xbox = box(xe0, xn0, xe1, xn1)
     tol = sp.get('ext_simplify', EXT_SIMPLIFY)
     comps = water_union(sp, r['water'], r['infra'], xbox, simp=tol)

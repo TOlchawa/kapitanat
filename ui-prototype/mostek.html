@@ -397,11 +397,11 @@ select:disabled{opacity:.6;cursor:not-allowed}
 }
 @media (max-width:720px){#btnWorld span{display:none}.career{order:5;flex-basis:100%;margin-left:0}#btnRank{margin-left:auto}}
 /* ---- kafelki: półprzezroczyste, chowane; mapa jest pod nimi na cały ekran ---- */
-.hdr,.panel,.hud,.pred,.berth{background:var(--tile);-webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.14)}
+.hdr,.panel,.hud,.pred,.berth,.minimap{background:var(--tile);-webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.14)}
 .hdr select,.hdr .btn,.hdr .seg button,.panel .tele-row,.panel .presets button,.panel .zero,.panel .status,.panel select{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
 .hdr .btn[aria-pressed="true"],.hdr .seg button[aria-pressed="true"],.panel .tele-row[aria-pressed="true"],.panel .presets button[aria-pressed="true"],.panel .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
 :root[data-top="off"] .hdr,:root[data-hud="off"] .hud,:root[data-hud="off"] .pred{display:none}
-:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
+:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] .minimap,:root[data-ui="min"] #btnMini,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
 #btnReset .ico{display:none}
 .compass{display:flex;flex-direction:column;align-items:center;width:max-content}
 .compass .wt{white-space:nowrap}
@@ -433,7 +433,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .compass{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));right:auto;width:64px}
   .compass svg{width:56px;height:56px}
   .compass .wt{font-size:10px;padding:0 3px}
-  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}
+  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 10 przycisków: 3 kolumny × 4 rzędy (koniec pasa przy kompaktowym panelu po prawej), „cały port” na końcu, żeby + i − stały obok siebie */
+  .mapctl #btnFit{order:99}
   :root[data-panel="full"] .hud{grid-template-columns:repeat(3,auto);gap:2px 10px;padding:5px 8px}
   :root[data-panel="full"] .hud dd{font-size:14px}:root[data-panel="full"] .hud dt{font-size:9px}
   :root[data-panel="full"] .mapctl{grid-template-columns:repeat(5,34px)}
@@ -461,6 +462,14 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .mapctl{top:calc(var(--oy) + 58px)}
   .mapctl .btn{width:30px;height:30px}.mapctl{grid-template-columns:repeat(2,30px);gap:4px}
 }
+/* minimapa: pod przyrządami po lewej; na pionowym telefonie w lewym dolnym rogu nad skalą (przyrządy zajmują górę, panel prawą kolumnę) */
+.minimap{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));width:184px;height:132px;overflow:hidden;padding:0}
+.minimap canvas{display:block;width:100%;height:100%;border-radius:10px;pointer-events:auto;touch-action:none;cursor:crosshair}
+.minimap .mmx{position:absolute;top:3px;right:3px;width:22px;height:22px;min-width:0;padding:0;font-size:15px;line-height:1;pointer-events:auto;background:color-mix(in srgb,var(--panel) 82%,transparent);opacity:.9}
+:root[data-mini="off"] .minimap{display:none}
+@media (max-width:639px){.minimap{top:auto;bottom:calc(var(--dock-b,0px) + var(--berth-h,0px) + 40px);width:116px;height:88px;min-height:0;max-height:calc(100dvh - var(--dock-b,0px) - var(--berth-h,0px) - 40px - var(--hud-b,203px) - 152px)}}   /* nie wchodzi pod przyciski mapy, gdy karta odbijania jest wysoka */
+.minimap[data-tiny]{visibility:hidden}
+@media (max-height:520px) and (min-width:640px){.minimap{width:128px;height:92px;min-height:0;max-height:calc(100dvh - var(--dock-b,0px) - var(--berth-h,0px) - 39px - var(--hud-b,var(--oy)))}}   /* nie wchodzi na skalę mapy */
 :root[data-scale="off"] .scale{display:none}
 :root[data-ui="min"] .mapctl{top:var(--oy);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: przyciski mapy w rogu */
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -529,11 +538,16 @@ select:disabled{opacity:.6;cursor:not-allowed}
         </svg>
         <div class="wt num" id="windTxt">cisza</div>
       </div>
+      <div class="ov minimap" id="minimap">
+        <canvas id="mmCv" width="184" height="132" role="img" aria-label="Minimapa portu: statek, kontury predykcji i kadr głównej mapy. Dotknięcie przesuwa mapę."></canvas>
+        <button class="btn mmx" id="mmClose" type="button" aria-label="Ukryj minimapę" title="Ukryj minimapę (O)">×</button>
+      </div>
       <div class="ov mapctl">
         <button class="btn" id="btnAll" aria-pressed="false" aria-label="Sama mapa: ukryj wszystkie kafelki" title="Sama mapa na cały ekran: ukryj wszystkie kafelki, drugie kliknięcie je przywraca (I)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9S4.5 3.5 9 3.5 16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/><circle cx="9" cy="9" r="2.3"/></svg></button>
         <button class="btn" id="btnTop" aria-pressed="true" aria-label="Pasek u góry: pokaż lub ukryj" title="Pasek u góry (statek, scenariusz, czas): pokaż lub ukryj (T)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="5" rx="1.5"/><path d="M3 12.5h12M3 15.5h8"/></svg></button>
         <button class="btn" id="btnHud" aria-pressed="true" aria-label="Przyrządy i predykcja: pokaż lub ukryj" title="Przyrządy (prędkość, kurs, zwrot) i tabela predykcji: pokaż lub ukryj (Y)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13a6.5 6.5 0 1 1 13 0"/><path d="M9 13l3-4.5"/><circle cx="9" cy="13" r="1"/></svg></button>
         <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: pełny, kompaktowy albo ukryty" title="Panel sterowania: pełny → kompaktowy → ukryty (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
+        <button class="btn" id="btnMini" aria-pressed="true" aria-label="Minimapa: pokaż lub ukryj" title="Minimapa portu (statek, predykcja, kadr mapy): pokaż lub ukryj (O)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M5 12 L8 8 L10 10 L13 6"/><rect x="9.5" y="9.5" width="4.5" height="3.5" rx=".6" fill="currentColor" stroke="none"/></svg></button>
         <button class="btn" id="btnFollow" aria-pressed="true" aria-label="Kamera za statkiem" title="Kamera podąża za statkiem (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="4.5"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/></svg></button>
         <button class="btn" id="btnTouch" aria-pressed="false" aria-label="Sterowanie dotykiem: przyciski nad mapą" title="Sterowanie dotykiem: półprzezroczyste przyciski steru i maszyny nad mapą (K)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h4v5h5v4h-5v5H7v-5H2V7h5z"/></svg></button>
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
@@ -703,6 +717,12 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Kompas obraca się razem ze światem: znacznik <b>N</b> pokazuje, gdzie jest północ, strzałka wiatru, skąd wieje, a niebieski trójkąt to statek (dziób u góry). Ramka kompasu świeci, gdy widok jest włączony; wybór jest zapamiętany w przeglądarce.</li>
       <li>W tym widoku mapy nie da się przesuwać (statek ma zostać w środku): przybliżanie i oddalanie działa jak zwykle. Przycisk kamery za statkiem, <kbd>F</kbd> albo <kbd>H</kbd> (cały port) wyłączają widok z mostka. Napisy zostają poziome.</li>
     </ul>
+    <h4>Minimapa</h4>
+    <ul>
+      <li>Mały kafelek pod przyrządami (na telefonie w pionie: w lewym dolnym rogu nad skalą) pokazuje cały port: wodę, ląd, nabrzeża, <b>statek</b> (znacznik kursu), <b>tor predykcji</b> (linia przerywana, 90 s), <b>cel zadania</b> (zielona linia wyjścia albo nabrzeże do dobicia) i <b>ramkę</b> tego, co widać na głównej mapie. Północ zawsze u góry. Obszar minimapy obejmuje też cel zadania, więc wyjście daleko na morzu jest na niej widoczne.</li>
+      <li><b>Dotknij albo przeciągnij</b> po minimapie, żeby przesunąć główną mapę w to miejsce (kończy śledzenie statku i widok z mostka; <kbd>F</kbd> wraca do statku).</li>
+      <li><b>Chowanie:</b> × w rogu kafelka, przycisk z mapką przy mapie albo <kbd>O</kbd>. Tryb samej mapy (<kbd>I</kbd>) chowa ją razem z resztą kafelków. Wybór jest zapamiętany w przeglądarce. Na niskim telefonie z wysoką kartą odbijania minimapa chowa się sama, gdy brakuje miejsca.</li>
+    </ul>
     <h4>Karta »Odbijanie od nabrzeża«</h4>
     <ul>
       <li>Pojawia się przy nabrzeżu (nie w zadaniu dobijania). Gdy wiatr dociska statek do kei, sama maszyna i ster nie wystarczą: dziób się nie odsunie, a rufa zahaczy o nabrzeże. Załogi robią wtedy tak jak w rzeczywistości: <b>szpring dziobowy</b>.</li>
@@ -748,7 +768,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li><kbd>←</kbd> <kbd>→</kbd> ster o 5° w lewo / w prawo, <kbd>C</kbd> ster na środek</li>
       <li><kbd>Q</kbd> <kbd>E</kbd> ster dziobowy, <kbd>Z</kbd> <kbd>X</kbd> holownik dziobowy, <kbd>N</kbd> <kbd>M</kbd> holownik rufowy (po 25 %)</li>
       <li><kbd>P</kbd> przełącza panel sterowania: pełny, kompaktowy (te same kontrolki, bez opisów) i ukryty; <kbd>T</kbd> pasek u góry, <kbd>Y</kbd> przyrządy, <kbd>I</kbd> sama mapa; w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
-      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port, <kbd>V</kbd> widok z mostka</li>
+      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port, <kbd>V</kbd> widok z mostka, <kbd>O</kbd> minimapa</li>
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
     <h4>Czego tu jeszcze nie ma</h4>
@@ -2209,7 +2229,9 @@ function buildUI() {
   $('#btnAll').onclick = () => { UI.min = !UI.min; applyUi(); };
   $('#btnTop').onclick = () => { UI.top = !UI.top; applyUi(); };
   $('#btnHud').onclick = () => { UI.hud = !UI.hud; applyUi(); };
-  let pm = null; try { pm = localStorage.getItem('kap.panel'); const u = JSON.parse(localStorage.getItem('kap.ui') || 'null'); if (u) { UI.top = u.top !== false; UI.hud = u.hud !== false; UI.min = !!u.min; } } catch (e) { /* pamięć przeglądarki niedostępna */ }
+  $('#btnMini').onclick = () => { UI.mini = !UI.mini; applyUi(); }; $('#mmClose').onclick = () => { UI.mini = false; applyUi(); };
+  initMinimap();
+  let pm = null; try { pm = localStorage.getItem('kap.panel'); const u = JSON.parse(localStorage.getItem('kap.ui') || 'null'); if (u) { UI.top = u.top !== false; UI.hud = u.hud !== false; UI.min = !!u.min; UI.mini = u.mini !== false; } } catch (e) { /* pamięć przeglądarki niedostępna */ }
   // domyślnie: komputer ma pełny panel, telefon w pionie kompaktowy (tyle zostaje mapy)
   setPanel(pm === 'full' || pm === 'compact' || pm === 'hidden' ? pm : (Math.min(window.innerWidth, window.innerHeight) < 520 ? 'compact' : 'full'));
   applyUi();
@@ -2302,7 +2324,7 @@ function initTouch() {
   setTouch(tm === 'on' || touchAuto, touchAuto);           // samoczynne włączenie zapamiętujemy, żeby panel nie był chowany przy każdym wejściu
 }
 
-const UI = { top: true, hud: true, min: false };
+const UI = { top: true, hud: true, min: false, mini: true };
 const PANEL_MODES = ['full', 'compact', 'hidden'];
 function setPanel(mode) {
   if (mode === true) mode = 'compact'; else if (mode === false) mode = 'full';          // zgodność ze starym wywołaniem
@@ -2318,8 +2340,8 @@ const cyclePanel = () => setPanel(PANEL_MODES[(PANEL_MODES.indexOf(document.docu
 // Kafelki nad mapą: pasek u góry (T), przyrządy i predykcja (Y), panel sterowania (P), sama mapa (I).
 function applyUi() {
   const r = document.documentElement.dataset;
-  r.top = UI.top ? 'on' : 'off'; r.hud = UI.hud ? 'on' : 'off'; r.ui = UI.min ? 'min' : 'full';
-  $('#btnTop').setAttribute('aria-pressed', String(UI.top)); $('#btnHud').setAttribute('aria-pressed', String(UI.hud)); $('#btnAll').setAttribute('aria-pressed', String(UI.min));
+  r.top = UI.top ? 'on' : 'off'; r.hud = UI.hud ? 'on' : 'off'; r.ui = UI.min ? 'min' : 'full'; r.mini = UI.mini ? 'on' : 'off';
+  $('#btnTop').setAttribute('aria-pressed', String(UI.top)); $('#btnHud').setAttribute('aria-pressed', String(UI.hud)); $('#btnAll').setAttribute('aria-pressed', String(UI.min)); $('#btnMini').setAttribute('aria-pressed', String(UI.mini));
   try { localStorage.setItem('kap.ui', JSON.stringify(UI)); } catch (e) { /* bez zapamiętania */ }
   layoutTiles();
 }
@@ -2492,6 +2514,7 @@ function onKey(e) {
   else if (k === 'k') toggleTouch();
   else if (k === 't') { UI.top = !UI.top; applyUi(); }
   else if (k === 'y') { UI.hud = !UI.hud; applyUi(); }
+  else if (k === 'o') { UI.mini = !UI.mini; applyUi(); }
   else if (e.key === '+' || e.key === '=') zoomBy(1.3);
   else if (e.key === '-') zoomBy(1 / 1.3);
   else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); used = false; }
@@ -2948,11 +2971,108 @@ function drawFrame() {
 }
 
 /* ============================================================
+   8b. MINIMAPA (canvas 2D): cały obszar portu z pozycją statku, konturami predykcji i kadrem głównej mapy
+   ============================================================ */
+// Warstwa stała (woda, ląd, nabrzeża) rysuje się raz na port, motyw i rozmiar; co klatkę HUD dochodzi tylko to, co się rusza.
+// Dotknięcie albo przeciąganie po minimapie przesuwa główną mapę (to samo, co ręczne odsunięcie kamery: kończy śledzenie statku i widok z mostka).
+const MM = { cv: null, ctx: null, st: null, key: '', w: 0, h: 0, k: 1, nc: 0, ec: 0, drag: false };
+const mmX = (e) => MM.w / 2 + (e - MM.ec) * MM.k, mmY = (n) => MM.h / 2 - (n - MM.nc) * MM.k;     // east, north → piksele CSS minimapy
+function initMinimap() {
+  const cv = MM.cv = $('#mmCv'); MM.ctx = cv.getContext('2d'); MM.st = document.createElement('canvas');
+  const pan = (ev) => {
+    if (!view) return;
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    setFollow(false); view.cx = MM.ec + (x - MM.w / 2) / MM.k; view.cy = -(MM.nc - (y - MM.h / 2) / MM.k);
+  };
+  cv.addEventListener('pointerdown', (ev) => { MM.drag = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* bez przechwytu */ } pan(ev); });
+  cv.addEventListener('pointermove', (ev) => { if (MM.drag) pan(ev); });
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { MM.drag = false; });
+  new ResizeObserver(() => { MM.key = ''; }).observe($('#minimap'));
+}
+// Obszar minimapy: kadr portu (PORT.focus) powiększony tak, by mieścił cel zadania: wyjście z portu kończy się często daleko na morzu, poza kadrem portu.
+// Liczony raz na zadanie (jest częścią klucza warstwy stałej), więc skala nie skacze, gdy statek płynie.
+function mmExtent() {
+  let [n0, n1, e0, e1] = PORT.focus; const m = app.mission, pts = [];
+  if (m && m.type === 'gate') pts.push(...m.gate);
+  else if (m && m.type === 'berth' && PORT.berths[m.berth]) pts.push(PORT.berths[m.berth].a, PORT.berths[m.berth].b);
+  for (const [n, e] of pts) { n0 = Math.min(n0, n); n1 = Math.max(n1, n); e0 = Math.min(e0, e); e1 = Math.max(e1, e); }
+  return [n0, n1, e0, e1].map(Math.round);
+}
+function mmRenderStatic(w, h, ext) {
+  const st = MM.st, P = PORT, [n0, n1, e0, e1] = ext, css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#808080';
+  st.width = Math.round(w * dpr); st.height = Math.round(h * dpr);
+  MM.w = w; MM.h = h; MM.nc = (n0 + n1) / 2; MM.ec = (e0 + e1) / 2; MM.k = Math.min(w / (e1 - e0), h / (n1 - n0)) * 0.94;
+  const c = st.getContext('2d'), land = css('--land'), sea = css('--sea'), edge = css('--landedge'), stone = css('--stone');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = land; c.fillRect(0, 0, w, h);
+  const path = (poly) => { c.beginPath(); for (let i = 0; i < poly.length; i++) { const x = mmX(poly[i][1]), y = mmY(poly[i][0]); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); };
+  c.lineJoin = 'round'; c.strokeStyle = edge; c.lineWidth = 2;
+  for (const wp of P.W) { path(wp.p); c.stroke(); }                           // obrys wody pod wypełnieniem: linia brzegowa
+  c.fillStyle = sea; for (const wp of P.W) { path(wp.p); c.fill(); }
+  for (const l of P.L) { path(l.p); c.fillStyle = l.k === 'shore' ? land : stone; c.fill(); c.lineWidth = 1; c.stroke(); }
+  c.strokeStyle = stone; c.lineWidth = 2.2; c.lineCap = 'round';
+  for (const q of P.qsegs) { c.beginPath(); c.moveTo(mmX(q.a[1]), mmY(q.a[0])); c.lineTo(mmX(q.b[1]), mmY(q.b[0])); c.stroke(); }
+}
+function updateMinimap() {
+  const box = $('#minimap');
+  if (!box || box.offsetParent === null || !PORT || !app.s || app.worldOpen) return;   // ukryta: nie rysuj
+  const cv = MM.cv, w = cv.clientWidth, h = cv.clientHeight;
+  const tiny = h < 56 || w < 56; if (tiny !== box.hasAttribute('data-tiny')) box.toggleAttribute('data-tiny', tiny);   // zbyt mało miejsca (niski telefon z wysoką kartą): kafelek znika zamiast zasłaniać przyciski
+  if (tiny) return;
+  const ext = mmExtent(), key = PORT.id + '|' + pal.key + '|' + w + 'x' + h + '|' + dpr + '|' + ext.join(',');
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); MM.key = ''; }
+  if (MM.key !== key) { mmRenderStatic(w, h, ext); MM.key = key; }
+  const c = MM.ctx, s = app.s, ship = app.ship, css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#808080';
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  c.globalAlpha = 0.9; c.drawImage(MM.st, 0, 0, w, h); c.globalAlpha = 1;
+  const accent = css('--accent'), predictC = css('--predict'), stbd = css('--stbd'), fg = css('--fg'), panelC = css('--panel');
+  const m = app.mission;
+  if (m && m.type === 'gate') { c.strokeStyle = stbd; c.lineWidth = 3; c.beginPath(); c.moveTo(mmX(m.gate[0][1]), mmY(m.gate[0][0])); c.lineTo(mmX(m.gate[1][1]), mmY(m.gate[1][0])); c.stroke(); }
+  if (m && m.type === 'berth' && PORT.berths[m.berth]) { const b = PORT.berths[m.berth]; c.strokeStyle = accent; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(mmX(b.a[1]), mmY(b.a[0])); c.lineTo(mmX(b.b[1]), mmY(b.b[0])); c.stroke(); }
+  if (app.pred && app.pred.path.length > 1) {                                    // kontury predykcji: tor 90 s
+    c.strokeStyle = predictC; c.lineWidth = 1.6; c.setLineDash([4, 3]); c.beginPath();
+    app.pred.path.forEach((q, i) => { const x = mmX(q.y), y = mmY(q.x); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    c.stroke(); c.setLineDash([]);
+  }
+  // kadr głównej mapy: wolny obszar (bez kafelków) rzutowany na świat, z obrotem kamery
+  if (view && view.free && game) {
+    const [fw, fh] = view.free, z = view.zoom, co = Math.cos(view.rot), sn = Math.sin(view.rot);
+    const pts = [[-fw / 2, -fh / 2], [fw / 2, -fh / 2], [fw / 2, fh / 2], [-fw / 2, fh / 2]].map(([dx, dy]) => {
+      const vx = dx * dpr, vy = dy * dpr, X = view.cx + (co * vx + sn * vy) / z, Y = view.cy + (-sn * vx + co * vy) / z;
+      return [mmX(X), mmY(-Y)];
+    });
+    if (Math.hypot(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1]) >= 10) {      // przy dużym przybliżeniu kadr jest kropką: wtedy zostaje sam znacznik statku
+      c.strokeStyle = accent; c.lineWidth = 1.6; c.fillStyle = accent; c.globalAlpha = 0.08; c.beginPath();
+      pts.forEach(([x, y], i) => { if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.fill(); c.globalAlpha = 1; c.stroke();
+    }
+  }
+  // statek: kadłub w skali (gdy widać) i znacznik kursu o stałej wielkości; znacznik nie wychodzi poza ramkę 7 px,
+  // a gdy statek jest naprawdę poza minimapą, jest przyklejony do krawędzi i przygaszony
+  const rx = mmX(s.y), ry = mmY(s.x), out = rx < 0 || rx > w || ry < 0 || ry > h;
+  const x = Math.max(7, Math.min(w - 7, rx)), y = Math.max(7, Math.min(h - 7, ry));
+  c.globalAlpha = out ? 0.65 : 1;
+  const sp = Math.sin(s.psi), cp = Math.cos(s.psi);
+  if (x === rx && y === ry && ship.L * MM.k >= 9) {
+    c.beginPath(); ship.outline.forEach(([bx, by], i) => {
+      const N = s.x + bx * cp - by * sp, E = s.y + bx * sp + by * cp, px = mmX(E), py = mmY(N); if (i) c.lineTo(px, py); else c.moveTo(px, py);
+    }); c.closePath(); c.fillStyle = fg; c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1;
+  }
+  c.beginPath(); c.moveTo(x + sp * 8, y - cp * 8); c.lineTo(x - sp * 5 + cp * 4.5, y + cp * 5 + sp * 4.5); c.lineTo(x - sp * 2.5, y + cp * 2.5); c.lineTo(x - sp * 5 - cp * 4.5, y + cp * 5 - sp * 4.5); c.closePath();
+  c.fillStyle = accent; c.fill(); c.lineWidth = 1.5; c.strokeStyle = panelC; c.stroke(); c.globalAlpha = 1;
+  // skala i północ
+  const NICE = [100, 200, 500, 1000, 2000, 5000, 10000], len = NICE.find((n) => n * MM.k >= 26) || 10000, bx0 = 8, by0 = h - 8;
+  c.strokeStyle = fg; c.lineWidth = 2; c.beginPath(); c.moveTo(bx0, by0 - 3); c.lineTo(bx0, by0); c.lineTo(bx0 + len * MM.k, by0); c.lineTo(bx0 + len * MM.k, by0 - 3); c.stroke();
+  c.font = '500 10px ui-monospace, monospace'; c.textBaseline = 'bottom'; c.lineWidth = 3; c.strokeStyle = panelC; c.fillStyle = fg;
+  const lt = len >= 1000 ? len / 1000 + ' km' : len + ' m'; c.strokeText(lt, bx0 + 2, by0 - 4); c.fillText(lt, bx0 + 2, by0 - 4);
+  c.textAlign = 'left'; c.textBaseline = 'top'; c.strokeText('N↑', 7, 5); c.fillText('N↑', 7, 5);
+}
+
+/* ============================================================
    9. PĘTLA PHASERA, WEJŚCIE (mysz, dotyk), HUD
    ============================================================ */
 let hudAt = 0;
 function updateHud(now) {
   if (now - hudAt < 70) return; hudAt = now;
+  updateMinimap();
   const s = app.s, ship = app.ship;
   const sog = Math.hypot(s.u, s.v) / KN;
   const astern = s.u < -0.05;                           // ruch wstecz: składowa wzdłużna ujemna
@@ -3715,7 +3835,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
      FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard };

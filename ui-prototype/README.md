@@ -83,6 +83,18 @@ Na polecenie użytkownika („tryb wyświetlania, że statek jest w środku mapy
 - **Przesuwanie mapy** w tym widoku jest wyłączone (statek ma zostać w środku); zoom (kółko, szczypanie, „+/−”) działa. Przycisk kamery za statkiem, `F` i `H` (cały port) wyłączają widok z mostka.
 - Test: `tests-e2e/headup-ui.mjs` (kamera Phasera sprawdzana niezależnie przez `getWorldPoint`: dziób u góry z dokładnością do 1e−5, statek w środku wolnego obszaru, rzutowanie napisów, kompas, klawiatura, pamięć po odświeżeniu, telefon).
 
+## Minimapa (2026-11-29)
+
+Na polecenie użytkownika („dodaj minimapę, z opcją chowania jej”).
+
+- **Kafelek** `#minimap` (canvas 2D, `section 8b` w `template.html`), w stylu pozostałych półprzezroczystych kafelków: pod przyrządami po lewej (184×132 px), na telefonie w pionie w lewym dolnym rogu nad skalą (116×88 px, wysokość ograniczona tak, by nie wchodzić pod przyciski mapy), w niskim poziomie 128×92 px nad skalą. Gdy zostaje mniej niż 56 px, kafelek chowa się sam (`data-tiny`, `visibility:hidden`).
+- **Obszar:** `mmExtent()` to kadr portu (`PORT.focus`) powiększony tak, by objąć cel zadania (linia wyjścia leży często kilka kilometrów od kadru portu; nabrzeże do dobicia już w nim jest); skala `k = min(w/ΔE, h/ΔN)·0,94`, północ u góry. Liczony raz na zadanie (część klucza warstwy stałej), więc skala nie skacze przy ruchu statku.
+- **Warstwa stała** (woda, ląd, kamień, nabrzeża) rysuje się do osobnego canvasu raz na port, motyw (jasny/ciemny), rozmiar i obszar; co klatkę HUD (70 ms) dochodzi tylko to, co się rusza: cel (zielona linia wyjścia, grube nabrzeże dobijania), tor predykcji (przerywany), **ramka głównej mapy** (wolny obszar bez kafelków rzutowany na świat z obrotem kamery, także w widoku z mostka; przy dużym przybliżeniu, gdy ramka byłaby kropką, zostaje sam znacznik statku), statek (kadłub w skali, gdy ma ≥ 9 px, i znacznik kursu o stałej wielkości w ramce 7 px od krawędzi; naprawdę poza obszarem jest przyklejony do krawędzi i przygaszony), skala (100 m … 10 km) i „N↑”.
+- **Dotknięcie/przeciąganie** (`pointer*` z przechwytem) ustawia środek głównej mapy w tym punkcie: `setFollow(false)` (kończy śledzenie i widok z mostka), potem `view.cx/cy`.
+- **Chowanie:** × w rogu, przycisk z mapką przy mapie (`#btnMini`, `aria-pressed`), klawisz `O`; tryb samej mapy (`I`) chowa ją razem z kafelkami. Stan w `kap.ui` (`mini`), `:root[data-mini="off"]`.
+- **Układ telefonu:** 10 przycisków mapy to teraz 3 kolumny × 4 rzędy na pionowym telefonie (5 × 2 przy pełnym panelu), „cały port” na końcu, żeby „+” i „−” stały obok siebie; kolumna przycisków nie wchodzi pod kompaktowy panel po prawej (360 px).
+- Test: `tests-e2e/minimap-ui.mjs`: piksele canvasu (znacznik statku, tor predykcji, cel, ramka z kamery Phasera), chowanie (×, przycisk, `O`, `I`), dotknięcie, pamięć po odświeżeniu, wszystkie 19 portów, ciemny motyw, telefon 390×844, 360×654 (stan „morze” i „przy nabrzeżu”: tam minimapa chowa się sama) i 704×285.
+
 ## Odbijanie od nabrzeża: odbijacze i szpring (2026-11-29)
 
 Na zgłoszenie użytkownika („problem z odbijaniem kutrem od nabrzeża, gdy wiatr przyciska do brzegu; może dodać jakąś opcję odbijania się; sprawdź w internecie, jak to działa w rzeczywistości”). Wybrana wersja: odbijacze i szpring (opcja A z propozycji). Źródła i technika: pamięć projektu `kapitanat-unberthing-research`.

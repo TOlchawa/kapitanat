@@ -206,6 +206,9 @@ details.why li::marker{color:var(--accent)}
 .compass{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);width:76px;text-align:center}
 .compass svg{display:block;width:76px;height:76px;background:var(--tile);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:50%}
 .compass .wt{font:500 11px var(--font-mono);margin-top:3px;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.compass{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* kompas to przycisk widoku z mostka */
+.compass:focus-visible svg{outline:2px solid var(--accent);outline-offset:2px}
+.compass[aria-pressed="true"] svg{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .mapctl{top:calc(var(--oy) + 98px);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}
 .mapctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
@@ -516,11 +519,12 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <p class="fc" id="lnMsg" hidden></p>
         </div>
       </div>
-      <div class="ov compass" id="compass">
+      <div class="ov compass" id="compass" role="button" tabindex="0" aria-pressed="false" aria-label="Widok z mostka: dziób zawsze u góry ekranu, świat się obraca" title="Kliknij kompas: widok z mostka (dziób zawsze u góry, mapa się obraca). Drugie kliknięcie wraca do północy u góry (V)">
         <svg viewBox="-38 -38 76 76" aria-hidden="true">
           <circle r="35" style="fill:none;stroke:var(--line);stroke-width:1"/>
-          <path d="M0 -33 L5 -22 L0 -25 L-5 -22 Z" style="fill:var(--fg)"/>
-          <text x="0" y="-14" text-anchor="middle" font-size="10" style="font-family:var(--font-mono);fill:var(--muted)">N</text>
+          <g id="compassN"><path d="M0 -33 L5 -22 L0 -25 L-5 -22 Z" style="fill:var(--fg)"/></g>
+          <text id="compassNt" x="0" y="-14" text-anchor="middle" dominant-baseline="central" font-size="10" style="font-family:var(--font-mono);fill:var(--muted)">N</text>
+          <path id="compassShip" d="M0 -11 L5 8 L0 5 L-5 8 Z" style="fill:var(--accent);opacity:.9;display:none"/>
           <g id="windArrow"><line x1="0" y1="20" x2="0" y2="-8" style="stroke:var(--assist);stroke-width:3;stroke-linecap:round"/><path d="M0 -17 L-7 -6 L7 -6 Z" style="fill:var(--assist)"/></g>
         </svg>
         <div class="wt num" id="windTxt">cisza</div>
@@ -693,6 +697,12 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
       <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
     </ul>
+    <h4>Widok z mostka</h4>
+    <ul>
+      <li><b>Kliknij kompas</b> (albo <kbd>V</kbd>): statek stoi w środku wolnej części mapy i jest zawsze skierowany dziobem do góry ekranu, a świat się obraca wokół niego, tak jak widzisz go z mostka. Drugie kliknięcie wraca do północy u góry.</li>
+      <li>Kompas obraca się razem ze światem: znacznik <b>N</b> pokazuje, gdzie jest północ, strzałka wiatru, skąd wieje, a niebieski trójkąt to statek (dziób u góry). Ramka kompasu świeci, gdy widok jest włączony; wybór jest zapamiętany w przeglądarce.</li>
+      <li>W tym widoku mapy nie da się przesuwać (statek ma zostać w środku): przybliżanie i oddalanie działa jak zwykle. Przycisk kamery za statkiem, <kbd>F</kbd> albo <kbd>H</kbd> (cały port) wyłączają widok z mostka. Napisy zostają poziome.</li>
+    </ul>
     <h4>Karta »Odbijanie od nabrzeża«</h4>
     <ul>
       <li>Pojawia się przy nabrzeżu (nie w zadaniu dobijania). Gdy wiatr dociska statek do kei, sama maszyna i ster nie wystarczą: dziób się nie odsunie, a rufa zahaczy o nabrzeże. Załogi robią wtedy tak jak w rzeczywistości: <b>szpring dziobowy</b>.</li>
@@ -738,7 +748,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li><kbd>←</kbd> <kbd>→</kbd> ster o 5° w lewo / w prawo, <kbd>C</kbd> ster na środek</li>
       <li><kbd>Q</kbd> <kbd>E</kbd> ster dziobowy, <kbd>Z</kbd> <kbd>X</kbd> holownik dziobowy, <kbd>N</kbd> <kbd>M</kbd> holownik rufowy (po 25 %)</li>
       <li><kbd>P</kbd> przełącza panel sterowania: pełny, kompaktowy (te same kontrolki, bez opisów) i ukryty; <kbd>T</kbd> pasek u góry, <kbd>Y</kbd> przyrządy, <kbd>I</kbd> sama mapa; w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
-      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port</li>
+      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port, <kbd>V</kbd> widok z mostka</li>
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
     <h4>Czego tu jeszcze nie ma</h4>
@@ -1665,7 +1675,7 @@ const app = {
   timeScale: 1, paused: false, acc: 0,
   contact: null, history: [], lastHist: 0,
   pred: null, predDirty: true, predAt: 0,
-  follow: true,
+  follow: true, headUp: false,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
   lines: [], lineMsg: null,
 };
@@ -2204,6 +2214,8 @@ function buildUI() {
   setPanel(pm === 'full' || pm === 'compact' || pm === 'hidden' ? pm : (Math.min(window.innerWidth, window.innerHeight) < 520 ? 'compact' : 'full'));
   applyUi();
   initTouch();
+  { const cp = $('#compass'); cp.onclick = () => setHeadUp(!app.headUp); cp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setHeadUp(!app.headUp); } };
+    let hm = null; try { hm = localStorage.getItem('kap.headup'); } catch (e) { /* pamięć niedostępna */ } setHeadUp(hm === 'on', false); }
   { const ro = new ResizeObserver(layoutTiles); ro.observe($('.hdr')); ro.observe($('.panel')); ro.observe($('#hud')); ro.observe($('#berth')); ro.observe($('#touch')); }
   window.addEventListener('resize', layoutTiles);
   // przyciski mapy
@@ -2472,6 +2484,7 @@ function onKey(e) {
   else if (k === 'b') rewind(15);
   else if (k === 'r') loadScenario();
   else if (k === 'f') setFollow(!app.follow);
+  else if (k === 'v') setHeadUp(!app.headUp);
   else if (k === 'h') fitPort();
   else if (k === 'w') openWorld();
   else if (k === 'p') cyclePanel();
@@ -2491,7 +2504,7 @@ function syncWind() {
   $('#windSpdTxt').textContent = f0.format(app.windSpd) + ' m/s · ' + f0.format(app.windSpd * 1.944) + ' kn';
   const d = app.windFrom; const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   $('#windDirTxt').textContent = String(d).padStart(3, '0') + '° (' + names[Math.round(d / 45) % 8] + ')';
-  $('#windArrow').setAttribute('transform', 'rotate(' + (d + 180) + ')');
+  syncCompass();
   $('#windTxt').textContent = app.windSpd > 0 ? f0.format(app.windSpd) + ' m/s z ' + String(d).padStart(3, '0') + '°' : 'cisza';
 }
 
@@ -2594,16 +2607,46 @@ function freeSize() {                       // obszar mapy nie przykryty kafelka
   const [w, h] = cssSize(), f = view && view.free;
   return f ? [Math.max(2, Math.min(w, f[0])), Math.max(2, Math.min(h, f[1]))] : [w, h];
 }
+// Punkt świata w środku kamery: statek (view.cx, cy) ma stać w wolnym obszarze, czyli o (ox, oy) od środka ekranu po obróceniu
+function camCenter() {
+  const c = Math.cos(view.rot), sn = Math.sin(view.rot), z = view.zoom;
+  return [view.cx - (c * view.ox + sn * view.oy) / z, view.cy - (-sn * view.ox + c * view.oy) / z];
+}
 function worldToCss(X, Y) {
-  const w = game.scale.width, h = game.scale.height;
-  return [((X - view.cx) * view.zoom + w / 2 + view.ox) / dpr, ((Y - view.cy) * view.zoom + h / 2 + view.oy) / dpr];
+  const w = game.scale.width, h = game.scale.height, c = Math.cos(view.rot), sn = Math.sin(view.rot), vx = (X - view.cx) * view.zoom, vy = (Y - view.cy) * view.zoom;
+  return [(vx * c - vy * sn + w / 2 + view.ox) / dpr, (vx * sn + vy * c + h / 2 + view.oy) / dpr];
 }
 // Największe przybliżenie zależy od statku: duży statek wystarczy oglądać z 3,2 px/m, a mały (motorówka, kuter) trzeba móc przybliżyć tak,
 // żeby kadłub zajmował większość wolnego obszaru (do 60 px/m), bo inaczej nie widać dobijania z dokładnością do metra.
 function maxZoomCss() { const L = app.ship ? app.ship.L : 100, [w, h] = freeSize(); return Math.max(3.2, Math.min(60, 0.8 * Math.min(w, h) / L)); }
 function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 16000 * dpr * 1.4; return Math.max(min, Math.min(maxZoomCss() * dpr, z)); }
 function zoomBy(k) { view.zoom = clampZoom(view.zoom * k); }
-function setFollow(v) { app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v)); }
+function setFollow(v) {
+  if (!v && app.headUp) setHeadUp(false);            // ręczne odsunięcie kamery kończy widok z mostka
+  app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v));
+}
+// Widok „z mostka” (head-up): statek stoi w środku wolnego obszaru mapy, zawsze dziobem do góry ekranu, a świat się obraca.
+// Kamera Phasera dostaje obrót −kurs (bez zwłoki, żeby dziób nie odchodził od góry); przejście ze stałą północą jest płynne (view.hu 0 → 1).
+function setHeadUp(v, remember = true) {
+  app.headUp = !!v;
+  $('#compass').setAttribute('aria-pressed', String(!!v));
+  if (v) { app.follow = true; $('#btnFollow').setAttribute('aria-pressed', 'true'); if (view) view.snapNext = true; }
+  if (remember) { try { localStorage.setItem('kap.headup', v ? 'on' : 'off'); } catch (e) { /* bez zapamiętania */ } }
+  syncCompass();
+}
+const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+// Obrót mapy na ekranie [rad]: − kurs razy stopień przejścia (przy hu = 1 dziób jest dokładnie u góry)
+function viewRot() { return view && app.s ? -wrapPi(app.s.psi) * view.hu : 0; }
+// Kompas pokazuje, gdzie jest północ i wiatr na obróconym ekranie; w widoku z mostka dochodzi znacznik statku.
+function syncCompass() {
+  const rr = view ? view.rot || 0 : 0, rot = rr / DEG, N = $('#compassN'), W = $('#windArrow'), sh = $('#compassShip'), Nt = $('#compassNt');
+  const tn = 'rotate(' + rot.toFixed(1) + ')', tw = 'rotate(' + (app.windFrom + 180 + rot).toFixed(1) + ')', hu = !!app.headUp || (view && view.hu > 0.02);
+  if (N._t !== tn) { N.setAttribute('transform', tn); N._t = tn; }
+  if (W._t !== tw) { W.setAttribute('transform', tw); W._t = tw; }
+  if (sh._v !== hu) { sh.style.display = hu ? '' : 'none'; sh._v = hu; }      // atrybut hidden nie działa na elementach SVG
+  const nx = (14 * Math.sin(rr)).toFixed(1), ny = (-14 * Math.cos(rr)).toFixed(1);    // litera N krąży po okręgu, ale zostaje pionowo
+  if (Nt._p !== nx + ny) { Nt.setAttribute('x', nx); Nt.setAttribute('y', ny); Nt._p = nx + ny; }
+}
 function fitPort() {
   const [w, h] = freeSize(); setFollow(false);
   const [n0, n1, e0, e1] = PORT.focus;                // obszar portu razem z podejściem
@@ -2694,8 +2737,10 @@ function drawStatic(g) {
 function drawGrid(g) {
   g.clear();
   const z = view.zoom, gw = game.scale.width, gh = game.scale.height;
-  const ccx = view.cx - view.ox / z, ccy = view.cy - view.oy / z;       // środek kamery (z przesunięciem o kafelki)
-  const wv = { x: ccx - gw / 2 / z, y: ccy - gh / 2 / z, right: ccx + gw / 2 / z, bottom: ccy + gh / 2 / z };
+  const [ccx, ccy] = camCenter();                                        // środek kamery (z przesunięciem o kafelki i obrotem)
+  const rc = Math.cos(view.rot), rs = Math.sin(view.rot), hx = gw / 2 / z, hy = gh / 2 / z;    // obrócony ekran: prostokąt ograniczający w świecie
+  const ex = Math.abs(hx * rc) + Math.abs(hy * rs), ey = Math.abs(hx * rs) + Math.abs(hy * rc);
+  const wv = { x: ccx - ex, y: ccy - ey, right: ccx + ex, bottom: ccy + ey };
   const NICE = [10, 50, 100, 500, 1000, 5000];
   const sp = NICE.find((n) => n * z / dpr >= 40) || 5000;
   const x0 = Math.floor(wv.x / sp) * sp, x1 = wv.right, y0 = Math.floor(wv.y / sp) * sp, y1 = wv.bottom;
@@ -3005,7 +3050,7 @@ function updateScale() {
 
 function startPhaser() {
   const [w0, h0] = cssSize();
-  view = { cx: 0, cy: 0, zoom: 0.6 * dpr, px: 1 / (0.6 * dpr) * dpr, snapNext: true, fitShip: true, ox: 0, oy: 0, oxT: 0, oyT: 0, free: null };
+  view = { cx: 0, cy: 0, zoom: 0.6 * dpr, px: 1 / (0.6 * dpr) * dpr, snapNext: true, fitShip: true, ox: 0, oy: 0, oxT: 0, oyT: 0, free: null, rot: 0, hu: app.headUp ? 1 : 0 };
   pal = readPal();
 
   class MapScene extends Phaser.Scene {
@@ -3029,7 +3074,7 @@ function startPhaser() {
         this._pd = 0;
         if (p.isDown && p.prevPosition) {
           const dx = p.x - p.prevPosition.x, dy = p.y - p.prevPosition.y;
-          if (Math.abs(dx) + Math.abs(dy) > 0) { if (app.follow) setFollow(false); view.cx -= dx / view.zoom; view.cy -= dy / view.zoom; }
+          if (Math.abs(dx) + Math.abs(dy) > 0 && !app.headUp) { if (app.follow) setFollow(false); view.cx -= dx / view.zoom; view.cy -= dy / view.zoom; }   // w widoku z mostka mapa stoi przy statku
         }
       });
       this.input.on('pointerup', () => { this._pd = 0; });
@@ -3062,13 +3107,17 @@ function startPhaser() {
         const [fw, fh] = freeSize(), k = dpr / view.zoom, pad = 24 + app.ship.L * view.zoom / dpr / 2, mx = Math.max(0, fw / 2 - pad) * k, my = Math.max(0, fh / 2 - pad) * k;
         tx += Math.max(-mx, Math.min(mx, (last.y - app.s.y) * 0.5)); ty += Math.max(-my, Math.min(my, -(last.x - app.s.x) * 0.5));
       }
+      if (app.headUp) { tx = app.s.y; ty = -app.s.x; }          // z mostka statek stoi dokładnie w środku, bez przesunięcia w stronę predykcji
       if (app.follow) {
-        if (view.snapNext) { view.cx = tx; view.cy = ty; view.snapNext = false; }
+        if (view.snapNext || (app.headUp && view.hu > 0.98)) { view.cx = tx; view.cy = ty; view.snapNext = false; }
         else { const k = Math.min(1, dt * 3); view.cx += (tx - view.cx) * k; view.cy += (ty - view.cy) * k; }
       }
       const cam = this.cameras.main;
+      const hT = app.headUp ? 1 : 0; view.hu = Math.abs(hT - view.hu) < 0.0008 ? hT : view.hu + (hT - view.hu) * Math.min(1, dt * 9);   // płynne wejście i wyjście z widoku z mostka
+      view.rot = viewRot(); syncCompass();
       const ke = Math.min(1, dt * 8); view.ox += (view.oxT - view.ox) * ke; view.oy += (view.oyT - view.oy) * ke;   // płynne przesunięcie przy chowaniu kafelków
-      cam.setZoom(view.zoom); cam.centerOn(view.cx - view.ox / view.zoom, view.cy - view.oy / view.zoom);
+      const cc = camCenter();
+      cam.setZoom(view.zoom); cam.setRotation(view.rot); cam.centerOn(cc[0], cc[1]);
       app.berthIdx = activeBerth(app.s);
       drawGrid(this.gGrid);
       drawFrame();
@@ -3666,7 +3715,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
      FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard };

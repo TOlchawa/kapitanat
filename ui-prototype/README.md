@@ -72,6 +72,17 @@ Na prośbę użytkownika („jak stateczek jest mały, trzeba zrobić lepszy zoo
 - **Układ:** wszystko u dołu (panel, predykcja, karta Dobijania, skala) stoi nad przyciskami (`--touch-b`, `--dock-b`), a kamera zostawia im pasek. W krótkim ekranie poziomym karta Dobijania stoi w rzędzie przycisków, między blokiem steru i maszyny (`data-tb="beside"`), a prawy blok przycisków omija kolumnę kompasu i przycisków mapy (`--ctl-w`, `--dock-r`).
 - Test: `tests-e2e/touch-ui.mjs`.
 
+## Widok „z mostka” (head-up) (2026-11-29)
+
+Na polecenie użytkownika („tryb wyświetlania, że statek jest w środku mapy i zawsze skierowany dziobem do góry ekranu, a reszta świata się obraca, czyli punkt widzenia z mostka kapitańskiego; uruchamiany kliknięciem na kompas”).
+
+- **Włączanie:** kliknięcie kompasu (jest przyciskiem: `role="button"`, `tabindex`, `aria-pressed`, Enter i spacja) albo klawisz `V`. Wybór zapamiętany w `localStorage` (`kap.headup`).
+- **Kamera:** `view.rot = −kurs · view.hu` (`viewRot`), gdzie `view.hu` płynnie przechodzi 0 → 1 przy włączaniu (wyłączanie odwrotnie), a przy `hu = 1` obrót jest dokładnie −kurs, bez zwłoki. `cam.setRotation(view.rot)`, a środek kamery to `camCenter()`: punkt świata przesunięty o `(ox, oy)` obrócone do układu świata, więc statek stoi w środku **wolnego obszaru** (poza kafelkami), nie całego ekranu. W tym widoku kamera nie przesuwa się w stronę predykcji (statek dokładnie w środku).
+- **Rzutowanie napisów i siatki:** `worldToCss` uwzględnia obrót; siatka (`drawGrid`) liczy prostokąt ograniczający obróconego ekranu. Napisy zostają poziome (są w HTML, nie w kamerze).
+- **Kompas** (`syncCompass`): grupa `#compassN` (strzałka północy) i `#windArrow` obracają się o `view.rot`, litera N krąży po okręgu, ale zostaje pionowo; w widoku z mostka pojawia się znacznik statku (dziób u góry), a ramka kompasu świeci.
+- **Przesuwanie mapy** w tym widoku jest wyłączone (statek ma zostać w środku); zoom (kółko, szczypanie, „+/−”) działa. Przycisk kamery za statkiem, `F` i `H` (cały port) wyłączają widok z mostka.
+- Test: `tests-e2e/headup-ui.mjs` (kamera Phasera sprawdzana niezależnie przez `getWorldPoint`: dziób u góry z dokładnością do 1e−5, statek w środku wolnego obszaru, rzutowanie napisów, kompas, klawiatura, pamięć po odświeżeniu, telefon).
+
 ## Odbijanie od nabrzeża: odbijacze i szpring (2026-11-29)
 
 Na zgłoszenie użytkownika („problem z odbijaniem kutrem od nabrzeża, gdy wiatr przyciska do brzegu; może dodać jakąś opcję odbijania się; sprawdź w internecie, jak to działa w rzeczywistości”). Wybrana wersja: odbijacze i szpring (opcja A z propozycji). Źródła i technika: pamięć projektu `kapitanat-unberthing-research`.

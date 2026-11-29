@@ -197,6 +197,12 @@ details.why li::marker{color:var(--accent)}
 .berth .fc b{font-weight:600}
 .berth .fc.ok b{color:var(--stbd)}
 .berth .fc.bad b{color:var(--danger)}
+#linesBox{margin-top:8px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+#berthBody[hidden]+#linesBox{margin-top:0;padding-top:0;border-top:0}
+.lnbtn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lnbtn .btn{height:28px;padding:0 8px;font-size:12px;flex:1 1 auto;pointer-events:auto}   /* karta jest nakładką bez myszy; tylko przyciski łapią klik */
+.lnbtn .btn[hidden]{display:none}
+.berth .fc.lnwarn{color:var(--predict)}
 .compass{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);width:76px;text-align:center}
 .compass svg{display:block;width:76px;height:76px;background:var(--tile);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:50%}
 .compass .wt{font:500 11px var(--font-mono);margin-top:3px;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
@@ -490,7 +496,26 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <div><dt>Wzdłuż u</dt><dd><span id="hU">0,0</span> <small>kn</small></dd></div>
       </dl>
       <div class="ov pred" id="pred"></div>
-      <div class="ov berth" id="berth" hidden aria-live="polite"></div>
+      <div class="ov berth" id="berth" hidden>
+        <div id="berthBody" aria-live="polite"></div>
+        <div id="linesBox" hidden>
+          <h3>Odbijanie od nabrzeża</h3>
+          <p class="verdict" id="lnHint" data-tone="warn"></p>
+          <table>
+            <tr><td>Burta od nabrzeża</td><td class="v" id="lnGap">0,0 m</td></tr>
+            <tr><td>Rufa od kei (kąt)</td><td class="v" id="lnAng">0°</td></tr>
+            <tr><td>Wiatr na nabrzeże</td><td class="v" id="lnWind">0,0 m/s</td></tr>
+            <tr><td>Odbijacze (nacisk)</td><td class="v" id="lnFend">0 kN</td></tr>
+            <tr><td>Napięcie liny</td><td class="v" id="lnTen">brak liny</td></tr>
+          </table>
+          <div class="lnbtn">
+            <button class="btn" id="lnBow" type="button" aria-pressed="false" title="Lina z dziobu do pachołka z tyłu: trzyma dziób przy kei, gdy dajesz naprzód">Szpring dziobowy</button>
+            <button class="btn" id="lnStern" type="button" aria-pressed="false" title="Lina z rufy do pachołka z przodu: trzyma rufę przy kei, gdy dajesz wstecz">Szpring rufowy</button>
+            <button class="btn" id="lnOff" type="button" title="Puść wszystkie liny (zdejmij z pachołków)">Puść liny</button>
+          </div>
+          <p class="fc" id="lnMsg" hidden></p>
+        </div>
+      </div>
       <div class="ov compass" id="compass">
         <svg viewBox="-38 -38 76 76" aria-hidden="true">
           <circle r="35" style="fill:none;stroke:var(--line);stroke-width:1"/>
@@ -667,6 +692,13 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <ul>
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
       <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
+    </ul>
+    <h4>Karta »Odbijanie od nabrzeża«</h4>
+    <ul>
+      <li>Pojawia się przy nabrzeżu (nie w zadaniu dobijania). Gdy wiatr dociska statek do kei, sama maszyna i ster nie wystarczą: dziób się nie odsunie, a rufa zahaczy o nabrzeże. Załogi robią wtedy tak jak w rzeczywistości: <b>szpring dziobowy</b>.</li>
+      <li>Technika: podaj szpring dziobowy, daj maszynę lekko naprzód i ster w stronę kei. Dziób opiera się na odbijaczu, a rufa odchodzi od kei. Gdy rufa odeszła o około 30°, puść liny, cofaj, aż burta będzie ponad 3 m od kei, i dopiero wtedy płyń naprzód.</li>
+      <li>Odbijacze przyjmują lekkie dotknięcie nabrzeża (do 0,4 m/s) bez kończenia próby; mocniejsze uderzenie, brzeg bez nabrzeża albo dobijanie w zadaniu kończą próbę jak dotąd. Lina pęka, gdy obciążenie przekroczy jej wytrzymałość (około 8 % wyporności w tonach siły).</li>
+      <li>Szpring rufowy trzyma rufę przy kei i przydaje się głównie do ściągania rufy. Zwykle łatwiej odejść na szpringu dziobowym.</li>
     </ul>
     <h4>Mapa na cały ekran i kafelki</h4>
     <ul>
@@ -909,8 +941,9 @@ const app = {
   pred: null, predDirty: true, predAt: 0,
   follow: true,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
+  lines: [], lineMsg: null,
 };
-const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd] };
+const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: () => [app.windFrom, app.windSpd], ext: (s, ship) => extForces(s, ship) };
 
 // kBank = 0,01: wartość dobrana jakościowo w eksperymentach z design doca (exp3.mjs); domyślne 0,15 z rdzenia jest zbyt mocne.
 const getShip = (key, ld) => buildShip(SHIPS[key], ld, Object.assign({}, CALIB[key + '.' + ld], { kBank: 0.01 }));
@@ -997,19 +1030,21 @@ function decorFor(key) {
 function detectContact(ship, s) {
   const c = Math.cos(s.psi), sn = Math.sin(s.psi);
   const pts = ship.contactPts;
-  let best = null;
+  let best = null, deep = 0;
   for (let k = 0; k < pts.length; k++) {
     const bx = pts[k][0], by = pts[k][1];
     const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
     const kd = landKind(n, e);
     if (!kd) continue;
     const ed = nearestEdge(n, e), nn = ed.nn;
+    if (ed.dist > deep) deep = ed.dist;
     const ub = s.u - s.r * by, vb = s.v + s.r * bx;               // prędkość punktu kadłuba w osiach statku
     const vN = ub * c - vb * sn, vE = ub * sn + vb * c;
     const vin = -(vN * nn[0] + vE * nn[1]);
     if (!best || vin > best.vin) best = { kd, vin: Math.max(vin, 0), nn, n, e, pen: ed.dist, q: ed.q };
   }
   if (!best) return null;
+  best.deep = deep;                                              // najgłębsze wejście punktu kadłuba w ląd [m]
   let quay = false, berth = -1;
   for (const q of PORT.qsegs) if (segDist(best.q[0], best.q[1], q.a, q.b) <= 3) { quay = true; break; }
   if (quay) PORT.berths.forEach((b, i) => { if (berth < 0 && segDist(best.q[0], best.q[1], b.a, b.b) <= 3) berth = i; });
@@ -1072,6 +1107,163 @@ function berthHtml(m, P, name) {
 }
 
 /* ============================================================
+   4b. ODBIJACZE I LINY CUMOWNICZE (odbijanie od nabrzeża przy wietrze)
+   ============================================================ */
+// Lekki kontakt burty z nabrzeżem przyjmują odbijacze (sprężyna z tłumieniem i tarciem), więc statek może stać dociśnięty wiatrem do kei;
+// próbę kończy dopiero uderzenie mocniejsze niż FENDER.soft albo inny brzeg niż nabrzeże (i zawsze przy zadaniu typu dobijanie).
+// Szpring to jednostronna sprężyna (lina) między kluczem na dziobie lub rufie a pachołkiem na nabrzeżu: ciągnie tylko wtedy, gdy jest naprężona,
+// ma tłumienie i pęka powyżej wytrzymałości. Siły wchodzą do kroku fizyki przez env.ext (sim.mjs), więc predykcja liczy je tak samo jak gra.
+const FENDER = { omega: 1.2, zeta: 0.8, nRef: 8, mu: 0.3, soft: 0.4, maxPen: 1.2 };
+const LINE = { mblPerKg: 0.08 * 9.81, mblMax: 2.5e6, strain: 0.06, atWork: 0.3, zeta: 0.3, reach: 6, along: 0.5 };
+const lineMbl = (ship) => Math.min(LINE.mblMax, LINE.mblPerKg * ship.disp);
+// Najbliższe nabrzeże w zasięgu statku (indeks w PORT.qsegs albo −1); wynik trzyma stan i odświeża go co 0,5 s symulacji.
+function quayNear(s, ship, fresh) {
+  if (!fresh && s.nqT !== undefined && s.t - s.nqT >= 0 && s.t - s.nqT < 0.5) return s.nqI;
+  let bi = -1, bd = ship.L / 2 + 12;
+  PORT.qsegs.forEach((q, i) => {
+    const d = segDist(s.x, s.y, q.a, q.b);
+    if (d < bd && (s.x - q.a[0]) * q.w[0] + (s.y - q.a[1]) * q.w[1] > -2) { bd = d; bi = i; }
+  });
+  s.nqT = s.t; s.nqI = bi;
+  return bi;
+}
+// Odbijacze: siły w punktach kadłuba, które weszły za linię nabrzeża. Zwraca sumę sił normalnych [N]; przy out = null tylko ją liczy.
+function fenderForces(s, ship, q, out) {
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi), m = ship.disp + ship.may, Kt = m * FENDER.omega * FENDER.omega;
+  const kp = Kt / FENDER.nRef, cp = 2 * FENDER.zeta * Math.sqrt(Kt * m) / FENDER.nRef, pts = ship.contactPts;
+  let sum = 0;
+  for (let k = 0; k < pts.length; k++) {
+    const bx = pts[k][0], by = pts[k][1];
+    const n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
+    const d = (n - q.a[0]) * q.w[0] + (e - q.a[1]) * q.w[1];
+    if (d >= 0) continue;
+    const t = (n - q.a[0]) * q.t[0] + (e - q.a[1]) * q.t[1];
+    if (t < -1 || t > q.len + 1) continue;
+    const ub = s.u - s.r * by, vb = s.v + s.r * bx, vN = ub * c - vb * sn, vE = ub * sn + vb * c;
+    const vin = -(vN * q.w[0] + vE * q.w[1]), vt = vN * q.t[0] + vE * q.t[1];
+    const Fn = kp * (-d) + cp * Math.max(vin, 0), Ff = -FENDER.mu * Fn * Math.tanh(vt / 0.05);
+    sum += Fn;
+    if (out) out.push({ x: bx, y: by, fn: Fn * q.w[0] + Ff * q.t[0], fe: Fn * q.w[1] + Ff * q.t[1] });
+  }
+  return sum;
+}
+// Napięcie liny: sprężyna jednostronna z tłumieniem (sztywność tak, że 30% wytrzymałości daje 6% wydłużenia).
+function lineTension(s, ship, ln) {
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  const an = s.x + ln.A[0] * c - ln.A[1] * sn, ae = s.y + ln.A[0] * sn + ln.A[1] * c;
+  const dn = ln.P[0] - an, de = ln.P[1] - ae, len = Math.hypot(dn, de) || 1e-6, ext = len - ln.L0;
+  if (ext <= 0) return { T: 0, un: dn / len, ue: de / len, len };
+  const ub = s.u - s.r * ln.A[1], vb = s.v + s.r * ln.A[0], vN = ub * c - vb * sn, vE = ub * sn + vb * c;
+  const er = -(vN * dn + vE * de) / len, m = ship.disp + ship.may;
+  const ks = LINE.atWork * ln.mbl / (LINE.strain * ln.L0), cs = 2 * LINE.zeta * Math.sqrt(ks * m);
+  return { T: Math.max(0, ks * ext + cs * er), un: dn / len, ue: de / len, len };
+}
+function extForces(s, ship) {
+  if (!PORT || !PORT.qsegs) return null;
+  const out = [], dock = app.mission && app.mission.type === 'berth', qi = dock ? -1 : quayNear(s, ship);   // w dobijaniu pierwszy kontakt jest oceną i kończy próbę, więc odbijacze nie zmieniają jego prędkości
+  if (qi >= 0) fenderForces(s, ship, PORT.qsegs[qi], out);
+  for (const ln of app.lines) {
+    const l = lineTension(s, ship, ln);
+    if (l.T > 0) { const T = Math.min(l.T, ln.mbl); out.push({ x: ln.A[0], y: ln.A[1], fn: T * l.un, fe: T * l.ue }); }
+  }
+  return out;
+}
+// Czy kontakt kończy próbę: tak, jeśli to nie nabrzeże, uderzenie jest mocne, albo zadaniem jest dobijanie (tam pierwszy kontakt to ocena).
+const contactHard = (hit) => !hit || hit.kind !== 'quay' || (app.mission && app.mission.type === 'berth') || hit.vin > FENDER.soft || hit.deep > FENDER.maxPen;
+// Stan przy nabrzeżu dla karty „Odbijanie”: odległość burty, kąt rufy względem dziobu, siła odbijaczy, strona nabrzeża.
+function quayState(s, ship) {
+  if (!PORT || !PORT.qsegs) return null;
+  const qi = quayNear(s, ship, true); if (qi < 0) return null;
+  const q = PORT.qsegs[qi], c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  const ys = Math.sign(q.w[0] * sn - q.w[1] * c) || 1;                  // + : nabrzeże po prawej burcie
+  const dOf = (bx, by) => ((s.x + bx * c - by * sn) - q.a[0]) * q.w[0] + ((s.y + bx * sn + by * c) - q.a[1]) * q.w[1];
+  let gap = 1e9; for (const [bx, by] of ship.outline) gap = Math.min(gap, dOf(bx, by));
+  const bowG = dOf(0.45 * ship.L, ys * ship.B / 2), sternG = dOf(-0.45 * ship.L, ys * ship.B / 2);
+  const ang = Math.atan2(sternG - bowG, 0.9 * ship.L) / DEG;           // + : rufa odeszła od nabrzeża bardziej niż dziób
+  return { qi, q, ys, gap, ang, fender: fenderForces(s, ship, q, null), name: q.name || null };
+}
+function attachLine(kind) {
+  const s = app.s, ship = app.ship, st = quayState(s, ship);
+  const say = (txt) => { app.lineMsg = { txt, until: performance.now() + 5000 }; };
+  if (!st) { say('Za daleko od nabrzeża, żeby podać linię.'); return false; }
+  if (st.gap > LINE.reach) { say('Za daleko, żeby podać linię (' + f1.format(st.gap) + ' m, najwyżej ' + LINE.reach + ' m).'); return false; }
+  if (Math.hypot(s.u, s.v) > 1.5) { say('Statek płynie za szybko, żeby podać linię.'); return false; }
+  const q = st.q, c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  const ax = (kind === 'bow' ? 0.42 : -0.42) * ship.L, ay = st.ys * (ship.B / 2 - 0.3);
+  const an = s.x + ax * c - ay * sn, ae = s.y + ax * sn + ay * c;
+  const fwd = Math.sign(c * q.t[0] + sn * q.t[1]) || 1;                   // zwrot kursu względem osi nabrzeża
+  const tA = (an - q.a[0]) * q.t[0] + (ae - q.a[1]) * q.t[1];
+  const tP = Math.max(0.5, Math.min(q.len - 0.5, tA + (kind === 'bow' ? -fwd : fwd) * LINE.along * ship.L));   // dziobowy biegnie do tyłu, rufowy do przodu
+  const P = [q.a[0] + q.t[0] * tP, q.a[1] + q.t[1] * tP];
+  const L0 = Math.hypot(P[0] - an, P[1] - ae);
+  app.lines = app.lines.filter((l) => l.kind !== kind);
+  app.lines.push({ kind, A: [ax, ay], P, L0, mbl: lineMbl(ship) });
+  app.lineMsg = null; rec('lin', 1); markDirty();
+  return true;
+}
+function releaseLine(kind) {
+  const n = app.lines.length;
+  app.lines = kind ? app.lines.filter((l) => l.kind !== kind) : [];
+  if (app.lines.length !== n) { app.lineMsg = null; rec('lin', 0); markDirty(); }
+}
+function toggleLine(kind) { if (app.lines.some((l) => l.kind === kind)) releaseLine(kind); else attachLine(kind); }
+// Lina pęka, gdy napięcie przekroczy wytrzymałość (wywołanie po każdej klatce symulacji).
+function checkLines() {
+  for (const ln of app.lines.slice()) {
+    if (lineTension(app.s, app.ship, ln).T > ln.mbl) {
+      app.lines = app.lines.filter((l) => l !== ln);
+      app.lineMsg = { txt: 'Lina pękła: za duże obciążenie. Mniej maszyny albo wolniej na linie.', until: performance.now() + 8000 }; markDirty();
+    }
+  }
+}
+
+// Podpowiedź do karty „Odbijanie”: kolejny krok techniki (szpring dziobowy, rufa na kąt około 30°, wstecz od kei, naprzód).
+function lineHint(qs, s, ship, press) {
+  const bow = app.lines.find((l) => l.kind === 'bow'), stern = app.lines.find((l) => l.kind === 'stern');
+  const a = f0.format(Math.abs(qs.ang)), ang = qs.ang;
+  if (bow) {
+    if (app.nu <= 0.03) return ['warn', 'Szpring dziobowy podany. Daj maszynę lekko naprzód i ster w stronę kei: dziób oprze się na odbijaczu, a rufa wyjdzie.'];
+    if (ang < 25) return ['warn', 'Szpring trzyma dziób. Trzymaj maszynę naprzód i ster w stronę kei, aż rufa odejdzie o około 30° (teraz ' + (ang > 0 ? a : '0') + '°).'];
+    return ['ok', 'Rufa odeszła o ' + a + '°. Puść liny, daj wstecz i cofaj, aż burta będzie ponad 3 m od kei; potem naprzód.'];
+  }
+  if (stern) return ['warn', 'Szpring rufowy trzyma rufę przy kei. Dziób odejdzie dopiero, gdy ster albo wiatr go odepchną. Zwykle łatwiej odejść na szpringu dziobowym.'];
+  if (qs.gap > LINE.reach) return qs.gap > 8 ? ['ok', 'Burta jest ' + f0.format(qs.gap) + ' m od kei. Płyń naprzód i skręć od nabrzeża, jeśli droga wolna.'] : ['warn', 'Burta jest ' + f1.format(qs.gap) + ' m od kei. Linę podasz z odległości do ' + LINE.reach + ' m.'];
+  if (ang >= 12 && qs.gap < 3) return ['ok', 'Rufa jest odsunięta o ' + a + '°. Daj wstecz, aż burta będzie ponad 3 m od kei, potem naprzód.'];
+  if (press >= 1) return ['warn', 'Wiatr dociska statek do nabrzeża (' + f1.format(press) + ' m/s). Podaj szpring dziobowy: maszyna naprzód ze sterem w stronę kei odsunie rufę.'];
+  return ['ok', 'Wiatr nie dociska statku do nabrzeża. Szpring dziobowy odsuwa rufę od kei; możesz też odejść bez liny, powoli i bez ostrego steru.'];
+}
+function updateLinesCard(qs, s, ship) {
+  const set = (sel, t) => { const el = $(sel); if (el.textContent !== t) el.textContent = t; };
+  const wb = (app.windFrom + 180) * DEG, press = app.windSpd * -(Math.cos(wb) * qs.q.w[0] + Math.sin(wb) * qs.q.w[1]);   // składowa wiatru w stronę kei, + = dociska
+  const [tone, txt] = lineHint(qs, s, ship, press), hint = $('#lnHint');
+  if (hint.dataset.tone !== tone) hint.dataset.tone = tone;
+  set('#lnHint', txt);
+  set('#lnGap', f1.format(Math.max(0, qs.gap)) + ' m');
+  set('#lnAng', (qs.ang > 0.5 ? '' : qs.ang < -0.5 ? '−' : '') + f0.format(Math.abs(qs.ang)) + '°' + (qs.ang > 0.5 ? ' rufa na zewnątrz' : qs.ang < -0.5 ? ' dziób na zewnątrz' : ''));
+  set('#lnWind', (press >= 0 ? 'dociska ' : 'odpycha ') + f1.format(Math.abs(press)) + ' m/s');
+  set('#lnFend', qs.fender > 50 ? f0.format(qs.fender / 1000) + ' kN' : (qs.gap < 0.3 ? 'przy odbijaczach' : '0 kN'));
+  set('#lnTen', app.lines.length ? app.lines.map((l) => { const T = lineTension(s, ship, l).T; return (l.kind === 'bow' ? 'dziobowa ' : 'rufowa ') + f0.format(T / 1000) + ' kN (' + f0.format(100 * T / l.mbl) + ' %)'; }).join(', ') : 'brak liny');
+  for (const [id, kind, nm] of [['#lnBow', 'bow', 'dziobowy'], ['#lnStern', 'stern', 'rufowy']]) {
+    const on = app.lines.some((l) => l.kind === kind), b = $(id);
+    set(id, (on ? 'Puść szpring ' : 'Szpring ') + nm);
+    if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+  }
+  const off = $('#lnOff'); if (off.hidden === (app.lines.length > 0)) off.hidden = app.lines.length === 0;
+  const msg = $('#lnMsg'), ok = app.lineMsg && app.lineMsg.until > performance.now();
+  if (msg.hidden === !!ok) msg.hidden = !ok;
+  if (ok) set('#lnMsg', app.lineMsg.txt);
+}
+// Liny na mapie: od kluczy na burcie do pachołków na nabrzeżu; kolor i grubość rosną z napięciem, luźna lina jest przerywana.
+function drawLines(g, ship, s) {
+  for (const ln of app.lines) {
+    const t = lineTension(s, ship, ln), a = bw(s, ln.A[0], ln.A[1]), p = WX(ln.P[0], ln.P[1]), fr = Math.min(1, t.T / ln.mbl), px = view.px;
+    if (t.T > 0) { g.lineStyle(px * (2 + 3 * fr), fr > 0.6 ? pal.danger : fr > 0.2 ? pal.predict : pal.accent, 0.95); g.lineBetween(a.x, a.y, p.x, p.y); }
+    else { g.lineStyle(px * 1.6, pal.accent, 0.85); dashLine(g, [a, p], px * 5, px * 4); }
+    g.fillStyle(pal.accent, 1); g.fillCircle(p.x, p.y, px * 3.5);
+  }
+}
+
+/* ============================================================
    5. STEROWANIE, PREDYKTOR, PĘTLA SYMULACJI
    ============================================================ */
 function makeCtl() {
@@ -1095,14 +1287,14 @@ function predict() {
       const t = i / 60;
       out.path.push({ x: s.x, y: s.y, psi: s.psi, t });
       const hit = detectContact(ship, s);
-      if (hit) { out.contact = { t, hit, st: snap(s) }; break; }
+      if (hit && contactHard(hit)) { out.contact = { t, hit, st: snap(s) }; break; }
       if (t % 30 === 0) out.marks.push({ t, st: snap(s) });
     }
   }
   return out;
 }
 
-function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s) }); if (app.history.length > 240) app.history.shift(); }
+function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s), lines: app.lines.map((l) => ({ ...l })) }); if (app.history.length > 240) app.history.shift(); }
 
 function onContact(hit) {
   const s = app.s;
@@ -1126,7 +1318,7 @@ function advance(dt) {
   }
   if (app.acc >= DT) app.acc = 0;
   const hit = detectContact(app.ship, app.s);
-  if (hit) onContact(hit); else { trackRun(); checkMission(px, py); }
+  if (hit && contactHard(hit)) onContact(hit); else { checkLines(); trackRun(); checkMission(px, py); }
 }
 
 // Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
@@ -1151,6 +1343,7 @@ function rewind(seconds) {
   if (!app.history.length) return;
   if (app.run) app.run.rewound = true;                 // cofnięcie czasu = trening, bez punktów
   app.s = cloneState(app.history[idx].s);
+  app.lines = (app.history[idx].lines || []).map((l) => ({ ...l }));
   app.history.length = idx + 1;
   app.lastHist = app.s.t;
   app.contact = null; app.acc = 0; app.missionDone = false; setPaused(false);
@@ -1186,7 +1379,7 @@ function loadScenario() {
   const nu = app.nu;
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
-  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; setPaused(false);
+  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.lines = []; app.lineMsg = null; setPaused(false);
   app.berthIdx = activeBerth(app.s);
   pushHist();
   startRun(); refreshLocks(); syncJob();
@@ -1208,6 +1401,7 @@ function buildUI() {
   selShip.onchange = () => { if (app.job) { selShip.value = app.shipKey; return; } app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
   selLoad.onchange = () => { if (app.job) { selLoad.value = app.loading; return; } app.loading = selLoad.value; loadScenario(); };
   selScen.onchange = () => { if (app.job) { selScen.value = String(app.scen); return; } app.scen = +selScen.value; loadScenario(); };
+  $('#lnBow').onclick = () => toggleLine('bow'); $('#lnStern').onclick = () => toggleLine('stern'); $('#lnOff').onclick = () => releaseLine();
 
   // przyspieszenie czasu
   const seg = $('#segSpeed');
@@ -1958,6 +2152,7 @@ function drawFrame() {
   drawShipBody(g, ship, s, null);
   drawRudder(g, ship, s, steerRot() ? s.rudder / DEG : app.rudder);
   drawAssist(g, ship, s, ctl);
+  drawLines(g, ship, s);
   drawLateral(g, ship, s);
   drawMotion(g, ship, s);
   const bi = app.berthIdx;
@@ -2037,15 +2232,23 @@ function updateHud(now) {
   if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
   if (ship.thrusterF > 0) { const te = 1 / (1 + Math.pow(s.u / 2, 2)); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
   $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s.';
-  // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m
-  const bi = app.berthIdx, box = $('#berth');
-  let show = false;
-  if (bi >= 0) {
+  // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m (nie w zadaniu „wyjście”, tam liczy się odbijanie);
+  // karta odbijania: przy nabrzeżu w zasięgu liny albo gdy liny są podane
+  const bi = app.berthIdx, box = $('#berth'), bb = $('#berthBody'), lb = $('#linesBox');
+  const gate = app.mission && app.mission.type === 'gate';
+  let showB = false;
+  if (bi >= 0 && !gate) {
     const bm = berthMetrics(ship, s, bi);
-    show = !app.contact && bm.near && bm.gap < 400 && bm.gap > -1;
-    if (show) { const h = berthHtml(bm, app.pred, PORT.berths[bi].name); if (box._h !== h) { box.innerHTML = h; box._h = h; } }
+    showB = !app.contact && bm.near && bm.gap < 400 && bm.gap > -1;
+    if (showB) { const h = berthHtml(bm, app.pred, PORT.berths[bi].name); if (bb._h !== h) { bb.innerHTML = h; bb._h = h; } }
   }
-  if (box.hidden === show) box.hidden = !show;
+  if (bb.hidden === showB) bb.hidden = !showB;
+  const qs = !app.contact && !(app.mission && app.mission.type === 'berth') ? quayState(s, ship) : null;
+  const showL = !!qs && (qs.gap <= LINE.reach + 14 || app.lines.length > 0);
+  if (showL) updateLinesCard(qs, s, ship);
+  if (lb.hidden === showL) lb.hidden = !showL;
+  const showBox = showB || showL;
+  if (box.hidden === showBox) box.hidden = !showBox;
   // tabela predykcji
   renderPred();
 }
@@ -2739,7 +2942,8 @@ function boot() {
   openWorld('jobs');
   window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
-    J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob };
+    J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

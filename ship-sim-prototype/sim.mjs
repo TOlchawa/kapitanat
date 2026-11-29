@@ -307,6 +307,12 @@ export function step(s, ship, ctl, env, dt) {
       X += fx; Y += fy; N += tg.x * fy - tg.y * fx;
     }
   }
+  // siły zewnętrzne zależne od stanu (odbijacze nabrzeża, liny cumownicze): env.ext(s, ship, dt) → [{x, y, fn, fe}]:
+  // punkt przyłożenia w osiach kadłuba [m] i siła w osiach świata (północ, wschód) [N]
+  if (env.ext) {
+    const fl = env.ext(s, ship, dt);
+    if (fl) for (let i = 0; i < fl.length; i++) { const f = fl[i], fx = f.fn * cps + f.fe * sps, fy = -f.fn * sps + f.fe * cps; X += fx; Y += fy; N += f.x * fy - f.y * fx; }
+  }
   // brzegi kanału
   const bk = env.banks ? env.banks(s, ship) : null;
   if (bk) {

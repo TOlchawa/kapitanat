@@ -21,7 +21,7 @@ export const PARAMS = {
   F0: 0.25, F1: 0.75,                               // f(C) = F0 + F1·C
   MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
   MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
-  DEV_W: { tel: 1, rud: 1, thr: 1, bow: 2, stern: 2 },   // waga interakcji: maszyna, ster, ster dziobowy, holowniki (po 2)
+  DEV_W: { tel: 1, rud: 1, thr: 1, bow: 2, stern: 2, lin: 1 },   // waga interakcji: maszyna, ster, ster dziobowy, holowniki (po 2), liny cumownicze (podanie albo puszczenie)
   DOCK_V: 0.15, DOCK_ANG: 6,   // limity dobicia (m/s, stopnie), jak w grze
   CLEAR_B: 0.5,      // końcówka wyjścia/przejścia: odstęp od brzegu do 0,5 szerokości statku daje pełną ocenę
   CF_MIN: 0.05,      // dolna granica oceny końcówki

@@ -72,6 +72,19 @@ Na prośbę użytkownika („jak stateczek jest mały, trzeba zrobić lepszy zoo
 - **Układ:** wszystko u dołu (panel, predykcja, karta Dobijania, skala) stoi nad przyciskami (`--touch-b`, `--dock-b`), a kamera zostawia im pasek. W krótkim ekranie poziomym karta Dobijania stoi w rzędzie przycisków, między blokiem steru i maszyny (`data-tb="beside"`), a prawy blok przycisków omija kolumnę kompasu i przycisków mapy (`--ctl-w`, `--dock-r`).
 - Test: `tests-e2e/touch-ui.mjs`.
 
+## Odbijanie od nabrzeża: odbijacze i szpring (2026-11-29)
+
+Na zgłoszenie użytkownika („problem z odbijaniem kutrem od nabrzeża, gdy wiatr przyciska do brzegu; może dodać jakąś opcję odbijania się; sprawdź w internecie, jak to działa w rzeczywistości”). Wybrana wersja: odbijacze i szpring (opcja A z propozycji). Źródła i technika: pamięć projektu `kapitanat-unberthing-research`.
+
+- **Dlaczego było źle:** kontakt z lądem kończył próbę przy pierwszym dotknięciu (nawet 0,09 m/s), a kuter 25 m nie ma holowników ani dziobówki. Przy 8 m/s z burty żadna nastawa maszyny i steru nie odsuwała go od kei (skok po skoku kończyło się stykiem rufą).
+- **Odbijacze** (`FENDER`, `fenderForces`): punkty kadłuba, które weszły za linię nabrzeża, dostają siłę sprężyny z tłumieniem (sztywność globalna jak z częstotliwości 1,2 rad/s, tłumienie 0,8) i tarcie (μ 0,3). Lekkie dotknięcie (prędkość do nabrzeża ≤ 0,4 m/s, wejście ≤ 1,2 m) **nie kończy próby**: statek stoi dociśnięty. Mocniejsze uderzenie, brzeg bez nabrzeża (główka, pirs, wyspa) i **zadanie dobijania** (tam pierwszy kontakt to ocena) kończą próbę jak dotąd (`contactHard`).
+- **Liny** (`LINE`, `attachLine`, `lineTension`): szpring dziobowy biegnie od klucza przy burcie (0,42 L od środka) do pachołka o pół długości statku z tyłu; szpring rufowy odwrotnie. Lina to **jednostronna sprężyna z tłumieniem** (ciągnie tylko naprężona; 30% wytrzymałości daje 6% wydłużenia), wytrzymałość 8% wyporności w tonach siły (do 2,5 MN). Pęka po przekroczeniu (komunikat na karcie). Podać można z odległości do 6 m i prędkości do 1,5 m/s.
+- **Fizyka:** siły wchodzą do kroku `step` przez `env.ext(s, ship, dt)` (`ship-sim-prototype/sim.mjs`), więc predykcja i gra liczą je tak samo. Najbliższe nabrzeże liczone raz na 0,5 s symulacji (pole `nqT/nqI` stanu), predykcja 90 s przy dociśnięciu do kei ok. 20 ms.
+- **Karta „Odbijanie od nabrzeża”** (`#linesBox` w `#berth`): odległość burty, kąt rufy względem dziobu, składowa wiatru ku kei, nacisk na odbijacze, napięcie lin, przyciski **Szpring dziobowy**, **Szpring rufowy**, **Puść liny** i krok po kroku podpowiedź (wiatr dociska → szpring dziobowy → rufa na 30° → puść i wstecz → naprzód). W zadaniu „wyjście” zamiast karty Dobijanie jest tylko ta karta. Liny na mapie: linia od klucza do pachołka (przerywana, gdy luźna; kolor i grubość rosną z napięciem). Cofnięcie czasu przywraca liny (`history[].lines`), „Od nowa” zdejmuje.
+- **Technika, którą sprawdzono (kuter 25 m, wiatr 8 m/s z południa, 2,5 m od kei):** szpring dziobowy, maszyna 30% naprzód, ster 35° w stronę kei; po ok. 50 s rufa odchodzi o 30°; puść liny, wstecz 50% do 3 m od kei (ok. 12 s); naprzód 30% prosto: statek odchodzi na wolną wodę po ok. 125 s. Sam szpring rufowy z maszyną wstecz nie obraca dziobu (ster na zerowej prędkości nie działa), więc podpowiedź odradza go.
+- **Prestiż:** interakcje z linami to urządzenie `lin` w dzienniku próby (waga 1). Dotknięcie kei podczas wyjścia obniża czystość przez odstęp od brzegu jak każdy zbliżenie.
+- Test: `tests-e2e/unberth-ui.mjs`.
+
 ## Mapa świata i porty
 
 **Dane: porty mają prawdziwe kontury.** Woda, linia brzegu, falochrony, pirsy i nabrzeża wszystkich 18 portów pochodzą z **Overture Maps** (warstwy `base`: `water`
@@ -107,7 +120,7 @@ Pole `fit` w `ports.json` (jeśli jest) wymienia statki, które przeszły tor pi
 ### Silnik kontaktu z lądem (w `template.html`)
 
 Siatka 12 m (komórki wody, lądu, główki, pirsu i mieszane z dokładnym testem punkt-w-wielokącie), kontakt liczony dla punktów kadłuba, normalna z najbliższej krawędzi.
-Kontakt z nabrzeżem jest „dobiciem” (ok), gdy prędkość prostopadła ≤ 0,15 m/s i kąt ≤ 6°. Predyktor sprawdza kontakt co sekundę.
+Kontakt z nabrzeżem jest „dobiciem” (ok), gdy prędkość prostopadła ≤ 0,15 m/s i kąt ≤ 6°. Predyktor sprawdza kontakt co sekundę. Lekkie dotknięcie nabrzeża w zadaniach innych niż dobijanie (≤ 0,4 m/s) przyjmują odbijacze i nie kończy próby (patrz „Odbijanie od nabrzeża”).
 Efekt brzegu (przyssanie i odpychanie dziobu przy ścianie) jest włączony z `kBank = 0,01` (wartość z eksperymentów `exp3.mjs`); domyślne 0,15 z rdzenia jest zbyt mocne dla wąskich torów.
 
 Wielokąty wody sąsiadujące ze sobą **muszą na siebie zachodzić** (generator daje 2 m zakładki): po obrocie i zaokrągleniu do 0,1 m współliniowe krawędzie

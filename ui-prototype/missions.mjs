@@ -6,7 +6,7 @@
 // Zasady (od użytkownika, 2026-11-29):
 //  1. Do wyboru jest 4 losowych misji ze statków, portów i kanałów, które gracz ma już odblokowane (próg prestiżu manewru).
 //  2. Trasy z–do mają ładunek, a zapłata zależy od ładunku, odległości i rodzaju statku.
-//  3. Statki śródlądowe (ponton z silnikiem jako „motorówka” i barka rzeczna) pływają tylko z portu do portu na rzece.
+//  3. Statki śródlądowe (motorówka i barka rzeczna) pływają tylko z portu do portu na rzece.
 //     Rzeka musi mieć w grze mapę portu (Hamburg, Rotterdam, Nowy Jork, Gdańsk), ale drugi koniec trasy leży gdzie chce.
 //
 // Uwaga o danych: nazwy sąsiednich przystani i odległości rzeczne/morskie są ORIENTACYJNE (z pamięci autora, nie z map).
@@ -22,8 +22,8 @@ export const JOB = {
   W_SAME_SHIP: 0.15, W_SAME_PORT: 0.3,   // mnożniki wag po wylosowaniu statku / portu (żeby cztery misje się różniły)
 };
 
-export const INLAND = ['ponton', 'barka'];                       // statki śródlądowe
-export const LOCAL = ['ponton', 'barka', 'kuterek', 'kuter', 'holownik'];   // pływają tylko w okolicy (przystanie sąsiednie albo rzeka)
+export const INLAND = ['motorowka', 'barka'];                       // statki śródlądowe
+export const LOCAL = ['motorowka', 'barka', 'kuterek', 'kuter', 'holownik'];   // pływają tylko w okolicy (przystanie sąsiednie albo rzeka)
 export const RANGE_KM = { coaster: 3000, feeder: 8000 };         // dalej niż to nie popłyną; reszta statków bez ograniczeń
 
 // Rzeki, na których w grze jest mapa portu. ends: drugi koniec trasy (rzeczny port), km: długość szlaku wodnego.
@@ -75,10 +75,10 @@ const OPP_SIDE = { N: 'S', S: 'N', A: 'P', P: 'A' };
 // Ładunki: n nazwa, u jednostka, q [min, max], rate [$ za jednostkę na kilometr]. Zapłata = ilość · odległość · stawka.
 // Stawki z grubsza z rzędu wielkości (frachty rzeczywiste); to nie jest model ekonomii.
 export const CARGO = {
-  ponton: [{ n: 'pasażerowie (wodna taksówka)', u: 'os.', q: [4, 10], rate: 0.8 }, { n: 'drobne ładunki i zaopatrzenie', u: 't', q: [0.4, 1.2], rate: 30 }],
+  motorowka: [{ n: 'pasażerowie (wodna taksówka)', u: 'os.', q: [3, 8], rate: 0.9 }, { n: 'paczki i zaopatrzenie dla statków', u: 't', q: [0.3, 0.8], rate: 32 }],
   kuterek: [{ n: 'świeże ryby', u: 't', q: [1.5, 5], rate: 45 }, { n: 'ryby w lodzie dla przetwórni', u: 't', q: [2, 5], rate: 38 }],
   kuter: [{ n: 'dorsze i śledzie', u: 't', q: [15, 40], rate: 40 }, { n: 'krewetki', u: 't', q: [8, 20], rate: 70 }],
-  holownik: [{ n: 'holowana barka z piaskiem', u: 't', q: [600, 1800], rate: 0.15 }, { n: 'holowana barka z żwirem', u: 't', q: [500, 1500], rate: 0.15 }, { n: 'sprzęt portowy na pontonie', u: 't', q: [200, 700], rate: 0.2 }],
+  holownik: [{ n: 'holowana barka z piaskiem', u: 't', q: [600, 1800], rate: 0.15 }, { n: 'holowana barka z żwirem', u: 't', q: [500, 1500], rate: 0.15 }, { n: 'sprzęt portowy na barce roboczej', u: 't', q: [200, 700], rate: 0.2 }],
   barka: [{ n: 'zboże', u: 't', q: [1200, 2400], rate: 0.035 }, { n: 'węgiel', u: 't', q: [1200, 2400], rate: 0.03 }, { n: 'żwir i piasek', u: 't', q: [1000, 2200], rate: 0.025 }, { n: 'kontenery', u: 'TEU', q: [100, 190], rate: 0.45 }],
   coaster: [{ n: 'nawozy', u: 't', q: [1800, 3000], rate: 0.025 }, { n: 'zboże', u: 't', q: [2000, 3000], rate: 0.022 }, { n: 'drobnica', u: 't', q: [1200, 2600], rate: 0.035 }, { n: 'stal w kręgach', u: 't', q: [1500, 2800], rate: 0.03 }, { n: 'drewno', u: 't', q: [1500, 2500], rate: 0.028 }],
   feeder: [{ n: 'kontenery', u: 'TEU', q: [450, 950], rate: 0.2 }],

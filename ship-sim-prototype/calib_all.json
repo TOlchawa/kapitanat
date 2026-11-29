@@ -215,18 +215,6 @@
     "tUp": 160,
     "astern": 0.522
   },
-  "ponton.laden": {
-    "kR": 0.281,
-    "kH": 7.986,
-    "cd": 1.2,
-    "kappa": 0.045,
-    "kz": 0.192,
-    "tDown": 2,
-    "tHold": 0,
-    "tAstUp": 2,
-    "tUp": 2,
-    "astern": 0.629
-  },
   "holownik.laden": {
     "kR": 0.985,
     "kH": 7.984,
@@ -250,18 +238,6 @@
     "tAstUp": 25,
     "tUp": 30,
     "astern": 0.332
-  },
-  "ponton.ballast": {
-    "kR": 0.105,
-    "kH": 7.314,
-    "cd": 1.2,
-    "kappa": 0.125,
-    "kz": 0.213,
-    "tDown": 2,
-    "tHold": 0,
-    "tAstUp": 2,
-    "tUp": 2,
-    "astern": 0.629
   },
   "holownik.ballast": {
     "kR": 0.673,
@@ -310,5 +286,29 @@
     "tAstUp": 4,
     "tUp": 5,
     "astern": 0.36
+  },
+  "motorowka.laden": {
+    "kR": 0.248,
+    "kH": 7.41,
+    "cd": 1.2,
+    "kappa": 0.206,
+    "kz": 0.186,
+    "tDown": 2,
+    "tHold": 0,
+    "tAstUp": 2,
+    "tUp": 2,
+    "astern": 0.643
+  },
+  "motorowka.ballast": {
+    "kR": 0.203,
+    "kH": 5.416,
+    "cd": 1.2,
+    "kappa": 0.225,
+    "kz": 0.181,
+    "tDown": 2,
+    "tHold": 0,
+    "tAstUp": 2,
+    "tUp": 2,
+    "astern": 0.643
   }
 }

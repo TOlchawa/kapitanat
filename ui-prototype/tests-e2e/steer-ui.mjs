@@ -1,31 +1,31 @@
-// Sterowanie dopasowane do rodzaju statku: profile (ponton, mały kuter, holownik, barka), tryb ROT barki, skala suwaka, krok, klawiatura.
+// Sterowanie dopasowane do rodzaju statku: profile (motorówka, mały kuter, holownik, barka), tryb ROT barki, skala suwaka, krok, klawiatura.
 // Uruchomienie: node steer-ui.mjs (po `node wrap.mjs ../mostek.html wrapped.html`). Przy PHASER_JS wskazującym phaser.min.js.
 import { open } from './shot.mjs';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) bad++; };
-const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', ship: 'ponton', load: 'laden' });
+const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', ship: 'motorowka', load: 'laden' });
 const K = (fn, arg) => page.evaluate(fn, arg);
 const load = (ship, ld = 'laden') => K(([ship, ld]) => { const k = window.__kap; k.app.shipKey = ship; k.app.loading = ld; document.querySelector('#selShip').value = ship; k.setPort('ham'); k.app.scen = 0; k.loadScenario(); }, [ship, ld]);
 const ui = () => K(() => ({ mode: window.__kap.app.steerMode, rud: window.__kap.app.rudder, rot: window.__kap.app.rotSet, title: document.querySelector('#steerTitle').textContent, slider: +document.querySelector('#rudSlider').value,
   presets: [...document.querySelectorAll('#rudPresets button')].map((b) => b.textContent), modeRowHidden: document.querySelector('#steerModeRow').hidden, thrTitle: document.querySelector('#thrTitle').textContent,
   ord: document.querySelector('#rudOrdTxt').textContent, ticks: document.querySelectorAll('#rudScale .tick').length }));
 
-// ---- ponton: drobna regulacja ----
-await load('ponton');
+// ---- motorówka: drobna regulacja ----
+await load('motorowka');
 let u = await ui();
-ok(u.title === 'Silnik zaburtowy' && u.mode === 'angle' && u.modeRowHidden, 'ponton: sekcja „Silnik zaburtowy”, tryb ręczny, bez przełącznika ROT');
-ok(u.presets.join(' ') === 'L35 L15 L6 L2 0 P2 P6 P15 P35', 'ponton: skróty drobniejsze przy środku (' + u.presets.join(' ') + ')');
+ok(u.title === 'Silnik zaburtowy' && u.mode === 'angle' && u.modeRowHidden, 'motorówka: sekcja „Silnik zaburtowy”, tryb ręczny, bez przełącznika ROT');
+ok(u.presets.join(' ') === 'L35 L15 L6 L2 0 P2 P6 P15 P35', 'motorówka: skróty drobniejsze przy środku (' + u.presets.join(' ') + ')');
 await K(() => window.__kap.setRudder(2.5)); u = await ui();
-ok(u.rud === 2.5 && u.ord === 'prawo 2,5°', 'ponton: krok 0,5° (2,5° zadane: ' + u.ord + ')');
+ok(u.rud === 2.5 && u.ord === 'prawo 2,5°', 'motorówka: krok 0,5° (2,5° zadane: ' + u.ord + ')');
 await K(() => window.__kap.setRudder(2.7)); u = await ui();
-ok(u.rud === 2.5 || u.rud === 3, 'ponton: wartość zaokrąglana do 0,5° (' + u.rud + ')');
+ok(u.rud === 2.5 || u.rud === 3, 'motorówka: wartość zaokrąglana do 0,5° (' + u.rud + ')');
 const half = await K(() => { const rs = document.querySelector('#rudSlider'); rs.value = 500; rs.oninput(); return window.__kap.app.rudder; });
-ok(Math.abs(half - 8.5) <= 0.5, 'ponton: suwak w połowie zakresu to ok. 8,5° (skala kwadratowa), jest ' + half + '° (liniowy dałby 17,5°)');
+ok(Math.abs(half - 8.5) <= 0.5, 'motorówka: suwak w połowie zakresu to ok. 8,5° (skala kwadratowa), jest ' + half + '° (liniowy dałby 17,5°)');
 await K(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); }); u = await ui();
-ok(Math.abs(u.rud - (half + 1)) < 0.01, 'ponton: strzałka przestawia ster o 1° (' + half + ' → ' + u.rud + ')');
+ok(Math.abs(u.rud - (half + 1)) < 0.01, 'motorówka: strzałka przestawia ster o 1° (' + half + ' → ' + u.rud + ')');
 // reakcja natychmiastowa: po 2 s symulacji ster rzeczywisty ≈ zadany
 await K(() => { const k = window.__kap; k.setRudder(10); k.app.paused = false; });
 const lag = await K(() => { const k = window.__kap; const ctl = k.makeCtl(); const s = k.cloneState(k.app.s); for (let i = 0; i < 120; i++) k.step(s, k.app.ship, ctl, k.env, k.DT); return s.rudder * 180 / Math.PI; });
-ok(Math.abs(lag - 10) < 0.2, 'ponton: ster dochodzi do zadanych 10° w 2 s (' + lag.toFixed(2) + '°)');
+ok(Math.abs(lag - 10) < 0.2, 'motorówka: ster dochodzi do zadanych 10° w 2 s (' + lag.toFixed(2) + '°)');
 
 // ---- statki ze zwykłym sterem pozostają bez zmian ----
 await load('pctc');
@@ -67,8 +67,8 @@ ok(!manual.hasRot && Math.abs(manual.cmd - 10) < 1e-9, 'barka: w trybie ręcznym
 await K(() => { const k = window.__kap; k.setSteerMode('rot'); }); u = await ui();
 ok(u.mode === 'rot' && u.rot >= -30 && u.rot <= 30, 'barka: powrót do dźwigni zwrotu (zwrot startowy ' + u.rot + '°/min)');
 // nowy scenariusz wraca do trybu domyślnego statku
-await load('ponton'); u = await ui();
-ok(u.mode === 'angle' && u.rot === 0, 'zmiana statku przywraca tryb domyślny (ponton: ręczny)');
+await load('motorowka'); u = await ui();
+ok(u.mode === 'angle' && u.rot === 0, 'zmiana statku przywraca tryb domyślny (motorówka: ręczny)');
 const errs = logs.filter((l) => /PAGEERROR|error:/i.test(l) && !/Failed to load resource/.test(l));
 ok(errs.length === 0, 'brak błędów w konsoli' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await browser.close();

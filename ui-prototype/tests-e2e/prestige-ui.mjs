@@ -12,10 +12,10 @@ const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, msg + ' (' + a + ' �
 const { browser, ctx, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', world: true, unlock: false });
 const K = (fn, arg) => page.evaluate(fn, arg);
 
-// ---------- 1. start: ponton, mały kuter, barka, holownik i duży kuter otwarte, reszta zablokowana ----------
+// ---------- 1. start: motorówka, mały kuter, barka, holownik i duży kuter otwarte, reszta zablokowana ----------
 let st = await K(() => { const k = window.__kap; return { prestige: k.Career.d.prestige, open: k.openShips(0), ship: k.app.shipKey, load: k.app.loading, n: k.openCount(0), total: k.CAT.size }; });
 ok(st.prestige === 0 && st.ship === 'kuter' && st.load === 'ballast', 'start: kariera pusta, kuter w balaście');
-ok(st.open.length === 10 && st.open.every((s) => /^(ponton|kuterek|barka|holownik|kuter)\./.test(s)), 'na starcie otwarte: ponton, mały kuter, barka rzeczna, holownik i duży kuter (' + st.open.join(', ') + '), manewrów: ' + st.n + ' z ' + st.total);
+ok(st.open.length === 10 && st.open.every((s) => /^(motorowka|kuterek|barka|holownik|kuter)\./.test(s)), 'na starcie otwarte: motorówka, mały kuter, barka rzeczna, holownik i duży kuter (' + st.open.join(', ') + '), manewrów: ' + st.n + ' z ' + st.total);
 ok(!st.open.some((s) => s.startsWith('coaster.')), 'kabotażowiec jest zablokowany na starcie');
 
 await K(() => window.__kap.selectPort('sin', false));

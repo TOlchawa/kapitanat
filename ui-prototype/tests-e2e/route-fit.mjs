@@ -30,7 +30,7 @@ for (const ID of ids) for (const SC of SCENS) for (const SHIP of SHIPS) {
         const s = A.s, tg = target(s, LA, ax), tg2 = target(s, LA * 2.5, ax); maxOff = Math.max(maxOff, tg.off);
         if (SC === 'transit' ? A.missionDone : Math.hypot(s.x - end[0], s.y - end[1]) < 60) { reached = true; break; }
         const b1 = Math.atan2(tg.ty - s.y, tg.tx - s.x) / D, b2 = Math.atan2(tg2.ty - tg.ty, tg2.tx - tg.tx) / D;
-        const want = SLOW || Math.abs(wrap(b2 - b1)) > 18 || Math.abs(wrap(b1 - s.psi / D)) > 20 ? 5 : 6;
+        const want = (SLOW || Math.abs(wrap(b2 - b1)) > 18 || Math.abs(wrap(b1 - s.psi / D)) > 20 ? 5 : 6) + (SHIP === 'motorowka' ? 1 : 0);   // motorówka: o stopień szybciej (przy 3 kn wiatr znosi lekką łódź z toru)
         if (want !== tel) { tel = want; K.setTel(tel); }
         K.setRudder(Math.max(-25, Math.min(25, 8 * wrap(b1 - s.psi / D) - 150 * (s.r / D))));
         K.advance(0.1);

@@ -51,7 +51,7 @@ t('na starcie wystarczy misji różnych statków, a wysoki prestiż przesuwa los
   assert.ok(m1 > m0 + 0.5 && m2 > m1 + 0.5, 'średnia trudność rośnie z prestiżem: ' + [m0, m1, m2].map((x) => x.toFixed(2)));
 });
 
-t('ponton i barka pływają tylko z portu do portu na rzece (mapa portu na rzece z tabeli)', () => {
+t('motorówka i barka pływają tylko z portu do portu na rzece (mapa portu na rzece z tabeli)', () => {
   const inl = many(1e300, 400).filter((j) => J.INLAND.includes(j.k));
   assert.ok(inl.length > 20, 'misje śródlądowe się trafiają: ' + inl.length);
   for (const j of inl) {

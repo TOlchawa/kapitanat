@@ -89,16 +89,16 @@ export const SHIPS = {
     tug: { n: 4, bpT: 60 },
   },
   // --- klasy dodane 2026-11-29 poniżej kutra (statki szkoleniowe); kalibracja: calibrate5.mjs ---
-  ponton: {   // ponton z silnikiem zaburtowym: reakcja prawie natychmiastowa, cały napęd jest sterem (rudderRateDeg), brak holowników i steru dziobowego
-    name: 'Ponton z silnikiem 6,5 m', L: 6.5, B: 2.6, prop: 'CPP', powerW: 15e3, vDesignKn: 6, etaD: 0.4, rudderRateDeg: 25,
-    rudderAreaRatio: 1 / 15, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.0,
+  motorowka: {   // motorówka z silnikiem zaburtowym albo kolumną napędową: lekka i szybka, cały napęd jest sterem (rudderRateDeg), brak holowników i steru dziobowego
+    name: 'Motorówka 8,5 m', L: 8.5, B: 2.8, prop: 'CPP', powerW: 90e3, vDesignKn: 12, etaD: 0.45, rudderRateDeg: 20,
+    rudderAreaRatio: 1 / 14, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.05,
     loading: {
-      laden: { T: 0.35, Cb: 0.85, AL: 5.0, AF: 2.0 },
-      ballast: { T: 0.20, Cb: 0.80, AL: 5.5, AF: 2.1 },
+      laden: { T: 0.55, Cb: 0.50, AL: 10, AF: 3.5 },
+      ballast: { T: 0.45, Cb: 0.45, AL: 10.5, AF: 3.6 },
     },
     tug: { n: 0, bpT: 0 },
   },
-  kuterek: {   // mały kuter rybacki przybrzeżny: lekki i zwrotny, ale z wiatrem i falą trudniej niż pontonem; wolno rośnie trudność (poniżej holownika)
+  kuterek: {   // mały kuter rybacki przybrzeżny: lekki i zwrotny, ale z wiatrem i falą trudniej niż motorówką; wolno rośnie trudność (poniżej holownika)
     name: 'Mały kuter rybacki 12 m', L: 12, B: 3.8, prop: 'CPP', powerW: 0.1e6, vDesignKn: 8, etaD: 0.55, rudderRateDeg: 6,
     rudderAreaRatio: 1 / 25, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.08,
     loading: {

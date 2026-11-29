@@ -6,7 +6,7 @@
 import fs from 'fs';
 const FILE = new URL('./real/fit.json', import.meta.url);
 const OLD = ['feeder', 'pctc', 'ulcv', 'vlcc'];
-const NEW = ['ponton', 'kuterek', 'holownik', 'barka', 'kuter', 'coaster', 'panamax', 'carrier', 'ulcc'];
+const NEW = ['motorowka', 'kuterek', 'holownik', 'barka', 'kuter', 'coaster', 'panamax', 'carrier', 'ulcc'];
 const ALL = [...OLD, ...NEW];
 const prev = (() => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } })();
 const by = {};

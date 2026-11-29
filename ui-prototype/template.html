@@ -34,10 +34,10 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 
-.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.app{position:fixed;inset:0;overflow:hidden;--tile:color-mix(in srgb,var(--panel) 74%,transparent);--oy:calc(var(--hdr-h,0px) + 8px)}   /* mapa na cały ekran, reszta to półprzezroczyste kafelki nad nią */
 
 /* ---- nagłówek ---- */
-.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.hdr{position:absolute;z-index:6;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));max-width:calc(100% - 16px);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px}
 .brand{display:flex;align-items:baseline;gap:10px;margin-right:6px}
 .brand-name{font-family:var(--font-cond);font-weight:600;font-size:22px;letter-spacing:.14em;text-transform:uppercase}
 .brand-sub{font-size:12px;color:var(--muted);letter-spacing:.04em}
@@ -57,11 +57,11 @@ select{height:30px;padding:0 26px 0 8px;border:1px solid var(--line);border-radi
 .clock{font-size:13px;min-width:56px;text-align:right;color:var(--muted)}
 
 /* ---- główny układ ---- */
-.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
-.map{position:relative;min-height:0;overflow:hidden;background:var(--sea);touch-action:none}
+.main{position:absolute;inset:0}
+.map{position:absolute;inset:0;overflow:hidden;background:var(--sea);touch-action:none}
 .map canvas{display:block}
-.panel{min-height:0;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line)}
-.panel-in{display:flex;flex-direction:column;gap:14px;padding-block:14px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.panel{position:absolute;z-index:5;top:calc(var(--hdr-h,0px) + 8px);right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain}
+.panel-in{display:flex;flex-direction:column;gap:14px;padding:14px 16px}
 .sec h2{margin:0 0 6px;font-family:var(--font-cond);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sec h2 small{font:400 12px var(--font-ui);letter-spacing:0;text-transform:none}
 .note{margin:6px 0 0;font-size:13px;color:var(--muted)}
@@ -84,6 +84,12 @@ select{height:30px;padding:0 26px 0 8px;border:1px solid var(--line);border-radi
 .tele-row:hover{border-color:var(--accent)}
 .tele-row[aria-pressed="true"]{background:var(--accent);color:var(--accentfg);border-color:var(--accent)}
 .tele-row[aria-pressed="true"] .sp{color:inherit;opacity:.85}
+.fine{margin-top:8px;display:grid;gap:2px}
+.fine-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.fine-h strong{font-weight:600}
+.fine-h .num{font-size:12px;color:var(--muted);white-space:nowrap}
+.fine-r{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:4px}
+.fine-r .zero{height:24px;padding:0;font:500 11px var(--font-mono)}
 .status{margin-top:8px;padding:6px 8px;border-radius:4px;background:var(--panel2);font-size:13px;display:flex;gap:8px;align-items:baseline}
 .status i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--stbd);transform:translateY(-1px)}
 .status[data-tone="ramp"] i{background:var(--predict)}
@@ -140,15 +146,32 @@ details.why summary{cursor:pointer;font-family:var(--font-cond);font-weight:600;
 details.why ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--fg)}
 details.why li::marker{color:var(--accent)}
 
+/* ---- sterowanie dotykiem: półprzezroczyste przyciski przy dolnej krawędzi ---- */
+.touch{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:7;display:none;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));pointer-events:none}
+:root[data-touch="on"] .touch{display:flex}
+.tpad{display:flex;gap:6px;pointer-events:auto}
+.tbtn{--tb:clamp(46px,14vw,64px);width:var(--tb);height:var(--tb);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border:1.5px solid color-mix(in srgb,var(--fg) 40%,transparent);border-radius:14px;color:var(--fg);background:color-mix(in srgb,var(--panel) 36%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font:600 10px var(--font-cond);letter-spacing:.06em;text-transform:uppercase;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.tbtn svg{width:26px;height:26px;flex:none}
+.tbtn .tv{font:600 14px var(--font-mono);text-transform:none;letter-spacing:0;line-height:1.1;white-space:nowrap}
+.tbtn .lb{font-size:9px;letter-spacing:.02em;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.tbtn.tmid{background:color-mix(in srgb,var(--panel2) 42%,transparent)}
+.tbtn.tl{border-bottom:3px solid var(--port)}.tbtn.tr{border-bottom:3px solid var(--stbd)}
+.tbtn.ta{border-bottom:3px dashed var(--muted)}.tbtn.tf{border-bottom:3px solid var(--accent)}
+.tbtn.held{background:color-mix(in srgb,var(--accent) 72%,transparent);color:var(--accentfg);border-color:var(--accent)}
+:root[data-touch="on"] .panel{bottom:calc(var(--touch-b,0px) + 2px)}
+:root[data-tb="beside"] .berth{bottom:max(8px,env(safe-area-inset-bottom,0px));left:var(--tpl,0px);right:auto;width:min(308px,calc(100% - var(--tpl,0px) - var(--tpr,0px)))}
+@media (max-height:520px){.tbtn{--tb:44px}.tbtn svg{width:20px;height:20px}.tbtn .tv{font-size:12px}.tbtn .lb{font-size:8px;letter-spacing:0}}
+@media (max-height:520px) and (min-width:640px){.touch{padding-right:calc(var(--dock-r,0px) + var(--ctl-w,0px) + 8px)}}   /* prawy blok stoi obok kolumny kompasu i przycisków mapy */
+
 /* ---- nakładki na mapie ---- */
 .ov{position:absolute;z-index:3;pointer-events:none}
-.hud{top:12px;left:max(12px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(3,auto);gap:6px 16px;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line)}
+.hud{margin:0;top:var(--oy);left:max(8px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(3,auto);gap:6px 16px;padding:8px 12px}
 .hud div{display:flex;flex-direction:column;min-width:56px}
 .hud dt{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .hud dd{margin:0;font-family:var(--font-mono);font-size:17px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
 .hud dd small{font-size:11px;color:var(--muted);font-weight:400}
 .hud .tag{display:inline-block;margin-left:2px;padding:0 5px;border-radius:3px;background:var(--fg);color:var(--panel);font:600 10px var(--font-cond);letter-spacing:.1em;vertical-align:2px}
-.pred{bottom:44px;left:max(12px,env(safe-area-inset-left,0px));padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);font-size:12px}
+.pred{bottom:calc(var(--dock-b,0px) + 44px);left:max(8px,env(safe-area-inset-left,0px));padding:8px 10px;font-size:12px}
 .pred table{border-collapse:collapse}
 .pred th{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 2px 12px}
 .pred th:first-child,.pred td:first-child{text-align:left;padding-left:0}
@@ -156,7 +179,7 @@ details.why li::marker{color:var(--accent)}
 .pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px solid var(--predict);border-radius:2px;vertical-align:-1px}
 .pred .warn td{color:var(--danger)}
 .pred .okc td{color:var(--stbd)}
-.berth{bottom:14px;right:max(12px,env(safe-area-inset-right,0px));width:308px;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);font-size:12px}
+.berth{bottom:calc(var(--dock-b,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
 .berth h3{margin:0 0 4px;font:600 11px var(--font-cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .berth .verdict{margin:0 0 6px;font-weight:600;font-size:13px;line-height:1.25}
 .berth .verdict[data-tone="ok"]{color:var(--stbd)}
@@ -174,15 +197,15 @@ details.why li::marker{color:var(--accent)}
 .berth .fc b{font-weight:600}
 .berth .fc.ok b{color:var(--stbd)}
 .berth .fc.bad b{color:var(--danger)}
-.compass{top:12px;right:max(12px,env(safe-area-inset-right,0px));width:76px;text-align:center}
-.compass svg{display:block;width:76px;height:76px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:50%}
+.compass{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);width:76px;text-align:center}
+.compass svg{display:block;width:76px;height:76px;background:var(--tile);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:50%}
 .compass .wt{font:500 11px var(--font-mono);margin-top:3px;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
-.mapctl{top:126px;right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-.mapctl .btn{width:34px;height:34px;padding:0;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+.mapctl{top:calc(var(--oy) + 98px);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}
+.mapctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
-.scale{bottom:14px;left:max(12px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg)}
+.scale{bottom:calc(var(--dock-b,0px) + var(--berth-h,0px) + 14px);left:max(8px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
 .scale div{height:6px;border:2px solid var(--fg);border-top:0;margin-bottom:2px}
-.banner{left:50%;top:24%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--danger);pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.banner{left:calc((100% - var(--dock-r,0px)) / 2);top:calc(var(--hdr-h,0px) + 14%);transform:translateX(-50%);width:min(440px,calc(100% - var(--dock-r,0px) - 32px));padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--danger);pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.28)}
 .banner[data-tone="ok"]{border-color:var(--stbd)}
 .banner strong{display:block;font-family:var(--font-cond);font-size:18px;letter-spacing:.04em;text-transform:uppercase}
 .banner p{margin:4px 0 10px;font-size:13px}
@@ -206,18 +229,12 @@ details.why li::marker{color:var(--accent)}
 .help .acts{display:flex;justify-content:flex-end;margin-top:14px}
 
 @media (max-width:899px){
-  html,body{height:auto}
-  .app{height:auto;min-height:100%;grid-template-rows:auto auto}
-  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(360px,60vh) auto}
-  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
-  .panel-in{padding-left:max(16px,env(safe-area-inset-left,0px))}
-  .hdr-time{margin-left:0}
+  .panel{width:340px}
   .pred{display:none}
-  .berth{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;bottom:34px}
+  .berth{width:min(308px,calc(100% - var(--dock-r,0px) - 16px))}
   .berth table,.berth .lim{display:none}      /* na telefonie zostaje werdykt z powodami i prognoza */
-  .hud{grid-template-columns:repeat(3,auto);gap:4px 12px;padding:6px 10px}
+  .hud{gap:4px 12px;padding:6px 10px}
   .hud dd{font-size:15px}
-  .mapctl{top:110px}
 }
 
 /* ---- tryb kompaktowy panelu: te same kontrolki, bez opisów, z ikonami ---- */
@@ -228,9 +245,9 @@ details.why li::marker{color:var(--accent)}
 .ic{display:none;width:22px;height:22px;flex:none;color:var(--fg)}
 .ic .as{fill:var(--assist);stroke:none}
 :root[data-panel="compact"],:root[data-panel="compact"] body{height:100%}
-:root[data-panel="compact"] .app{height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr)}
-:root[data-panel="compact"] .main{grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:minmax(0,1fr)}
-:root[data-panel="compact"] .panel{overflow-y:auto;border-left:1px solid var(--line);border-top:0}
+:root[data-panel="hidden"] .panel{display:none}
+:root[data-panel="compact"] .panel{width:150px}
+:root[data-panel="compact"] .panel{overflow-y:auto}
 :root[data-panel="compact"] .panel-in{gap:10px;padding:10px 8px 10px 8px;padding-right:max(8px,env(safe-area-inset-right,0px))}
 :root[data-panel="compact"] #secShip,:root[data-panel="compact"] .sec h2,:root[data-panel="compact"] details.why,:root[data-panel="compact"] .note,:root[data-panel="compact"] .readrow,:root[data-panel="compact"] .force-s,:root[data-panel="compact"] .force-h strong,:root[data-panel="compact"] .force-h .num,:root[data-panel="compact"] .status span,:root[data-panel="compact"] .wind .lt,:root[data-panel="compact"] .wind .num{display:none}
 :root[data-panel="compact"] .sec + .sec{border-top:1px solid var(--line);padding-top:10px}
@@ -242,6 +259,12 @@ details.why li::marker{color:var(--accent)}
 :root[data-panel="compact"] .tele-row::before{content:"";display:block;height:6px;width:calc(var(--w,0.1) * 100%);min-width:6px;border-radius:3px;background:currentColor;opacity:.75}
 :root[data-panel="compact"] .tele-row.astern::before{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 6px)}
 :root[data-panel="compact"] .tele-row.stop::before{width:8px;height:8px;min-width:0;border-radius:2px;opacity:1}
+:root[data-panel="compact"] .fine{margin-top:4px}
+:root[data-panel="compact"] .fine-h{justify-content:center}
+:root[data-panel="compact"] .fine-h strong{display:none}
+:root[data-panel="compact"] .fine-h .num{font-size:10px}
+:root[data-panel="compact"] .fine-r{grid-template-columns:24px minmax(0,1fr) 24px;gap:2px}
+:root[data-panel="compact"] .fine-r .zero{height:22px}
 :root[data-panel="compact"] .status{margin-top:4px;padding:0;justify-content:center;background:transparent}
 :root[data-panel="compact"] .status i{width:10px;height:10px}
 :root[data-panel="compact"] .rud-scale{height:20px;margin:0 9px 4px}
@@ -299,7 +322,7 @@ details.why li::marker{color:var(--accent)}
 .cr-pts{color:var(--muted)}
 #btnWorldBack{margin-left:0}
 .world-hdr{flex-wrap:wrap;row-gap:6px}
-#selShip{width:clamp(200px,24vw,300px);max-width:calc(100vw - 32px);text-overflow:ellipsis}
+#selShip{width:clamp(170px,17vw,250px);max-width:calc(100vw - 32px);text-overflow:ellipsis}
 .wscen .btn{height:auto;min-height:36px;padding:4px 12px;flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
 .wscen .btn small{font-weight:400;font-size:11px;opacity:.92}
 .wscen .btn:disabled{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:not-allowed}
@@ -351,6 +374,10 @@ select option:disabled{color:var(--muted)}
 .job .go{margin-top:6px;width:100%;height:36px;background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:600}
 .job-line{margin:8px 0 0;padding:6px 8px;border-left:3px solid var(--accent);background:var(--panel2);font-size:12.5px}
 .job-line[hidden]{display:none}
+.job-line .lockn{display:block;margin-top:2px;color:var(--muted)}
+.job-line .linkbtn{margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;font-size:12px}
+.job-line .linkbtn:hover{border-color:var(--accent)}
+select:disabled{opacity:.6;cursor:not-allowed}
 @media (max-width:860px){
   .jobs{overflow:visible;flex:none}
   .world-main{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,1fr)}
@@ -360,6 +387,73 @@ select option:disabled{color:var(--muted)}
   .world-tag{display:none}
 }
 @media (max-width:720px){#btnWorld span{display:none}.career{order:5;flex-basis:100%;margin-left:0}#btnRank{margin-left:auto}}
+/* ---- kafelki: półprzezroczyste, chowane; mapa jest pod nimi na cały ekran ---- */
+.hdr,.panel,.hud,.pred,.berth{background:var(--tile);-webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.14)}
+.hdr select,.hdr .btn,.hdr .seg button,.panel .tele-row,.panel .presets button,.panel .zero,.panel .status,.panel select{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
+.hdr .btn[aria-pressed="true"],.hdr .seg button[aria-pressed="true"],.panel .tele-row[aria-pressed="true"],.panel .presets button[aria-pressed="true"],.panel .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+:root[data-top="off"] .hdr,:root[data-hud="off"] .hud,:root[data-hud="off"] .pred{display:none}
+:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
+#btnReset .ico{display:none}
+.compass{display:flex;flex-direction:column;align-items:center;width:max-content}
+.compass .wt{white-space:nowrap}
+/* wąski ekran albo niska wysokość (telefon w poziomie): pasek u góry w jednym lub dwóch rzędach, bez napisów nad polami */
+@media (max-width:639px),(max-height:520px){
+  .brand{display:none}
+  .hdr{gap:4px 6px;padding:5px 6px}
+  #btnWorld{padding:0;width:32px}#btnWorld span{display:none}
+  .hdr-sel{flex-wrap:nowrap;gap:6px;min-width:0;flex:1 1 0}
+  .hdr-sel .fld{flex:1 1 0;min-width:0}
+  .hdr-sel .fld:nth-child(1){flex-grow:1.35}.hdr-sel .fld:nth-child(2){flex-grow:1}.hdr-sel .fld:nth-child(3){flex-grow:1.15}   /* nazwa statku jest najdłuższa */
+  .hdr-sel .fld span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hdr-sel #selShip,.hdr-sel select{width:100%;max-width:100%;padding:0 16px 0 6px;text-overflow:ellipsis}
+  .hdr-time{flex-wrap:nowrap;gap:4px;margin-left:0}
+  .hdr-time .btn{min-width:28px;padding:0 6px}
+  .seg button{padding:0 6px;min-width:28px}
+  .clock{min-width:34px;font-size:12px}
+  #btnRewind .lbl,#btnReset .lbl{display:none}
+  #btnReset .ico{display:inline;font-size:16px;line-height:1}
+  #btnHelp{width:28px;padding:0}
+}
+@media (max-width:639px){
+  .hdr{right:max(8px,env(safe-area-inset-right,0px))}
+  .hdr-sel{order:3;flex:1 1 100%}
+  .hdr-time{order:2;flex:1 1 0;justify-content:space-between}
+  :root[data-panel="full"] .panel{top:auto;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;max-width:none;max-height:46dvh}
+  /* pionowy telefon: przyrządy, pod nimi kompas i przyciski mapy w jednej kolumnie po lewej (po prawej stoi panel) */
+  .hud{grid-template-columns:repeat(2,auto)}
+  .compass{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));right:auto;width:64px}
+  .compass svg{width:56px;height:56px}
+  .compass .wt{font-size:10px;padding:0 3px}
+  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}
+  :root[data-panel="full"] .hud{grid-template-columns:repeat(3,auto);gap:2px 10px;padding:5px 8px}
+  :root[data-panel="full"] .hud dd{font-size:14px}:root[data-panel="full"] .hud dt{font-size:9px}
+  :root[data-panel="full"] .mapctl{grid-template-columns:repeat(5,34px)}
+}
+@media (max-width:400px){
+  .hdr-time{gap:3px}
+  .hdr-time .btn{padding:0 5px}
+  .seg button{padding:0 3px;min-width:25px}
+  .clock{min-width:30px;font-size:11px}
+  .hud{padding:6px 8px;gap:3px 10px}
+  .hud div{min-width:0}
+  .hud dt{letter-spacing:.05em}
+  .hud dd{font-size:14px}.hud dd small{font-size:10px}
+}
+@media (max-width:639px){
+  .berth{font-size:11.5px;padding:6px 8px}
+  .berth h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em}
+}
+@media (max-height:520px) and (min-width:640px){
+  .berth{right:calc(var(--dock-r,0px) + var(--ctl-w,0px) + 8px);width:min(308px,calc(100% - var(--dock-r,0px) - var(--ctl-w,0px) - 16px))}   /* nie wchodzi pod kompas i przyciski mapy */
+}
+@media (max-height:520px){
+  .hud{grid-template-columns:repeat(3,auto);gap:2px 8px;padding:4px 6px}.hud div{min-width:0}.hud dd{font-size:12px}.hud dt{font-size:9px;letter-spacing:.05em}
+  .compass svg{width:52px;height:52px}.compass .wt{display:none}
+  .mapctl{top:calc(var(--oy) + 58px)}
+  .mapctl .btn{width:30px;height:30px}.mapctl{grid-template-columns:repeat(2,30px);gap:4px}
+}
+:root[data-scale="off"] .scale{display:none}
+:root[data-ui="min"] .mapctl{top:var(--oy);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: przyciski mapy w rogu */
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -378,8 +472,8 @@ select option:disabled{color:var(--muted)}
       <button class="btn" id="btnPause" aria-pressed="false" title="Pauza (spacja)">Pauza</button>
       <div class="seg" id="segSpeed" role="group" aria-label="Przyspieszenie czasu"></div>
       <span class="clock num" id="clock" title="Czas symulacji">00:00</span>
-      <button class="btn" id="btnRewind" title="Cofnij o 15 s symulacji (B)">↶ 15 s</button>
-      <button class="btn" id="btnReset" title="Zacznij scenariusz od nowa (R)">Od nowa</button>
+      <button class="btn" id="btnRewind" aria-label="Cofnij o 15 sekund" title="Cofnij o 15 s symulacji (B)">↶<span class="lbl"> 15 s</span></button>
+      <button class="btn" id="btnReset" aria-label="Od nowa" title="Zacznij scenariusz od nowa (R)"><span class="ico" aria-hidden="true">⟲</span><span class="lbl">Od nowa</span></button>
       <button class="btn" id="btnHelp" aria-expanded="false" title="Jak czytać ekran i skróty klawiszowe">?</button>
     </div>
   </header>
@@ -407,14 +501,30 @@ select option:disabled{color:var(--muted)}
         <div class="wt num" id="windTxt">cisza</div>
       </div>
       <div class="ov mapctl">
-        <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: zwiń lub rozwiń" title="Zwiń panel sterowania do wersji kompaktowej, żeby powiększyć mapę (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
+        <button class="btn" id="btnAll" aria-pressed="false" aria-label="Sama mapa: ukryj wszystkie kafelki" title="Sama mapa na cały ekran: ukryj wszystkie kafelki, drugie kliknięcie je przywraca (I)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9S4.5 3.5 9 3.5 16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/><circle cx="9" cy="9" r="2.3"/></svg></button>
+        <button class="btn" id="btnTop" aria-pressed="true" aria-label="Pasek u góry: pokaż lub ukryj" title="Pasek u góry (statek, scenariusz, czas): pokaż lub ukryj (T)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="5" rx="1.5"/><path d="M3 12.5h12M3 15.5h8"/></svg></button>
+        <button class="btn" id="btnHud" aria-pressed="true" aria-label="Przyrządy i predykcja: pokaż lub ukryj" title="Przyrządy (prędkość, kurs, zwrot) i tabela predykcji: pokaż lub ukryj (Y)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13a6.5 6.5 0 1 1 13 0"/><path d="M9 13l3-4.5"/><circle cx="9" cy="13" r="1"/></svg></button>
+        <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: pełny, kompaktowy albo ukryty" title="Panel sterowania: pełny → kompaktowy → ukryty (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
         <button class="btn" id="btnFollow" aria-pressed="true" aria-label="Kamera za statkiem" title="Kamera podąża za statkiem (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="4.5"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/></svg></button>
+        <button class="btn" id="btnTouch" aria-pressed="false" aria-label="Sterowanie dotykiem: przyciski nad mapą" title="Sterowanie dotykiem: półprzezroczyste przyciski steru i maszyny nad mapą (K)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h4v5h5v4h-5v5H7v-5H2V7h5z"/></svg></button>
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
         <button class="btn" id="btnZin" aria-label="Przybliż" title="Przybliż (+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
         <button class="btn" id="btnZout" aria-label="Oddal" title="Oddal (−)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
       </div>
       <div class="ov scale num" id="scale"><div id="scaleBar"></div><span id="scaleTxt"></span></div>
       <div class="ov banner" id="banner" hidden role="status"></div>
+      <div class="touch" id="touch" aria-label="Sterowanie dotykiem">
+        <div class="tpad" role="group" aria-label="Ster">
+          <button type="button" class="tbtn tl" id="tLeft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span class="lb">lewo</span></button>
+          <button type="button" class="tbtn tmid" id="tMid"><span class="tv" id="tRud">0°</span><span class="lb">prosto</span></button>
+          <button type="button" class="tbtn tr" id="tRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="lb">prawo</span></button>
+        </div>
+        <div class="tpad" role="group" aria-label="Maszyna">
+          <button type="button" class="tbtn ta" id="tAstern" aria-label="Maszyna wstecz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><span class="lb">wstecz</span></button>
+          <button type="button" class="tbtn tmid" id="tStop"><span class="tv" id="tSpd">0,0</span><span class="lb">stop</span></button>
+          <button type="button" class="tbtn tf" id="tAhead" aria-label="Maszyna naprzód"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><span class="lb">naprzód</span></button>
+        </div>
+      </div>
     </section>
 
     <aside class="panel" aria-label="Sterowanie">
@@ -434,6 +544,14 @@ select option:disabled{color:var(--muted)}
             <div class="tele-rows" id="teleRows" role="group" aria-label="Telegraf maszynowy"></div>
           </div>
           <div class="status" id="teleStatus" data-tone="ok"><i></i><span id="teleStatusTxt"></span></div>
+          <div class="fine" id="fineNu">
+            <div class="fine-h"><strong>Płynnie</strong> <span class="num" id="nuTxt">stop</span></div>
+            <div class="fine-r">
+              <button type="button" class="zero" id="nuMinus" aria-label="Obroty o 1 % mniej" title="Obroty −1 % (Shift + ↓)">−1</button>
+              <input type="range" id="nuSlider" min="-1000" max="1000" step="1" value="0" aria-label="Obroty maszyny płynnie, ujemne to wstecz" title="Obroty płynnie: skala jest gęsta przy zerze, więc łatwo ustawić 0,3 kn przy dobijaniu">
+              <button type="button" class="zero" id="nuPlus" aria-label="Obroty o 1 % więcej" title="Obroty +1 % (Shift + ↑)">+1</button>
+            </div>
+          </div>
         </section>
 
         <section class="sec">
@@ -475,6 +593,7 @@ select option:disabled{color:var(--muted)}
             <label for="windDir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M8.5 10L12 6.5l3.5 3.5"/></svg><span class="lt">Z kierunku</span><span class="num" id="windDirTxt"></span></label>
             <input type="range" id="windDir" min="0" max="355" step="5" value="270">
           </div>
+          <p class="note" id="windLock" hidden>Na misji wiatr jest zadany i nie można go zmienić.</p>
           <p class="note">Głębokość w prototypie nieograniczona, bez prądu. Efekty płytkiej wody to kolejny etap.</p>
         </section>
 
@@ -549,6 +668,12 @@ select option:disabled{color:var(--muted)}
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
       <li>Zacumować można, gdy burta jest nie dalej niż 3 m, prędkość zbliżania nie przekracza 0,15 m/s, kąt 6° i statek mieści się w polu. Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
     </ul>
+    <h4>Mapa na cały ekran i kafelki</h4>
+    <ul>
+      <li>Mapa portu zajmuje cały ekran, a pasek u góry (statek, załadowanie, scenariusz, czas), przyrządy i predykcja oraz panel sterowania to <b>półprzezroczyste kafelki</b> nad nią.</li>
+      <li>W kolumnie przycisków przy mapie: oko (<kbd>I</kbd>) ukrywa wszystkie kafelki naraz, żeby została sama mapa; przycisk z paskiem (<kbd>T</kbd>) chowa pasek u góry; przycisk z zegarem (<kbd>Y</kbd>) chowa przyrządy i tabelę predykcji; przycisk panelu (<kbd>P</kbd>) przełącza panel: pełny, kompaktowy, ukryty.</li>
+      <li>Kamera wyśrodkowuje statek w tej części mapy, której kafelki nie zasłaniają. Wybór kafelków i trybu panelu jest zapamiętany w przeglądarce. Na telefonie w pionie panel startuje jako kompaktowy, a pełny panel wysuwa się od dołu.</li>
+    </ul>
     <h4>Mapa świata i porty</h4>
     <ul>
       <li>Przycisk <b>Mapa świata</b> (albo <kbd>W</kbd>) otwiera mapę z portami. Wybierasz port, statek i zadanie: wejście do portu, wyjście z portu, w kanałach także przejście toru.</li>
@@ -560,7 +685,7 @@ select option:disabled{color:var(--muted)}
     <ul>
       <li>Na ekranie startowym i w zakładce <b>Misje</b> mapy świata masz <b>4 losowe misje</b> do wyboru. Losują się spośród statków i manewrów, które masz już odblokowane, więc trudniejsze porty i statki pojawiają się dopiero przy odpowiednio dużym prestiżu. Przycisk <b>Losuj nowe</b> wymienia całą czwórkę.</li>
       <li>Misja to jeden manewr (wejście do portu, wyjście z portu albo przejście toru) opatrzony trasą <b>z–do</b>: co statek wiezie, ile i za ile. Rozgrywasz tylko manewr w porcie na mapie, a reszta trasy jest opisem. Zapłata zależy od ilości ładunku, odległości i rodzaju statku; rejs w balaście płaci tylko za podstawienie (20% stawki).</li>
-      <li>Ponton z silnikiem (nasza motorówka) i barka rzeczna pływają wyłącznie z portu do portu na rzece: rzeka musi mieć w grze mapę portu (Hamburg, Rotterdam, Nowy Jork, Gdańsk), a drugi koniec trasy, rzeczny port, leży gdziekolwiek wzdłuż niej. Małe statki morskie (kutry, holownik) pływają między portem a sąsiednimi przystaniami. Kabotażowiec i feeder mają ograniczony zasięg, duże statki płyną gdziekolwiek, także przez Sueski i Panamski.</li>
+      <li>Motorówka i barka rzeczna pływają wyłącznie z portu do portu na rzece: rzeka musi mieć w grze mapę portu (Hamburg, Rotterdam, Nowy Jork, Gdańsk), a drugi koniec trasy, rzeczny port, leży gdziekolwiek wzdłuż niej. Małe statki morskie (kutry, holownik) pływają między portem a sąsiednimi przystaniami. Kabotażowiec i feeder mają ograniczony zasięg, duże statki płyną gdziekolwiek, także przez Sueski i Panamski.</li>
       <li>Po zaliczeniu misji dostajesz kasę (stawka razy od połowy do całości, zależnie od czystości). <b>Kasa na razie niczego nie kupi</b>: liczą się tylko punkty prestiżu. Cofnięcie czasu i zmiana wiatru unieważniają wypłatę i punkty, a misja zostaje na liście.</li>
       <li>Nazwy sąsiednich przystani, odległości i stawki są orientacyjne i służą fabule, nie są danymi z map ani cenników.</li>
     </ul>
@@ -568,7 +693,7 @@ select option:disabled{color:var(--muted)}
     <ul>
       <li>Za każdy zaliczony manewr dostajesz <b>punkty prestiżu</b>. Dokowanie jest najtrudniejsze i daje najwięcej, wyjście z portu 10 razy mniej, przejście toru trochę mniej niż dokowanie.</li>
       <li>Wszystko rośnie wykładniczo: manewr o 1 stopień trudniejszy (2 razy trudniejszy statek albo port) daje <b>100 razy więcej punktów</b>. Dlatego poziom prestiżu liczymy logarytmem: każdy kolejny poziom to 100 razy więcej punktów.</li>
-      <li>Najłatwiejsze statki (ponton, mały kuter rybacki, barka rzeczna, holownik) to samouczki: ich manewry są poniżej skali dużego kutra rybackiego, więc dają mało punktów, bo punkty rosną wykładniczo z trudnością.</li>
+      <li>Najłatwiejsze statki (motorówka, mały kuter rybacki, barka rzeczna, holownik) to samouczki: ich manewry są poniżej skali dużego kutra rybackiego, więc dają mało punktów, bo punkty rosną wykładniczo z trudnością.</li>
       <li>Poziom odblokowuje statki i manewry. Zablokowane są wyszarzone, a podpowiedź mówi, od jakiego poziomu będą dostępne. Zaczynasz jako Kadet na kutrze.</li>
       <li>Trudność portu rośnie z ciasnotą toru, z liczbą zakrętów, z rozmiarem portu (długością toru) i z wiatrem. Trudność statku z jego masą, drogą hamowania i czasem reakcji.</li>
       <li>O wyniku manewru decyduje <b>czystość</b>: jak krótko to trwało, jak mało razy sięgałeś do sterów i holowników (zmiany nastaw w odstępie do 3 s liczą się jako jedna interakcja, holownik i ster dziobowy ważą podwójnie) oraz jak łagodne było dobicie albo jak daleko od brzegu minąłeś.</li>
@@ -580,7 +705,7 @@ select option:disabled{color:var(--muted)}
       <li><kbd>↑</kbd> <kbd>↓</kbd> telegraf wyżej / niżej</li>
       <li><kbd>←</kbd> <kbd>→</kbd> ster o 5° w lewo / w prawo, <kbd>C</kbd> ster na środek</li>
       <li><kbd>Q</kbd> <kbd>E</kbd> ster dziobowy, <kbd>Z</kbd> <kbd>X</kbd> holownik dziobowy, <kbd>N</kbd> <kbd>M</kbd> holownik rufowy (po 25 %)</li>
-      <li><kbd>P</kbd> zwija panel sterowania do wersji kompaktowej (te same kontrolki, bez opisów, mapa większa); w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
+      <li><kbd>P</kbd> przełącza panel sterowania: pełny, kompaktowy (te same kontrolki, bez opisów) i ukryty; <kbd>T</kbd> pasek u góry, <kbd>Y</kbd> przyrządy, <kbd>I</kbd> sama mapa; w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
       <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port</li>
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
@@ -777,7 +902,7 @@ function bankDist(s, ship) {
    ============================================================ */
 const app = {
   shipKey: 'kuter', loading: 'ballast', scen: 0, run: null,
-  ship: null, s: null, tel: 6, rudder: 0, steerMode: 'angle', rotSet: 0, thr: 0, tugBow: 0, tugStern: 0,
+  ship: null, s: null, tel: 6, nu: 0.45, rudder: 0, steerMode: 'angle', rotSet: 0, thr: 0, tugBow: 0, tugStern: 0,
   windFrom: 250, windSpd: 0,
   timeScale: 1, paused: false, acc: 0,
   contact: null, history: [], lastHist: 0,
@@ -851,7 +976,7 @@ function decorFor(key) {
     for (let i = 0; i < n; i++) out.push({ x0: x0 + i * step + 0.004, x1: x0 + (i + 1) * step - 0.004, w, kind });
     return out;
   };
-  if (key === 'ponton') return [{ x0: -0.34, x1: 0.28, w: 0.8, kind: 'cargo' }, { x0: -0.06, x1: 0.1, w: 0.3, kind: 'bridge' }, { x0: -0.5, x1: -0.38, w: 0.18, kind: 'line' }];   // pokład, konsola, silnik zaburtowy na rufie
+  if (key === 'motorowka') return [{ x0: -0.36, x1: -0.04, w: 0.72, kind: 'cargo' }, { x0: 0.0, x1: 0.26, w: 0.6, kind: 'bridge' }, { x0: -0.5, x1: -0.4, w: 0.2, kind: 'line' }];   // kokpit, kabina z sterówką, silnik zaburtowy na rufie
   if (key === 'kuterek') return [{ x0: -0.10, x1: 0.16, w: 0.7, kind: 'bridge' }, { x0: -0.40, x1: -0.14, w: 0.7, kind: 'cargo' }, { x0: 0.24, x1: 0.34, w: 0.3, kind: 'line' }];   // sterówka, skrzynie na ryby, bom
   if (key === 'holownik') return [{ x0: -0.28, x1: 0.18, w: 0.72, kind: 'bridge' }, { x0: 0.24, x1: 0.34, w: 0.5, kind: 'cargo' }, { x0: -0.46, x1: -0.3, w: 0.5, kind: 'cargo' }];   // nadbudówka, kabestan, hak
   if (key === 'barka') return [...rows(-0.30, 0.46, 3, 0.7), { x0: -0.46, x1: -0.36, w: 0.6, kind: 'bridge' }];   // luki ładowni i sterówka na rufie
@@ -951,7 +1076,7 @@ function berthHtml(m, P, name) {
    ============================================================ */
 function makeCtl() {
   const sh = app.ship, g = tugGroups(sh);
-  const ctl = { nuCmd: TELE[app.tel].nu, rudderCmd: app.rudder * DEG, thruster: app.thr, tugs: [] };
+  const ctl = { nuCmd: app.nu, rudderCmd: app.rudder * DEG, thruster: app.thr, tugs: [] };
   if (app.steerMode === 'rot') ctl.rotSet = app.rotSet * DEG / 60;   // dźwignia zwrotu: ster liczy regulator ROT w kroku fizyki
   if (g.nF > 0) ctl.tugs.push({ x: 0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugBow, bp: g.nF * g.bp });
   if (g.nA > 0) ctl.tugs.push({ x: -0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugStern, bp: g.nA * g.bp });
@@ -1055,10 +1180,10 @@ function loadScenario() {
   ship.contactPts = makeContactPts(ship.outline, ship.spec.hull ? 10 : 0);   // prosty kadłub: punkty kontaktu co ok. 10 m (siatka lądu ma 12 m)
   ship.decor = decorFor(app.shipKey);
   const o = startFor(sc, ship);
-  app.tel = o.tel; app.rudder = 0; app.rotSet = 0; app.steerMode = steerProf().rot ? 'rot' : 'angle'; buildSteerUI(); app.thr = 0; app.tugBow = 0; app.tugStern = 0;
+  app.tel = o.tel; app.nu = TELE[app.tel].nu; app.rudder = 0; app.rotSet = 0; app.steerMode = steerProf().rot ? 'rot' : 'angle'; buildSteerUI(); app.thr = 0; app.tugBow = 0; app.tugStern = 0;
   app.windFrom = sc.wind[0]; app.windSpd = sc.wind[1];
   app.mission = sc.mission || { type: 'none' }; app.missionDone = false;
-  const nu = TELE[app.tel].nu;
+  const nu = app.nu;
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
   app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; setPaused(false);
@@ -1080,9 +1205,9 @@ function buildUI() {
   selLoad.add(new Option('Załadowany', 'laden')); selLoad.add(new Option('Balast', 'ballast'));
   selShip.value = app.shipKey; selLoad.value = app.loading;
   // Zablokowane kombinacje są wyszarzone (refreshLocks); zmiana statku przełącza załadowanie, jeśli tylko drugie jest otwarte.
-  selShip.onchange = () => { app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
-  selLoad.onchange = () => { app.loading = selLoad.value; loadScenario(); };
-  selScen.onchange = () => { app.scen = +selScen.value; loadScenario(); };
+  selShip.onchange = () => { if (app.job) { selShip.value = app.shipKey; return; } app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
+  selLoad.onchange = () => { if (app.job) { selLoad.value = app.loading; return; } app.loading = selLoad.value; loadScenario(); };
+  selScen.onchange = () => { if (app.job) { selScen.value = String(app.scen); return; } app.scen = +selScen.value; loadScenario(); };
 
   // przyspieszenie czasu
   const seg = $('#segSpeed');
@@ -1095,6 +1220,7 @@ function buildUI() {
   $('#btnPause').onclick = togglePause;
   $('#btnWorld').onclick = openWorld;
   $('#btnRewind').onclick = () => rewind(15);
+  $('#jobLine').addEventListener('click', (e) => { if (e.target.id === 'btnAbandon') abandonJob(); });
   $('#btnReset').onclick = loadScenario;
   const help = $('#help');
   const setHelp = (v) => { help.hidden = !v; $('#btnHelp').setAttribute('aria-expanded', String(v)); };
@@ -1122,6 +1248,12 @@ function buildUI() {
   rs.oninput = () => { const P = steerProf(); setRudder(posToQty(+rs.value / 1000, P, app.steerMode === 'rot'), true); };
   rs.onchange = () => rs.blur();
 
+  const ns = $('#nuSlider');
+  ns.oninput = () => setNu(posToNu(+ns.value / 1000), true);
+  ns.onchange = () => ns.blur();
+  $('#nuMinus').onclick = (e) => { setNu(app.nu - 0.01); e.currentTarget.blur(); };
+  $('#nuPlus').onclick = (e) => { setNu(app.nu + 0.01); e.currentTarget.blur(); };
+
   const bindForce = (id, setter) => {
     const el = $(id); el.oninput = () => setter(+el.value / 100, true); el.onchange = () => el.blur();
   };
@@ -1134,39 +1266,196 @@ function buildUI() {
 
   const ws = $('#windSpd'), wd = $('#windDir');
   const windTouched = () => { if (app.run && !app.run.done) app.run.windChanged = true; };   // zmiana wiatru = trening, bez punktów
-  ws.oninput = () => { app.windSpd = +ws.value; windTouched(); markDirty(); syncWind(); };
-  wd.oninput = () => { app.windFrom = +wd.value; windTouched(); markDirty(); syncWind(); };
+  ws.oninput = () => { if (app.job) { syncWind(); return; } app.windSpd = +ws.value; windTouched(); markDirty(); syncWind(); };   // na misji wiatr jest zadany
+  wd.oninput = () => { if (app.job) { syncWind(); return; } app.windFrom = +wd.value; windTouched(); markDirty(); syncWind(); };
   ws.onchange = () => ws.blur(); wd.onchange = () => wd.blur();
 
   // podpowiedzi (w trybie kompaktowym nie ma opisów, nazwy są w dymkach)
   $('#rudSlider').title = 'Ster: lewo / prawo'; $('#thrSlider').title = 'Ster dziobowy: lewo / prawo';
   $('#bowSlider').title = 'Holownik dziobowy: siła na lewo / na prawo'; $('#sternSlider').title = 'Holownik rufowy: siła na lewo / na prawo';
   $('#windSpd').title = 'Prędkość wiatru'; $('#windDir').title = 'Kierunek, z którego wieje wiatr';
-  // panel: pełny lub kompaktowy
-  $('#btnPanel').onclick = () => setPanel(document.documentElement.dataset.panel !== 'compact');
-  try { if (localStorage.getItem('kap.panel') === 'compact') setPanel(true); } catch (e) { /* pamięć przeglądarki niedostępna */ }
+  // panel: pełny, kompaktowy albo ukryty; kafelki: pasek u góry, przyrządy, sama mapa
+  $('#btnPanel').onclick = cyclePanel;
+  $('#btnAll').onclick = () => { UI.min = !UI.min; applyUi(); };
+  $('#btnTop').onclick = () => { UI.top = !UI.top; applyUi(); };
+  $('#btnHud').onclick = () => { UI.hud = !UI.hud; applyUi(); };
+  let pm = null; try { pm = localStorage.getItem('kap.panel'); const u = JSON.parse(localStorage.getItem('kap.ui') || 'null'); if (u) { UI.top = u.top !== false; UI.hud = u.hud !== false; UI.min = !!u.min; } } catch (e) { /* pamięć przeglądarki niedostępna */ }
+  // domyślnie: komputer ma pełny panel, telefon w pionie kompaktowy (tyle zostaje mapy)
+  setPanel(pm === 'full' || pm === 'compact' || pm === 'hidden' ? pm : (Math.min(window.innerWidth, window.innerHeight) < 520 ? 'compact' : 'full'));
+  applyUi();
+  initTouch();
+  { const ro = new ResizeObserver(layoutTiles); ro.observe($('.hdr')); ro.observe($('.panel')); ro.observe($('#hud')); ro.observe($('#berth')); ro.observe($('#touch')); }
+  window.addEventListener('resize', layoutTiles);
   // przyciski mapy
   $('#btnFollow').onclick = () => setFollow(!app.follow);
   $('#btnFit').onclick = fitPort;
-  $('#btnZin').onclick = () => zoomBy(1.3);
-  $('#btnZout').onclick = () => zoomBy(1 / 1.3);
+  holdRepeat($('#btnZin'), (n) => zoomBy(n ? 1.06 : 1.3), { delay: 300, every: 50 });       // przytrzymanie przybliża płynnie
+  holdRepeat($('#btnZout'), (n) => zoomBy(n ? 1 / 1.06 : 1 / 1.3), { delay: 300, every: 50 });
 
   document.addEventListener('keydown', onKey);
 }
 
-function setPanel(compact) {
-  document.documentElement.dataset.panel = compact ? 'compact' : 'full';
-  $('#btnPanel').setAttribute('aria-pressed', String(compact));
-  $('#btnPanel').title = compact ? 'Rozwiń pełny panel sterowania (P)' : 'Zwiń panel sterowania do wersji kompaktowej, żeby powiększyć mapę (P)';
-  try { localStorage.setItem('kap.panel', compact ? 'compact' : 'full'); } catch (e) { /* bez zapamiętania */ }
+// Przytrzymanie przycisku powtarza akcję: krok od razu, po chwili seria co `every` ms; fn(n) dostaje n = 0 przy dotknięciu, potem 1, 2, 3… co `accel` ms.
+// Kliknięcie klawiaturą (detail 0) daje jeden krok; kliknięcia myszą i palcem obsługuje pointerdown, żeby nie liczyć ich dwa razy.
+function holdRepeat(el, fn, o = {}) {
+  const delay = o.delay ?? 350, every = o.every ?? 80, accel = o.accel ?? 700;
+  let tm = null, iv = null;
+  const stop = () => { clearTimeout(tm); clearInterval(iv); tm = iv = null; el.classList.remove('held'); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    e.preventDefault(); stop();
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* bez przechwytu wskaźnika */ }
+    el.classList.add('held');
+    const t0 = performance.now();
+    fn(0);
+    tm = setTimeout(() => { iv = setInterval(() => fn(Math.floor((performance.now() - t0 - delay) / accel) + 1), every); }, delay);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, stop);
+  el.addEventListener('click', (e) => { if (e.detail === 0) fn(0); });
+}
+
+/* ---- Sterowanie dotykiem: półprzezroczyste przyciski nad mapą ----
+   Lewa strona to ster (lewo, prosto, prawo), prawa to maszyna (wstecz, stop, naprzód). Przyciski wołają te same funkcje co klawiatura i suwaki
+   (setRudder, setNu), więc dziennik próby i prestiż liczą je tak samo. Krok steru i obrotów dopasowuje się do statku, a przytrzymanie przyspiesza. */
+const touchRudStep = () => (steerRot() ? 5 : Math.max(steerProf().kb, 2));
+const touchNuStep = () => Math.max(0.02, Math.min(0.1, 0.5 / Math.max(6, app.ship.vD / KN)));   // jedno dotknięcie ≈ 0,5 kn ustalonej prędkości
+let touchZeroAt = -1e9;
+function touchRud(dir) { return (n) => setRudder(steerCur() + dir * touchRudStep() * Math.max(1, Math.min(3, n))); }
+function touchNu(dir) {
+  return (n) => {
+    const cur = app.nu; let next = cur + dir * touchNuStep() * Math.max(1, Math.min(4, n));
+    const now = performance.now();
+    if (n > 0 && cur === 0 && now - touchZeroAt < 700) return;      // przytrzymanie zatrzymuje się na „stop” chwilę, zanim ruszy w drugą stronę
+    if (cur * next < 0) { next = 0; touchZeroAt = now; }            // przejście przez zero zawsze zatrzymuje się na stop
+    setNu(next);
+  };
+}
+function syncTouch() {
+  if (!$('#tRud') || !app.ship) return;
+  const cur = steerCur(), rot = steerRot(), kn = app.nu * app.ship.vD / KN;
+  $('#tRud').textContent = cur === 0 ? '0°' : (cur < 0 ? 'L ' : 'P ') + (Number.isInteger(cur) ? f0 : f1).format(Math.abs(cur)) + (rot ? '' : '°');
+  $('#tSpd').textContent = (kn < 0 ? '−' : '') + (Math.abs(kn) < 9.95 ? f1 : f0).format(Math.abs(kn));
+  $('#tLeft').setAttribute('aria-label', (rot ? 'Zwrot w lewo' : 'Ster w lewo') + ' o ' + touchRudStep() + (rot ? '°/min' : '°'));
+  $('#tRight').setAttribute('aria-label', (rot ? 'Zwrot w prawo' : 'Ster w prawo') + ' o ' + touchRudStep() + (rot ? '°/min' : '°'));
+  $('#tMid').setAttribute('aria-label', 'Ster prosto (teraz ' + $('#tRud').textContent + ')');
+  $('#tStop').setAttribute('aria-label', 'Maszyna stop (zadane ' + $('#tSpd').textContent + ' kn)');
+}
+function setTouch(v, remember = true) {
+  document.documentElement.dataset.touch = v ? 'on' : 'off';
+  $('#btnTouch').setAttribute('aria-pressed', String(!!v));
+  if (remember) { try { localStorage.setItem('kap.touch', v ? 'on' : 'off'); } catch (e) { /* bez zapamiętania */ } }
+  layoutTiles(); syncTouch();
+}
+// Maksimum mapy: po włączeniu trybu panel znika, chyba że statek ma ster dziobowy albo holowniki, których nie ma w przyciskach
+function touchPanel() {
+  if (!app.ship) return;
+  const g = tugGroups(app.ship);
+  setPanel(app.ship.thrusterF > 0 || g.nF + g.nA > 0 ? 'compact' : 'hidden');
+}
+let touchAuto = false;                                     // tryb włączył się sam (pierwsze wejście na telefonie): panel ustawia boot() po załadowaniu statku
+function toggleTouch() {
+  const on = document.documentElement.dataset.touch !== 'on';
+  setTouch(on);
+  if (on) touchPanel();
+}
+function initTouch() {
+  holdRepeat($('#tLeft'), touchRud(-1)); holdRepeat($('#tRight'), touchRud(1));
+  holdRepeat($('#tMid'), (n) => { if (!n) setRudder(0); });
+  holdRepeat($('#tAstern'), touchNu(-1)); holdRepeat($('#tAhead'), touchNu(1));
+  holdRepeat($('#tStop'), (n) => { if (!n) setNu(0); });
+  $('#btnTouch').onclick = toggleTouch;
+  let tm = null; try { tm = localStorage.getItem('kap.touch'); } catch (e) { /* pamięć niedostępna */ }
+  const phone = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) && Math.min(window.innerWidth, window.innerHeight) < 600;   // na telefonie domyślnie włączone
+  touchAuto = tm == null && phone;
+  setTouch(tm === 'on' || touchAuto, touchAuto);           // samoczynne włączenie zapamiętujemy, żeby panel nie był chowany przy każdym wejściu
+}
+
+const UI = { top: true, hud: true, min: false };
+const PANEL_MODES = ['full', 'compact', 'hidden'];
+function setPanel(mode) {
+  if (mode === true) mode = 'compact'; else if (mode === false) mode = 'full';          // zgodność ze starym wywołaniem
+  if (!PANEL_MODES.includes(mode)) mode = 'full';
+  document.documentElement.dataset.panel = mode;
+  const b = $('#btnPanel');
+  b.setAttribute('aria-pressed', String(mode !== 'hidden'));
+  b.title = mode === 'full' ? 'Panel sterowania jest pełny: kliknij, żeby zwinąć do wersji kompaktowej (P)' : mode === 'compact' ? 'Panel sterowania jest kompaktowy: kliknij, żeby go ukryć (P)' : 'Panel sterowania jest ukryty: kliknij, żeby go pokazać (P)';
+  try { localStorage.setItem('kap.panel', mode); } catch (e) { /* bez zapamiętania */ }
+  layoutTiles();
+}
+const cyclePanel = () => setPanel(PANEL_MODES[(PANEL_MODES.indexOf(document.documentElement.dataset.panel) + 1) % PANEL_MODES.length]);
+// Kafelki nad mapą: pasek u góry (T), przyrządy i predykcja (Y), panel sterowania (P), sama mapa (I).
+function applyUi() {
+  const r = document.documentElement.dataset;
+  r.top = UI.top ? 'on' : 'off'; r.hud = UI.hud ? 'on' : 'off'; r.ui = UI.min ? 'min' : 'full';
+  $('#btnTop').setAttribute('aria-pressed', String(UI.top)); $('#btnHud').setAttribute('aria-pressed', String(UI.hud)); $('#btnAll').setAttribute('aria-pressed', String(UI.min));
+  try { localStorage.setItem('kap.ui', JSON.stringify(UI)); } catch (e) { /* bez zapamiętania */ }
+  layoutTiles();
+}
+// Mapa jest pod kafelkami na całą stronę, więc kamera wyśrodkowuje statek w wolnym obszarze: ile miejsca zabierają pasek u góry i panel
+// (po prawej albo, na wąskim ekranie, na dole). Wartości trafiają też do CSS (--hdr-h, --dock-r, --dock-b), żeby przyrządy ustępowały panelowi.
+function layoutTiles() {
+  const R = document.documentElement, hdr = $('.hdr'), panel = $('.panel'); if (!hdr || !panel) return;
+  const min = R.dataset.ui === 'min', vw = window.innerWidth, vh = window.innerHeight;
+  const portrait = vw < 640, small = portrait || vh < 520;
+  const hb = !min && R.dataset.top !== 'off' ? Math.ceil(hdr.getBoundingClientRect().bottom) : 0;
+  R.style.setProperty('--hdr-h', hb + 'px');
+  const hud = $('#hud'), hv = !min && R.dataset.hud !== 'off' && hud, hudB = hv ? Math.ceil(hud.getBoundingClientRect().bottom) + 6 : hb + 8;
+  R.style.setProperty('--hud-b', hudB + 'px');
+  // wolny obszar dla statku: bez paska u góry, panelu i (na małym ekranie) przyrządów, kompasu, przycisków mapy i karty dobijania
+  let top = hb;
+  if (small && !min) for (const e of (portrait ? [hud, $('#compass'), $('.mapctl')] : [hud])) if (e && e.offsetParent !== null) top = Math.max(top, Math.ceil(e.getBoundingClientRect().bottom) + 6);
+  let side = 0;                                   // kolumna kompasu i przycisków mapy przy prawej krawędzi (poza pionowym telefonem, gdzie stoją po lewej)
+  if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
+  R.style.setProperty('--ctl-w', side + 'px');
+  // przyciski dotykowe stoją przy dolnej krawędzi, więc wszystko, co jest u dołu (panel, predykcja, karta dobijania, skala, kamera), leży nad nimi
+  const tp = $('#touch'), touchB = R.dataset.touch === 'on' && tp ? Math.max(0, Math.ceil(vh - tp.getBoundingClientRect().top) + 6) : 0;
+  R.style.setProperty('--touch-b', touchB + 'px');
+  let dockR = 0, dockB = 0;
+  if (!min && R.dataset.panel !== 'hidden') {
+    const pr = panel.getBoundingClientRect();
+    if (pr.width > vw * 0.6) dockB = Math.max(0, Math.ceil(vh - pr.top)); else dockR = Math.max(0, Math.ceil(vw - pr.left));
+  }
+  // krótki ekran poziomo z przyciskami dotykowymi: karta dobijania stoi w rzędzie przycisków, między lewym a prawym blokiem, a nie nad nimi (nie ma na to wysokości)
+  const bd = $('#berth'), bv = !min && small && bd && !bd.hidden, beside = bv && touchB > 0 && vh < 520 && vw >= 640;
+  if (beside) {
+    const l = $('#touch .tpad:first-child').getBoundingClientRect(), r = $('#touch .tpad:last-child').getBoundingClientRect();
+    R.style.setProperty('--tpl', Math.ceil(l.right + 8) + 'px'); R.style.setProperty('--tpr', Math.ceil(vw - r.left + 8) + 'px');
+  }
+  R.dataset.tb = beside ? 'beside' : 'above';
+  const bh = !bv ? 0 : beside ? 0 : Math.ceil(bd.getBoundingClientRect().height) + 8;
+  R.style.setProperty('--berth-h', bh + 'px');   // skala stoi nad kartą dobijania
+  dockB = Math.max(dockB, touchB);                 // panel dolny już stoi nad przyciskami (bottom: --touch-b), więc to nie sumuje się
+  R.style.setProperty('--dock-r', dockR + 'px'); R.style.setProperty('--dock-b', dockB + 'px');
+  if (beside) dockB = Math.max(dockB, Math.ceil(vh - bd.getBoundingClientRect().top) + 6);   // kamera omija też kartę stojącą w rzędzie przycisków
+  if (view) {
+    const rr = dockR + side, bb = dockB + bh;
+    view.oxT = -rr / 2 * dpr; view.oyT = (top - bb) / 2 * dpr; view.free = [Math.max(80, vw - rr), Math.max(80, vh - top - bb)];
+    R.dataset.scale = small && !min && vh - top - bb < 90 ? 'off' : 'on';     // przy ściśniętym ekranie skala ustępuje miejsca
+  }
 }
 function setPaused(v) { app.paused = v; $('#btnPause').setAttribute('aria-pressed', String(v)); $('#btnPause').textContent = v ? 'Wznów' : 'Pauza'; }
 function togglePause() { setPaused(!app.paused); }
 // Wszystkie nastawy przechodzą przez te cztery funkcje; zmiana wartości trafia do dziennika próby (rec), z którego liczymy interakcje.
-function setTel(i) { i = Math.max(0, Math.min(TELE.length - 1, i)); if (i !== app.tel) rec('tel', i); app.tel = i; markDirty(); syncControls(); }
+// Obroty (nu) to wartość ciągła −1…1; rzędy telegrafu są gotowymi nastawami, a app.tel to najbliższy rząd (dla skrótów i dziennika próby).
+const nearestTel = (nu) => TELE.reduce((b, t, i) => (Math.abs(t.nu - nu) < Math.abs(TELE[b].nu - nu) ? i : b), 0);
+function setNu(v, fromSlider) {
+  v = Math.round(Math.max(-1, Math.min(1, +v || 0)) * 1000) / 1000 + 0;     // krok 0,1 %; „+ 0” zamienia −0 na 0
+  if (v !== app.nu) rec('tel', v);
+  app.nu = v; app.tel = nearestTel(v); markDirty(); syncControls(fromSlider);
+}
+function setTel(i) { setNu(TELE[Math.max(0, Math.min(TELE.length - 1, i))].nu); }
+// następny rząd telegrafu w górę (dir > 0) albo w dół od bieżących obrotów, także gdy stoją między rzędami
+function stepTel(dir) {
+  const e = 1e-6;
+  if (dir > 0) { const t = TELE.findIndex((q) => q.nu > app.nu + e); setTel(t < 0 ? TELE.length - 1 : t); }
+  else { let t = -1; TELE.forEach((q, i) => { if (q.nu < app.nu - e) t = i; }); setTel(t < 0 ? 0 : t); }
+}
+// suwak „płynnie”: pozycja p ∈ [−1, 1] ↔ obroty kwadratowo (gęsta skala przy zerze, gdzie siedzi dobijanie 0,3 kn)
+const nuToPos = (nu) => Math.sign(nu) * Math.sqrt(Math.abs(nu));
+const posToNu = (p) => Math.sign(p) * p * p;
 /* ---- Profil sterowania statku ----
    Każdy rodzaj statku steruje się inaczej, więc zakres, czułość suwaka, krok, skróty i tryb zależą od statku:
-   - ponton z silnikiem zaburtowym: skręca się cały silnik, reakcja natychmiastowa, drobna regulacja (suwak kwadratowy: środek ma gęstszą skalę, krok 0,5°);
+   - motorówka z silnikiem zaburtowym albo kolumną napędową: skręca się cały napęd, reakcja natychmiastowa, drobna regulacja (suwak kwadratowy: środek ma gęstszą skalę, krok 0,5°);
    - mały kuter: koło sterowe z hydrauliką (suwak lekko drobniejszy przy środku);
    - holownik z pędnikami azymutalnymi: steruje się kierunkiem ciągu, a obrót w miejscu to pędniki w przeciwfazie;
    - barka śródlądowa: dźwignia zadaje zwrot (ROT), ster prowadzi regulator (można przełączyć na ster ręczny);
@@ -1177,8 +1466,8 @@ const STEER_DEF = { max: 35, expo: 1, step: 1, kb: 5, grid: GRID5, ticks: [-35, 
   rot: false, rotMax: 30, rotGrid: [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30], rotTicks: [-30, -20, -10, 0, 10, 20, 30], rotPresets: [-30, -20, -10, -5, 0, 5, 10, 20, 30],
   title: 'Ster', hint: 'Ster: lewo / prawo', thrTitle: 'Ster dziobowy', why: null };
 const STEER = {
-  ponton: { expo: 2, step: 0.5, kb: 1, grid: GRID_FINE, ticks: [-35, -15, -6, 0, 6, 15, 35], presets: [-35, -15, -6, -2, 0, 2, 6, 15, 35], title: 'Silnik zaburtowy', hint: 'Silnik zaburtowy: obrót całego silnika w lewo / w prawo',
-    why: 'Na pontonie skręca się cały silnik razem ze śrubą, więc ciąg zmienia kierunek natychmiast (tu 25°/s) i nawet przy powolnym ruchu jest dobra zwrotność. Wychył silnika zaburtowego to zwykle 30–45° na burtę, a hydrauliczne koło daje kilka obrotów od burty do burty, czyli bardzo drobną regulację. Dlatego suwak ma gęstszą skalę przy środku, krok 0,5° i strzałki co 1°.' },
+  motorowka: { expo: 2, step: 0.5, kb: 1, grid: GRID_FINE, ticks: [-35, -15, -6, 0, 6, 15, 35], presets: [-35, -15, -6, -2, 0, 2, 6, 15, 35], title: 'Silnik zaburtowy', hint: 'Silnik zaburtowy: obrót całego silnika w lewo / w prawo',
+    why: 'Na motorówce skręca się cały silnik razem ze śrubą, więc ciąg zmienia kierunek natychmiast (tu 20°/s) i nawet przy powolnym ruchu jest dobra zwrotność. Wychył silnika zaburtowego to zwykle 30–45° na burtę, a hydrauliczne koło daje kilka obrotów od burty do burty, czyli bardzo drobną regulację. Dlatego suwak ma gęstszą skalę przy środku, krok 0,5° i strzałki co 1°.' },
   kuterek: { expo: 1.5, step: 1, kb: 2, grid: GRID_FINE, ticks: [-35, -20, -10, 0, 10, 20, 35], presets: [-35, -20, -10, -4, 0, 4, 10, 20, 35], title: 'Koło sterowe', hint: 'Koło sterowe: lewo / prawo',
     why: 'Mały kuter ma ster z hydrauliką: przekłada się kilka razy szybciej niż ster dużego statku (tu 6°/s), więc suwak jest lekko drobniejszy przy środku, a strzałki przestawiają ster co 2°.' },
   holownik: { title: 'Pędniki azymutalne', hint: 'Kierunek ciągu pędników: w lewo / w prawo', thrTitle: 'Obrót w miejscu',
@@ -1248,8 +1537,8 @@ function onKey(e) {
   if (t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.type !== 'range') || t.tagName === 'TEXTAREA')) return;
   if (t && t.tagName === 'INPUT' && t.type === 'range' && e.key.startsWith('Arrow')) return;   // zostaw natywne strzałki na suwakach
   const k = e.key.toLowerCase(); let used = true;
-  if (e.key === 'ArrowUp') setTel(app.tel + 1);
-  else if (e.key === 'ArrowDown') setTel(app.tel - 1);
+  if (e.key === 'ArrowUp') { if (e.shiftKey) setNu(app.nu + 0.01); else stepTel(1); }
+  else if (e.key === 'ArrowDown') { if (e.shiftKey) setNu(app.nu - 0.01); else stepTel(-1); }
   else if (e.key === 'ArrowLeft') setRudder(steerCur() - (steerRot() ? 5 : steerProf().kb));
   else if (e.key === 'ArrowRight') setRudder(steerCur() + (steerRot() ? 5 : steerProf().kb));
   else if (k === 'c') setRudder(0);
@@ -1265,7 +1554,11 @@ function onKey(e) {
   else if (k === 'f') setFollow(!app.follow);
   else if (k === 'h') fitPort();
   else if (k === 'w') openWorld();
-  else if (k === 'p') setPanel(document.documentElement.dataset.panel !== 'compact');
+  else if (k === 'p') cyclePanel();
+  else if (k === 'i') { UI.min = !UI.min; applyUi(); }
+  else if (k === 'k') toggleTouch();
+  else if (k === 't') { UI.top = !UI.top; applyUi(); }
+  else if (k === 'y') { UI.hud = !UI.hud; applyUi(); }
   else if (e.key === '+' || e.key === '=') zoomBy(1.3);
   else if (e.key === '-') zoomBy(1 / 1.3);
   else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); used = false; }
@@ -1284,7 +1577,8 @@ function syncWind() {
 
 function syncControls(fromSlider) {
   const ship = app.ship; if (!ship) return;
-  TELE.forEach((_, i) => ui['tele' + i].setAttribute('aria-pressed', String(i === app.tel)));
+  TELE.forEach((t, i) => ui['tele' + i].setAttribute('aria-pressed', String(Math.abs(t.nu - app.nu) < 0.0005)));
+  syncNu(fromSlider);
   const P = steerProf(), rot = steerRot(), cur = steerCur();
   if (!fromSlider) $('#rudSlider').value = Math.round(qtyToPos(cur, P, rot) * 1000);
   document.querySelectorAll('#rudPresets button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.a === cur)));
@@ -1304,7 +1598,13 @@ function syncControls(fromSlider) {
   $('#thrInfo').textContent = hasThr ? 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t, słabnie z prędkością' : 'ten statek nie ma steru dziobowego';
   $('#bowInfo').textContent = g.nF ? g.nF + ' × ' + ship.spec.tug.bpT + ' t uciągu' : (g.nA ? 'brak: dziób obsługuje ster dziobowy' : 'ten statek nie korzysta z holowników');
   $('#sternInfo').textContent = g.nA ? g.nA + ' × ' + ship.spec.tug.bpT + ' t uciągu' : '';
-  syncWind();
+  syncWind(); syncTouch();
+}
+
+function syncNu(fromSlider) {
+  const sh = app.ship, nu = app.nu; if (!sh) return;
+  if (!fromSlider) $('#nuSlider').value = Math.round(nuToPos(nu) * 1000);
+  $('#nuTxt').textContent = nu === 0 ? 'stop' : (nu < 0 ? 'wst. ' : '') + f0.format(Math.abs(nu) * 100) + ' % · ≈ ' + f1.format(Math.abs(nu) * sh.vD / KN) + ' kn';
 }
 
 function renderShipInfo() {
@@ -1370,22 +1670,30 @@ const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const mapEl = $('#map');
 
 function cssSize() { const r = mapEl.getBoundingClientRect(); return [Math.max(2, Math.round(r.width)), Math.max(2, Math.round(r.height))]; }
+function freeSize() {                       // obszar mapy nie przykryty kafelkami (px CSS)
+  const [w, h] = cssSize(), f = view && view.free;
+  return f ? [Math.max(2, Math.min(w, f[0])), Math.max(2, Math.min(h, f[1]))] : [w, h];
+}
 function worldToCss(X, Y) {
   const w = game.scale.width, h = game.scale.height;
-  return [((X - view.cx) * view.zoom + w / 2) / dpr, ((Y - view.cy) * view.zoom + h / 2) / dpr];
+  return [((X - view.cx) * view.zoom + w / 2 + view.ox) / dpr, ((Y - view.cy) * view.zoom + h / 2 + view.oy) / dpr];
 }
-function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 16000 * dpr * 1.4; return Math.max(min, Math.min(3.2 * dpr, z)); }
+// Największe przybliżenie zależy od statku: duży statek wystarczy oglądać z 3,2 px/m, a mały (motorówka, kuter) trzeba móc przybliżyć tak,
+// żeby kadłub zajmował większość wolnego obszaru (do 60 px/m), bo inaczej nie widać dobijania z dokładnością do metra.
+function maxZoomCss() { const L = app.ship ? app.ship.L : 100, [w, h] = freeSize(); return Math.max(3.2, Math.min(60, 0.8 * Math.min(w, h) / L)); }
+function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 16000 * dpr * 1.4; return Math.max(min, Math.min(maxZoomCss() * dpr, z)); }
 function zoomBy(k) { view.zoom = clampZoom(view.zoom * k); }
 function setFollow(v) { app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v)); }
 function fitPort() {
-  const [w, h] = cssSize(); setFollow(false);
+  const [w, h] = freeSize(); setFollow(false);
   const [n0, n1, e0, e1] = PORT.focus;                // obszar portu razem z podejściem
   view.cx = (e0 + e1) / 2; view.cy = -(n0 + n1) / 2;
   view.zoom = clampZoom(Math.min(w / (e1 - e0), h / (n1 - n0)) * dpr * 0.94);
 }
 function fitShip() {
-  const [w, h] = cssSize();
-  view.zoom = clampZoom(Math.min(w, h) * 0.2 / app.ship.L * dpr * (app.ship.L > 300 ? 1.15 : 1));
+  const [w, h] = freeSize();
+  const L = app.ship.L, f = 0.2 + 0.1 * Math.max(0, Math.min(1, (60 - L) / 50));   // mały statek zaczyna z większym przybliżeniem (do 30% wolnego obszaru)
+  view.zoom = clampZoom(Math.min(w, h) * f / L * dpr * (L > 300 ? 1.15 : 1));
   setFollow(true);
 }
 
@@ -1466,7 +1774,8 @@ function drawStatic(g) {
 function drawGrid(g) {
   g.clear();
   const z = view.zoom, gw = game.scale.width, gh = game.scale.height;
-  const wv = { x: view.cx - gw / 2 / z, y: view.cy - gh / 2 / z, right: view.cx + gw / 2 / z, bottom: view.cy + gh / 2 / z };
+  const ccx = view.cx - view.ox / z, ccy = view.cy - view.oy / z;       // środek kamery (z przesunięciem o kafelki)
+  const wv = { x: ccx - gw / 2 / z, y: ccy - gh / 2 / z, right: ccx + gw / 2 / z, bottom: ccy + gh / 2 / z };
   const NICE = [10, 50, 100, 500, 1000, 5000];
   const sp = NICE.find((n) => n * z / dpr >= 40) || 5000;
   const x0 = Math.floor(wv.x / sp) * sp, x1 = wv.right, y0 = Math.floor(wv.y / sp) * sp, y1 = wv.bottom;
@@ -1709,7 +2018,7 @@ function updateHud(now) {
   const fill = $('#teleFill'); fill.style.top = Math.min(yMk, yStop) + 'px'; fill.style.height = Math.abs(yMk - yStop) + 'px';
   $('#teleGauge').style.height = (TELE.length * pitch - 2) + 'px';
   // status maszyny
-  const cmd = TELE[app.tel].nu; let txt, tone = 'ok';
+  const cmd = app.nu; let txt, tone = 'ok';
   const fpp = ship.spec.prop === 'FPP';
   if (s.hold > 0) { txt = 'Zmiana kierunku: przerwa jeszcze ' + f0.format(s.hold) + ' s. Śruba stałego skoku musi odczekać po zatrzymaniu.'; tone = 'wait'; }
   else if (fpp && cmd * s.nu < 0) { txt = 'Zmiana kierunku: najpierw obroty muszą spaść do zera (' + f0.format(Math.abs(s.nu) * 100) + ' %).'; tone = 'wait'; }
@@ -1767,7 +2076,7 @@ function updateScale() {
 
 function startPhaser() {
   const [w0, h0] = cssSize();
-  view = { cx: 0, cy: 0, zoom: 0.6 * dpr, px: 1 / (0.6 * dpr) * dpr, snapNext: true, fitShip: true };
+  view = { cx: 0, cy: 0, zoom: 0.6 * dpr, px: 1 / (0.6 * dpr) * dpr, snapNext: true, fitShip: true, ox: 0, oy: 0, oxT: 0, oyT: 0, free: null };
   pal = readPal();
 
   class MapScene extends Phaser.Scene {
@@ -1800,8 +2109,9 @@ function startPhaser() {
         const nz = clampZoom(view.zoom * k);
         if (!app.follow) {
           const w = game.scale.width, h = game.scale.height;
-          const wx = view.cx + (p.x - w / 2) / view.zoom, wy = view.cy + (p.y - h / 2) / view.zoom;
-          view.zoom = nz; view.cx = wx - (p.x - w / 2) / nz; view.cy = wy - (p.y - h / 2) / nz;
+          const px = p.x - w / 2 - view.ox, py = p.y - h / 2 - view.oy;
+          const wx = view.cx + px / view.zoom, wy = view.cy + py / view.zoom;
+          view.zoom = nz; view.cx = wx - px / nz; view.cy = wy - py / nz;
         } else view.zoom = nz;
       });
     }
@@ -1818,13 +2128,18 @@ function startPhaser() {
       // kamera: środek między statkiem a najdalszym konturem, żeby cała predykcja mieściła się w kadrze
       let tx = app.s.y, ty = -app.s.x;
       const last = app.pred && (app.pred.contact ? app.pred.contact.st : app.pred.marks.length ? app.pred.marks[app.pred.marks.length - 1].st : null);
-      if (last) { tx += (last.y - app.s.y) * 0.5; ty += -(last.x - app.s.x) * 0.5; }
+      if (last) {
+        // statek ma zostać w wolnym obszarze nawet wtedy, gdy predykcja jest dłuższa niż widok (wąski ekran z panelem)
+        const [fw, fh] = freeSize(), k = dpr / view.zoom, pad = 24 + app.ship.L * view.zoom / dpr / 2, mx = Math.max(0, fw / 2 - pad) * k, my = Math.max(0, fh / 2 - pad) * k;
+        tx += Math.max(-mx, Math.min(mx, (last.y - app.s.y) * 0.5)); ty += Math.max(-my, Math.min(my, -(last.x - app.s.x) * 0.5));
+      }
       if (app.follow) {
         if (view.snapNext) { view.cx = tx; view.cy = ty; view.snapNext = false; }
         else { const k = Math.min(1, dt * 3); view.cx += (tx - view.cx) * k; view.cy += (ty - view.cy) * k; }
       }
       const cam = this.cameras.main;
-      cam.setZoom(view.zoom); cam.centerOn(view.cx, view.cy);
+      const ke = Math.min(1, dt * 8); view.ox += (view.oxT - view.ox) * ke; view.oy += (view.oyT - view.oy) * ke;   // płynne przesunięcie przy chowaniu kafelków
+      cam.setZoom(view.zoom); cam.centerOn(view.cx - view.ox / view.zoom, view.cy - view.oy / view.zoom);
       app.berthIdx = activeBerth(app.s);
       drawGrid(this.gGrid);
       drawFrame();
@@ -1842,6 +2157,7 @@ function startPhaser() {
     scene: MapScene,
   });
   new ResizeObserver(() => { const [w, h] = cssSize(); if (scene && game && game.scale) game.scale.resize(w * dpr, h * dpr); }).observe(mapEl);
+  layoutTiles(); view.ox = view.oxT; view.oy = view.oyT; view.fitShip = true;
 }
 
 /* ============================================================
@@ -2218,10 +2534,22 @@ function syncJob() {                         // misja trwa, dopóki gracz gra do
   if (app.job && !(e && e.key === app.job.key)) app.job = null;
   renderJobLine();
 }
+// Na misji warunki zadaje misja: statek, załadowanie, scenariusz i wiatr są zablokowane (listy i suwaki wyłączone, a skrypty niczego nie zmienią).
+// Wyjście: „Zrezygnuj z misji” (misja zostaje na tablicy) albo wybór innego manewru na mapie świata. Cofanie czasu zostaje, ale odbiera wypłatę.
+const LOCKED = { '#selShip': '', '#selLoad': '', '#selScen': '', '#windSpd': 'Prędkość wiatru', '#windDir': 'Kierunek, z którego wieje wiatr' };
+function applyLock() {
+  const on = !!app.job;
+  document.documentElement.dataset.mission = on ? 'on' : 'off';
+  for (const q of Object.keys(LOCKED)) { const e = $(q); if (e) { e.disabled = on; e.title = on ? 'Zablokowane na czas misji' : LOCKED[q]; } }
+  const wl = $('#windLock'); if (wl) wl.hidden = !on;
+}
+function abandonJob() { app.job = null; renderJobLine(); }
 function renderJobLine() {
   const el = $('#jobLine'), j = app.job; if (!el) return;
   el.hidden = !j;
-  if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay);
+  if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay)
+    + '<span class="lockn">Na misji statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Zrezygnuj z misji</button>';
+  applyLock();
 }
 function startJob(job) {
   const P = PORTS.find((q) => q.id === job.port), si = P ? P.scen.findIndex((s) => s.id === job.sc) : -1;
@@ -2386,7 +2714,7 @@ function initRank() {
     const b = $('#rkReset');
     if (!rankState.resetArm || Date.now() - rankState.resetArm > 4000) { rankState.resetArm = Date.now(); b.textContent = 'Na pewno? Kliknij ponownie'; setTimeout(() => { if (Date.now() - rankState.resetArm >= 3900) { b.textContent = 'Zeruj postęp'; rankState.resetArm = 0; } }, 4000); return; }
     rankState.resetArm = 0; b.textContent = 'Zeruj postęp';
-    const id = Career.d.id; Career.reset(); app.job = null; ensureBoard(); KapServer.reset(id).then(() => { ensurePlayable(); refreshLocks(); renderCareer(); renderCard(); renderJobs(); renderRank(); });
+    const id = Career.d.id; Career.reset(); app.job = null; renderJobLine(); ensureBoard(); KapServer.reset(id).then(() => { ensurePlayable(); refreshLocks(); renderCareer(); renderCard(); renderJobs(); renderRank(); });
   };
 }
 
@@ -2399,6 +2727,7 @@ function boot() {
   initRank();
   setPort('cw');
   loadScenario();
+  if (touchAuto) { touchAuto = false; touchPanel(); }
   initWorld();
   renderCareer();
   try { startPhaser(); }
@@ -2408,9 +2737,9 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
-    J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid };
+    J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

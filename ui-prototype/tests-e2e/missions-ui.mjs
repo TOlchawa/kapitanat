@@ -62,12 +62,31 @@ const run1 = await K(() => { const k = window.__kap, A = k.app; return { world: 
 ok(!run1.world && run1.port === 'sin' && run1.scen === 'exit' && run1.ship === 'kuter' && run1.ld === 'laden', 'przyjęcie misji ustawia port, scenariusz, statek i załadowanie: ' + JSON.stringify(run1));
 ok(run1.job === job1.id && run1.vis && /Misja: Singapur/.test(run1.line), 'na mostku widać wiersz misji: ' + run1.line);
 
-// zmiana załadowania w selekcie porzuca misję (inny manewr)
+// na misji statek, załadowanie, scenariusz i wiatr są zablokowane
+const lk = await K(() => { const q = (x) => document.querySelector(x); return { ds: document.documentElement.dataset.mission, dis: ['#selShip', '#selLoad', '#selScen', '#windSpd', '#windDir'].map((x) => q(x).disabled), note: !q('#windLock').hidden, btn: !!q('#btnAbandon') }; });
+ok(lk.ds === 'on' && lk.dis.every(Boolean) && lk.note && lk.btn, 'na misji listy statku, załadowania i scenariusza oraz suwaki wiatru są wyłączone: ' + JSON.stringify(lk));
+const tryChange = await K(() => {
+  const k = window.__kap, A = k.app, q = (x) => document.querySelector(x), before = { ship: A.shipKey, ld: A.loading, scen: A.scen, wS: A.windSpd, wF: A.windFrom };
+  const s1 = q('#selLoad'); s1.disabled = false; s1.value = 'ballast'; s1.dispatchEvent(new Event('change')); s1.disabled = true;        // „obejście” przez skrypt też nic nie zmienia
+  const s2 = q('#selShip'); s2.disabled = false; s2.value = 'motorowka'; s2.dispatchEvent(new Event('change')); s2.disabled = true;
+  const w = q('#windSpd'); w.disabled = false; w.value = '20'; w.dispatchEvent(new Event('input')); w.disabled = true;
+  const d = q('#windDir'); d.disabled = false; d.value = '90'; d.dispatchEvent(new Event('input')); d.disabled = true;
+  return { before, after: { ship: A.shipKey, ld: A.loading, scen: A.scen, wS: A.windSpd, wF: A.windFrom }, vals: [q('#selShip').value, q('#selLoad').value, q('#windSpd').value, q('#windDir').value], job: !!A.job, windChanged: !!(A.run && A.run.windChanged) };
+});
+ok(JSON.stringify(tryChange.before) === JSON.stringify(tryChange.after) && tryChange.job && !tryChange.windChanged && tryChange.vals[0] === tryChange.before.ship && tryChange.vals[1] === tryChange.before.ld, 'próba zmiany statku, załadowania i wiatru na misji nic nie zmienia, misja trwa: ' + JSON.stringify(tryChange));
+await page.screenshot({ path: 'm_locked.png' });
+// rezygnacja z misji odblokowuje; zmiana załadowania kończy się już bez misji
+const jid = await K(() => window.__kap.app.job.id);
+await K(() => document.querySelector('#btnAbandon').click());
+const un = await K(() => { const q = (x) => document.querySelector(x); return { job: window.__kap.app.job, line: q('#jobLine').hidden, dis: ['#selShip', '#selLoad', '#selScen', '#windSpd', '#windDir'].map((x) => q(x).disabled), note: q('#windLock').hidden }; });
+ok(un.job === null && un.line && un.dis.every((d) => !d) && un.note, 'rezygnacja zdejmuje blokadę i chowa wiersz misji: ' + JSON.stringify(un));
 await K(() => { const s = document.querySelector('#selLoad'); s.value = 'ballast'; s.dispatchEvent(new Event('change')); });
-ok(await K(() => window.__kap.app.job === null && document.querySelector('#jobLine').hidden), 'zmiana załadowania kończy misję (wiersz znika)');
+ok(await K(() => window.__kap.app.loading === 'ballast' && window.__kap.app.job === null), 'po rezygnacji załadowanie można zmienić');
+ok(await K((id) => window.__kap.Career.d.board.some((j) => j.id === id), jid), 'misja zostaje na tablicy po rezygnacji');
 await K(() => document.querySelector('#btnWorld').click());
 await K(() => document.querySelector('#jobBoard .job .go').click());
 ok(await K(() => window.__kap.app.job && window.__kap.app.job.id) === job1.id, 'ponowne przyjęcie tej samej karty przywraca misję');
+ok(await K(() => document.querySelector('#selShip').disabled && document.querySelector('#windSpd').disabled && window.__kap.app.loading === 'laden'), 'po ponownym przyjęciu blokada wraca, a załadowanie jest z misji');
 
 // ---------- 5. zaliczenie wyjścia: wypłata, wymiana karty ----------
 // Statek 60 m przed linią celu, dziobem na jej środek (jak w prestige-ui.mjs); odległość od startu większa niż długość kadłuba.
@@ -87,6 +106,7 @@ const r1 = await exitRun(false);
 ok(r1.done && /Misja wykonana: Singapur/.test(r1.text), 'karta wyniku mówi o wykonanej misji: ' + r1.text.slice(0, 160));
 ok(r1.money >= Math.round(job1.pay / 2) && r1.money <= job1.pay && r1.jobs === 1, 'wypłata mieści się między połową a całością stawki: ' + r1.money + ' z ' + job1.pay);
 ok(r1.n === 4 && !r1.board.includes(job1.id) && r1.job === null, 'zaliczona karta wymieniona na nową, w tablicy nadal cztery misje');
+ok(await K(() => !document.querySelector('#selShip').disabled && !document.querySelector('#windSpd').disabled && document.documentElement.dataset.mission === 'off'), 'po zaliczeniu misji blokada jest zdjęta');
 ok(/kasa/.test(r1.careerTxt) && r1.careerTxt.replace(/ /g, ' ').includes(String(r1.money).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')), 'kasa w pasku kariery: ' + r1.careerTxt.slice(-30));
 ok(/Wybierz misję/.test(r1.text), 'karta wyniku ma przycisk „Wybierz misję”');
 await page.screenshot({ path: 'm_result_job.png' });
@@ -112,7 +132,7 @@ const sweep = await K(() => {
       r.n++; r.kinds[j.kind] = (r.kinds[j.kind] || 0) + 1; r.ships.add(j.k);
       if (!k.jobValid(j)) r.bad.push('niedozwolona ' + j.key);
       if (j.from.name === j.to.name) r.bad.push('pusta trasa ' + j.key);
-      if (['ponton', 'barka'].includes(j.k)) { r.inland++; if (j.kind !== 'river' || !k.J.RIVERS[j.port]) r.bad.push('śródlądowy poza rzeką ' + j.key); }
+      if (['motorowka', 'barka'].includes(j.k)) { r.inland++; if (j.kind !== 'river' || !k.J.RIVERS[j.port]) r.bad.push('śródlądowy poza rzeką ' + j.key); }
       if (j.ld === 'laden' && !j.cargo) r.bad.push('bez ładunku ' + j.key);
       if (!(j.pay > 0)) r.bad.push('bez zapłaty ' + j.key);
     }

@@ -39,3 +39,4 @@ Prestiż, kariera, ranking:
 - `ports-start.mjs` sprawdza teraz wszystkie statki w obu załadowaniach (864 starty).
 
 Uruchamianie: `node wrap.mjs mostek.html wrapped.html && node exit.mjs` (z katalogiem roboczym w folderze z `wrapped.html`; testy portów używają `__kap.PORTS`, `__kap.setPort`, `__kap.advance`).
+- `vessels-ui.mjs`: statki stojące (nabrzeża, kotwicowiska, mariny): dane i indeks przestrzenny (środek każdego kadłuba rozpoznany w siatce kontaktu), wolny tor dla ULCV 400 m, starty, stanowisko docelowe 0 i linie wyjścia we wszystkich portach, twarda kolizja (duży statek przy kei, łódź w marinie, statek na kotwicy) z baner i predykcją, odwrotny test małej łodzi między punktami kontaktu panamaxa, osłona wiatru i `bankDist` bez zmian z flotą i bez niej, karta portu, rysowanie przy czterech przybliżeniach (czas JS poniżej 8 ms), czas predykcji (poniżej 60 ms) i przygotowania portu (poniżej 400 ms).

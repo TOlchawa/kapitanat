@@ -5,3 +5,4 @@ ui-prototype/world/real-src/out/
 __pycache__/
 ui-prototype/tests-e2e/*.png
 ui-prototype/tests-e2e/wrapped.html
+ui-prototype/world/vessel-plots/

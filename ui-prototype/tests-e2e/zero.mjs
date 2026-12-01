@@ -1,6 +1,8 @@
 import { open } from './shot.mjs';
 const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light' });
 await page.waitForTimeout(1500);
+await page.evaluate(() => { const a = window.__kap.app; a.s.u = 0; a.s.v = 0; });      // przy prędkości podejścia pomoc boczna jest wygaszona (assist-fade.mjs)
+await page.waitForTimeout(300);
 const vis = () => page.evaluate(() => [...document.querySelectorAll('.icbtn')].map((b) => b.offsetWidth > 0));
 console.log('pełny panel, widoczność przycisków ikon:', JSON.stringify(await vis()));
 await page.click('#btnPanel'); await page.waitForTimeout(500);

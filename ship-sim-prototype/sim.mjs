@@ -193,6 +193,11 @@ export const openWater = {
 
 // Regulator zwrotu (ROT) dla statków sterowanych dźwignią zwrotu (barka). Wzmocnienia dobrane na modelu barki: przy 7 kn przeregulowanie ok. 5 %, ustalenie w ok. 45 s.
 export const ROT = { Kp: 12, Ki: 0.4, schedMax: 3 };
+// Skuteczność pomocy bocznej od prędkości (0…1 pełnej siły), jedno źródło dla fizyki i interfejsu.
+// Holowniki: pełna siła do 2 m/s (ok. 3,9 w.), liniowo do zera przy 3,6 m/s (ok. 7 w.); V to prędkość całkowita statku [m/s].
+export const tugEffAt = (V) => clamp((3.6 - V) / 1.6, 0, 1);
+// Ster dziobowy: połowa siły przy 2 m/s (ok. 3,9 w.), 25 % przy ok. 6,7 w., nigdy dokładnie zero; u to prędkość wzdłużna [m/s].
+export const thrusterEffAt = (u) => 1 / (1 + Math.pow(u / 2.0, 2));
 
 // ---------- jeden krok fizyki ----------
 // ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
@@ -288,14 +293,14 @@ export function step(s, ship, ctl, env, dt) {
   }
   // ster dziobowy
   if (ship.thrusterF > 0 && ctl.thruster) {
-    const eff = 1 / (1 + Math.pow(s.u / 2.0, 2));
+    const eff = thrusterEffAt(s.u);
     const Ft = clamp(ctl.thruster, -1, 1) * ship.thrusterF * eff;
     Y += Ft; N += ship.thrusterX * Ft;
   }
   // holowniki
   if (ctl.tugs) {
     const V = Math.hypot(s.u, s.v);
-    const eff = clamp((3.6 - V) / 1.6, 0, 1);
+    const eff = tugEffAt(V);
     for (let i = 0; i < ctl.tugs.length; i++) {
       const tg = ctl.tugs[i];
       const pc = clamp(tg.p, -1, 1) * tg.bp * eff;

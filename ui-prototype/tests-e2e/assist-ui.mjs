@@ -12,9 +12,15 @@ const rect = (page, sel) => page.evaluate((sel) => { const e = document.querySel
 const center = (r) => [r.x + r.w / 2, r.y + r.h / 2];
 const inter = (a, b) => a && b && Math.min(a.r, b.r) - Math.max(a.x, b.x) > 2 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 2;
 const click = async (page, sel) => { const r = await rect(page, sel); const [x, y] = center(r); await page.mouse.click(x, y); };
-const load = (page, ship, port = 'cw', scen = 0, ld = 'laden') => page.evaluate(([ship, port, scen, ld]) => {
-  const k = window.__kap; k.app.shipKey = ship; k.app.loading = ld; document.querySelector('#selShip').value = ship; k.setPort(port); k.app.scen = scen; k.loadScenario();
-}, [ship, port, scen, ld]);
+// Scenariusz „Wejście do portu” startuje z prędkością podejścia, a przy niej pomoc boczna jest wygaszona (zob. assist-fade.mjs); ten test sprawdza okablowanie przycisków, więc zatrzymujemy statek
+// i dajemy HUD-owi (co 70 ms) czas na przywrócenie rzędów.
+const load = async (page, ship, port = 'cw', scen = 0, ld = 'laden') => {
+  await page.evaluate(([ship, port, scen, ld]) => {
+    const k = window.__kap; k.app.shipKey = ship; k.app.loading = ld; document.querySelector('#selShip').value = ship; k.setPort(port); k.app.scen = scen; k.loadScenario();
+    k.app.s.u = 0; k.app.s.v = 0;
+  }, [ship, port, scen, ld]);
+  await page.waitForTimeout(160);
+};
 const vals = (page) => A(page, () => { const a = window.__kap.app; return { thr: a.thr, bow: a.tugBow, stern: a.tugStern }; });
 const near = (a, b, e = 1.5) => Math.abs(a - b) <= e;
 

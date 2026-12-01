@@ -135,6 +135,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 .fbar i{position:absolute;top:0;bottom:0;background:var(--assist);opacity:.8}
 .fbar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
 .force.off{opacity:.55}
+.force[data-off]{opacity:.4}
 .zero{height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;font-size:12px}
 
 /* ---- wiatr ---- */
@@ -169,6 +170,11 @@ details.why li::marker{color:var(--accent)}
 .tbtn.ab .aic{width:max(14px,calc(var(--tb) * .3));height:max(14px,calc(var(--tb) * .3))}
 .tbtn.ab .aic .as{fill:var(--assist);stroke:none}
 .tbtn.ab .tv{font-size:11px}
+/* statek za szybki, żeby pomoc boczna działała skutecznie: rząd blednie i przestaje reagować (histereza w syncAssistFade) */
+.trow{transition:opacity .4s}
+.trow[data-off]{opacity:.16}
+.trow[data-off],.trow[data-off] .tbtn{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.trow{transition:none}}
 :root[data-touch="on"] .panel{bottom:calc(var(--panel-b,var(--touch-b,0px)) + 2px)}   /* panel stoi nad przyciskami, a gdy są rzędy pomocy bocznej, to nad nimi */
 :root[data-tb="beside"] .berth{bottom:max(8px,env(safe-area-inset-bottom,0px));left:var(--tpl,0px);right:auto;width:min(308px,calc(100% - var(--tpl,0px) - var(--tpr,0px)))}
 @media (max-height:520px){.tbtn{--tb:44px}.tbtn svg{width:20px;height:20px}.tbtn .tv{font-size:12px}.tbtn .lb{font-size:8px;letter-spacing:0}}
@@ -1030,6 +1036,11 @@ const openWater = {
 
 // Regulator zwrotu (ROT) dla statków sterowanych dźwignią zwrotu (barka). Wzmocnienia dobrane na modelu barki: przy 7 kn przeregulowanie ok. 5 %, ustalenie w ok. 45 s.
 const ROT = { Kp: 12, Ki: 0.4, schedMax: 3 };
+// Skuteczność pomocy bocznej od prędkości (0…1 pełnej siły), jedno źródło dla fizyki i interfejsu.
+// Holowniki: pełna siła do 2 m/s (ok. 3,9 w.), liniowo do zera przy 3,6 m/s (ok. 7 w.); V to prędkość całkowita statku [m/s].
+const tugEffAt = (V) => clamp((3.6 - V) / 1.6, 0, 1);
+// Ster dziobowy: połowa siły przy 2 m/s (ok. 3,9 w.), 25 % przy ok. 6,7 w., nigdy dokładnie zero; u to prędkość wzdłużna [m/s].
+const thrusterEffAt = (u) => 1 / (1 + Math.pow(u / 2.0, 2));
 
 // ---------- jeden krok fizyki ----------
 // ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
@@ -1125,14 +1136,14 @@ function step(s, ship, ctl, env, dt) {
   }
   // ster dziobowy
   if (ship.thrusterF > 0 && ctl.thruster) {
-    const eff = 1 / (1 + Math.pow(s.u / 2.0, 2));
+    const eff = thrusterEffAt(s.u);
     const Ft = clamp(ctl.thruster, -1, 1) * ship.thrusterF * eff;
     Y += Ft; N += ship.thrusterX * Ft;
   }
   // holowniki
   if (ctl.tugs) {
     const V = Math.hypot(s.u, s.v);
-    const eff = clamp((3.6 - V) / 1.6, 0, 1);
+    const eff = tugEffAt(V);
     for (let i = 0; i < ctl.tugs.length; i++) {
       const tg = ctl.tugs[i];
       const pc = clamp(tg.p, -1, 1) * tg.bp * eff;
@@ -2511,6 +2522,7 @@ function holdRepeat(el, fn, o = {}) {
   const delay = o.delay ?? 350, every = o.every ?? 80, accel = o.accel ?? 700;
   let tm = null, iv = null;
   const stop = () => { clearTimeout(tm); clearInterval(iv); tm = iv = null; el.classList.remove('held'); };
+  el.holdStop = stop;                                       // przerwanie przytrzymania z zewnątrz (przycisk wyłączony w trakcie)
   el.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
     e.preventDefault(); stop();
@@ -2542,13 +2554,51 @@ function touchNu(dir) {
 }
 // Pomoc boczna (ster dziobowy, holownik dziobowy i rufowy): rząd lewo / zerowanie z wartością / prawo, tylko dla urządzeń, które statek ma.
 // Dotknięcie zmienia nastawę o 25 % (jak klawisze Z X N M Q E), przytrzymanie dociąga co 5–10 %; środek zeruje.
+// Przy prędkości, przy której urządzenie traci skuteczność (fizyka: tugEffAt, thrusterEffAt w sim.mjs), jego rząd i blok w panelu blakną i przestają reagować (a.off).
+// Granica to ASSIST_EFF_OFF pełnej siły (ster dziobowy ok. 4,8 kn, holowniki ok. 5,8 kn), powrót od ASSIST_EFF_ON (histereza, żeby nie migotało).
+// Nastawa zostaje, więc po zwolnieniu urządzenie wraca z tą samą wartością; klawisze Q E Z X N M działają zawsze.
+const ASSIST_EFF_OFF = 0.4, ASSIST_EFF_ON = 0.45;
+const tugEffNow = (s) => tugEffAt(Math.hypot(s.u, s.v)), tugKnAt = (e) => (3.6 - 1.6 * e) / KN;     // skuteczność w tej chwili i prędkość [kn], przy której spada do e
 const ASSIST = [
-  { k: 'thr', row: '#tgThr', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: 'Ster dziobowy', has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v) },
-  { k: 'bow', row: '#tgBow', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: 'Holownik dziobowy', has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v) },
-  { k: 'stern', row: '#tgStern', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: 'Holownik rufowy', has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v) },
+  { k: 'thr', row: '#tgThr', panel: '#fThr', slider: '#thrSlider', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: 'Ster dziobowy', has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v),
+    eff: (s) => thrusterEffAt(s.u), kn: (e) => 2 * Math.sqrt(1 / e - 1) / KN },
+  { k: 'bow', row: '#tgBow', panel: '#fBow', slider: '#bowSlider', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: 'Holownik dziobowy', has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v),
+    eff: tugEffNow, kn: tugKnAt },
+  { k: 'stern', row: '#tgStern', panel: '#fStern', slider: '#sternSlider', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: 'Holownik rufowy', has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v),
+    eff: tugEffNow, kn: tugKnAt },
 ];
+// Zdanie o wygaszaniu (panel i pomoc „Dlaczego to tak działa”); progi liczone z tych samych funkcji co fizyka.
+const assistFadeNote = () => 'Gdy skuteczność urządzenia spada poniżej ' + f0.format(ASSIST_EFF_OFF * 100) + ' % pełnej siły (ster dziobowy przy ok. ' + f1.format(ASSIST[0].kn(ASSIST_EFF_OFF)) + ' kn, holowniki przy ok. ' + f1.format(ASSIST[1].kn(ASSIST_EFF_OFF)) + ' kn), jego przyciski i suwak blakną i nie reagują; nastawa zostaje i działa znowu po zwolnieniu.';
+const assistOff = (k) => !!ASSIST.find((a) => a.k === k).off;
 const assistStep = (n) => (n === 0 ? 0.25 : n === 1 ? 0.05 : 0.1);
-function touchAssist(a, dir) { return (n) => a.set(Math.round((a.get() + dir * assistStep(n)) * 100) / 100); }
+function touchAssist(a, dir) { return (n) => { if (!a.off) a.set(Math.round((a.get() + dir * assistStep(n)) * 100) / 100); }; }
+// Napisy i opisy przycisków jednego rzędu (wartość, tytuły, aria); przy wyłączonym rzędzie dopisują powód.
+function labelAssist(a) {
+  const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? 'L' : 'P') + Math.abs(v);
+  const why = a.off ? ' Nieaktywne: przy tej prędkości nie działa skutecznie (zwolnij poniżej ok. ' + f1.format(a.kn(ASSIST_EFF_ON)) + ' kn).' : '';
+  $(a.V).textContent = txt;
+  $(a.L).setAttribute('aria-label', a.name + ' w lewo (teraz ' + txt + ' %)' + why); $(a.R).setAttribute('aria-label', a.name + ' w prawo (teraz ' + txt + ' %)' + why);
+  $(a.M).setAttribute('aria-label', a.name + ': zeruj (teraz ' + (v === 0 ? '0' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v)) + ' %)' + why);
+  $(a.M).title = a.name + ': ' + (v === 0 ? 'wyłączony' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v) + ' %') + '. Kliknij, aby wyzerować' + why;
+  $(a.L).title = a.name + ': w lewo (dotknięcie 25 %, przytrzymanie dociąga)' + why; $(a.R).title = a.name + ': w prawo (dotknięcie 25 %, przytrzymanie dociąga)' + why;
+}
+// Co klatkę HUD-u: wygaszanie i przywracanie rzędów (i bloków panelu) według skuteczności urządzenia przy bieżącej prędkości.
+function syncAssistFade(s) {
+  const sh = app.ship; if (!sh || !s || !$('#tugs')) return;
+  const g = tugGroups(sh);
+  for (const a of ASSIST) {
+    const has = a.has(sh, g), eff = has ? a.eff(s) : 1;
+    const off = has && (a.off ? eff < ASSIST_EFF_ON : eff < ASSIST_EFF_OFF);
+    if (off === !!a.off) continue;
+    a.off = off;
+    const row = $(a.row), pan = $(a.panel);
+    row.toggleAttribute('data-off', off); pan.toggleAttribute('data-off', off);
+    for (const b of [$(a.L), $(a.M), $(a.R)]) { b.disabled = off; if (off && b.holdStop) b.holdStop(); }      // przytrzymanie w toku też się kończy
+    $(a.slider).disabled = off || !has;
+    document.querySelectorAll('[data-zero="' + a.k + '"]').forEach((b) => { b.disabled = off; });
+    labelAssist(a);
+  }
+}
 function syncAssist() {
   const sh = app.ship; if (!sh || !$('#tugs')) return;
   const g = tugGroups(sh); let any = false, changed = false;
@@ -2556,14 +2606,10 @@ function syncAssist() {
     const on = a.has(sh, g), row = $(a.row); any = any || on;
     if (row.hidden === on) { row.hidden = !on; changed = true; }
     if (!on) continue;
-    const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? 'L' : 'P') + Math.abs(v);
-    $(a.V).textContent = txt;
-    $(a.L).setAttribute('aria-label', a.name + ' w lewo (teraz ' + txt + ' %)'); $(a.R).setAttribute('aria-label', a.name + ' w prawo (teraz ' + txt + ' %)');
-    $(a.M).setAttribute('aria-label', a.name + ': zeruj (teraz ' + (v === 0 ? '0' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v)) + ' %)');
-    $(a.M).title = a.name + ': ' + (v === 0 ? 'wyłączony' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v) + ' %') + '. Kliknij, aby wyzerować';
-    $(a.L).title = a.name + ': w lewo (dotknięcie 25 %, przytrzymanie dociąga)'; $(a.R).title = a.name + ': w prawo (dotknięcie 25 %, przytrzymanie dociąga)';
+    labelAssist(a);
   }
   const tg = $('#tugs'); if (tg.hidden === any) { tg.hidden = !any; changed = true; }
+  syncAssistFade(app.s);
   if (changed) layoutTiles();      // wysokość bloku przycisków się zmieniła
 }
 function syncTouch() {
@@ -2842,9 +2888,9 @@ function syncControls(fromSlider) {
   $('#rudOrdTxt').textContent = lrTxt(cur, rot, P);
   const g = tugGroups(ship);
   const hasThr = ship.thrusterF > 0;
-  $('#thrSlider').disabled = !hasThr; $('#fThr').classList.toggle('off', !hasThr);
-  $('#bowSlider').disabled = g.nF === 0; $('#fBow').classList.toggle('off', g.nF === 0);
-  $('#sternSlider').disabled = g.nA === 0; $('#fStern').classList.toggle('off', g.nA === 0);
+  $('#thrSlider').disabled = !hasThr || assistOff('thr'); $('#fThr').classList.toggle('off', !hasThr);
+  $('#bowSlider').disabled = g.nF === 0 || assistOff('bow'); $('#fBow').classList.toggle('off', g.nF === 0);
+  $('#sternSlider').disabled = g.nA === 0 || assistOff('stern'); $('#fStern').classList.toggle('off', g.nA === 0);
   $('#thrSlider').value = Math.round(app.thr * 100);
   $('#bowSlider').value = Math.round(app.tugBow * 100);
   $('#sternSlider').value = Math.round(app.tugStern * 100);
@@ -2890,7 +2936,7 @@ function renderShipInfo() {
     '<b>' + (sp.rudderRateDeg ? 'Ster jest tu bardzo szybki' : 'Ster ma ograniczoną szybkość') + '</b> (' + f1.format(sh.rudderRate * 180 / Math.PI) + '°/s: ' + f0.format(sh.deltaMax * 180 / Math.PI) + '° zajmuje ' + f0.format(sh.deltaMax / sh.rudderRate) + ' s' + (sp.rudderRateDeg ? ', bo ster jest tu pędnikiem obrotowym lub silnikiem zaburtowym' : '') + ') i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
     (g.nF + g.nA + (sp.thrusterW > 0 ? 1 : 0) === 0
       ? '<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: ' + (sp.xWindFrac < 0 ? 'wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.' : 'plan podejścia musi uwzględniać dryf od pierwszej chwili.')
-      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
+      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. ' + assistFadeNote() + ' Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
     '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit dla tego statku to ' + f2.format(limOf(sh).v) + ' m/s.',
     '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
   ].filter(Boolean).map((t) => '<li>' + t + '</li>').join('');
@@ -3255,7 +3301,7 @@ function drawAssist(g, ship, s, ctl) {
   const px = view.px, half = ship.B / 2;
   // ster dziobowy
   if (ship.thrusterF > 0 && Math.abs(ctl.thruster) > 0.001) {
-    const eff = 1 / (1 + Math.pow(s.u / 2.0, 2));
+    const eff = thrusterEffAt(s.u);
     const f = ctl.thruster * eff;
     const p0 = bw(s, ship.thrusterX, 0), side = bw(s, ship.thrusterX, 1), dir = { x: side.x - p0.x, y: side.y - p0.y };
     const len = px * (14 + 50 * Math.abs(f)) * Math.sign(f);
@@ -3267,7 +3313,7 @@ function drawAssist(g, ship, s, ctl) {
   const groups = [];
   if (gr.nF > 0) groups.push({ n: gr.nF, x: 0.38 * ship.L, p: ctl.tugs[0].p, bp: ctl.tugs[0].bp, idx: 0 });
   if (gr.nA > 0) groups.push({ n: gr.nA, x: -0.38 * ship.L, p: ctl.tugs[ctl.tugs.length - 1].p, bp: ctl.tugs[ctl.tugs.length - 1].bp, idx: ctl.tugs.length - 1 });
-  const V = Math.hypot(s.u, s.v), eff = Math.max(0, Math.min(1, (3.6 - V) / 1.6));
+  const eff = tugEffAt(Math.hypot(s.u, s.v));
   for (const t of groups) {
     const active = Math.abs(t.p) > 0.001;
     const sideDir = t.p >= 0 ? 1 : -1;             // kierunek siły na statek w osi y statku
@@ -3541,7 +3587,8 @@ function updateHud(now) {
   else txt = 'Obroty ustalone: ' + f0.format(Math.abs(s.nu) * 100) + ' %.';
   $('#teleStatusTxt').textContent = txt; $('#teleStatus').dataset.tone = tone; $('#teleStatus').title = txt;
   // siły holowników (rzeczywiste, z opóźnieniem)
-  const gr = tugGroups(ship), V = Math.hypot(s.u, s.v), eff = Math.max(0, Math.min(1, (3.6 - V) / 1.6));
+  const gr = tugGroups(ship), eff = tugEffAt(Math.hypot(s.u, s.v));
+  syncAssistFade(s);
   const setBar = (id, idx, bp) => {
     const bar = $(id); if (bp <= 0 || idx < 0) { bar.style.width = '0'; return; }
     const F = (s.tugF[idx] ?? 0) / bp; const w = Math.min(1, Math.abs(F)) * 50;
@@ -3550,8 +3597,8 @@ function updateHud(now) {
   let ix = 0;
   if (gr.nF) { setBar('#bowBar', ix, gr.nF * gr.bp); $('#bowInfo').textContent = gr.nF + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; ix++; }
   if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
-  if (ship.thrusterF > 0) { const te = 1 / (1 + Math.pow(s.u / 2, 2)); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
-  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s.';
+  if (ship.thrusterF > 0) { const te = thrusterEffAt(s.u); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
+  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s. ' + assistFadeNote();
   // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m (nie w zadaniu „wyjście”, tam liczy się odbijanie);
   // karta odbijania: przy nabrzeżu w zasięgu liny albo gdy liny są podane
   const bi = app.berthIdx, box = $('#berth'), bb = $('#berthBody'), lb = $('#linesBox');

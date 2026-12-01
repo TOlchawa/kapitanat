@@ -406,6 +406,34 @@ select option:disabled{color:var(--muted)}
 .job-line .lockn{display:block;margin-top:2px;color:var(--muted)}
 .job-line .linkbtn{margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;font-size:12px}
 .job-line .linkbtn:hover{border-color:var(--accent)}
+/* ---- rejsy (zadania złożone) ---- */
+.voy-h{margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.voy-h h3{margin:0 0 4px;font:600 16px var(--font-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.voy-h>p{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.voy-lv{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px}
+.voy-lv li{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.voy-lv li.on{color:var(--stbd)}
+.vnext{margin:12px 0 0}
+.vart{margin:6px 0 4px}
+.vart svg,.voyfin svg{display:block;width:100%;height:auto;border-radius:6px}
+.voyfin{margin:8px 0}
+.vst{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;padding:0;list-style:none}
+.vst li{font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.vst li.ev{border-color:var(--port);color:var(--port)}
+.vst li.done{background:var(--stbd);border-color:var(--stbd);color:var(--accentfg)}
+.vst li.cur{border-color:var(--accent);color:var(--fg);font-weight:600}
+.vrisk{border-left:3px solid var(--port);padding-left:8px}
+.voy-act{margin:0 0 10px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--panel2);font-size:13px}
+.vact-b{display:flex;gap:8px;margin-top:8px}
+.vact-b .btn{flex:1;height:34px}
+.job .go:disabled{opacity:.5;cursor:not-allowed}
+.sail h3{margin:6px 0 2px;font:600 20px var(--font-cond);letter-spacing:.03em}
+.sail .jm{color:var(--muted);font-size:12.5px;margin:3px 0}
+.sail .go{margin-top:8px;width:100%;height:38px;background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:600}
+.sail .linkbtn{margin-top:12px;padding:3px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;font-size:12px;color:var(--fg)}
+.sailbar{height:10px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:10px 0 4px}
+.sailbar i{display:block;height:100%;width:0;background:var(--accent)}
+.sailalarm{margin:8px 0;padding:8px 10px;border-left:3px solid var(--danger);background:var(--panel2);font-size:13px}
 select:disabled{opacity:.6;cursor:not-allowed}
 /* Rozgrywka (misja): zamiast list stoi zwykła etykieta statku, a załadowanie i rodzaj misji pokazują ikony; w treningu zostają listy */
 .ro{display:none;align-items:center;gap:6px;min-width:0;height:30px;font-weight:600;white-space:nowrap}
@@ -763,7 +791,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 <div class="world" id="world" hidden>
   <header class="world-hdr">
     <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">mapa świata</span></div>
-    <span class="world-tag">Wybierz misję albo port</span>
+    <span class="world-tag" id="worldTag">Wybierz misję albo port</span>
     <div class="career" id="careerBox" aria-label="Kariera kapitana"></div>
     <button class="btn" id="btnRank" title="Ranking kapitanów i rekordy torów">Ranking</button>
     <button class="btn" id="btnWorldBack" hidden>← Wróć do mostka</button>
@@ -781,6 +809,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <aside class="world-side" aria-label="Misje i porty">
       <div class="side-tabs" id="sideTabs" role="group" aria-label="Widok panelu"><button class="btn" data-t="jobs" aria-pressed="true">Misje</button><button class="btn" data-t="ports" aria-pressed="false">Porty</button></div>
       <div class="jobs" id="jobBoard" aria-live="polite"></div>
+      <div class="jobs sailbox" id="sailBox" aria-live="polite" hidden></div>
       <div class="world-card" id="worldCard" hidden></div>
       <div class="world-list" id="worldList" hidden></div>
     </aside>
@@ -929,6 +958,7 @@ const DIFF = /*@@DIFF@@*/;    // miary trudności portów (zapas toru, zakręty,
 const VESSELS = /*@@VESSELS@@*/;   // statki stojące: nabrzeża, kotwicowiska, mariny (world/make-vessels.py): [klasa, n, e, kurs°, L, B, wariant, miejsce]
 const M = /*@@PRESTIGE@@*/;   // model prestiżu i rankingu (prestige.mjs)
 const J = /*@@MISSIONS@@*/;   // misje: losowanie 4, trasa z–do, ładunek i zapłata (missions.mjs)
+const VY = /*@@VOYAGES@@*/;   // rejsy (zadania złożone): etapy, trasy, kanały, zdarzenia z piratami (voyages.mjs)
 const ART = /*@@ART@@*/;       // ilustracje SVG: statki, porty, plakaty (art.mjs)
 const UL = /*@@UNLOCKS@@*/;   // odblokowania i okno gratulacji: katalog, kolejka, rangi (unlocks.mjs)
 </script>
@@ -3050,7 +3080,7 @@ function startPhaser() {
 /* ============================================================
    10. MAPA ŚWIATA (HTML + canvas 2D): wybór portu i zadania
    ============================================================ */
-const world = { tab: 'jobs', jobSel: null, sel: null, hover: null, cx: 0.5, cy: 0.44, zoom: 0, z0: 0, w: 0, h: 0, ctx: null, raf: 0, rings: null, ports: [], canals: [], screen: [], ptr: new Map(), dragged: false, pd: 0, anim: null };
+const world = { tab: 'jobs', jobSel: null, voySel: null, sail: null, sel: null, hover: null, cx: 0.5, cy: 0.44, zoom: 0, z0: 0, w: 0, h: 0, ctx: null, raf: 0, rings: null, ports: [], canals: [], screen: [], ptr: new Map(), dragged: false, pd: 0, anim: null };
 const mercX = (lon) => (lon + 180) / 360;
 const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + Math.max(-82, Math.min(82, lat)) * DEG / 2)) / (2 * Math.PI);
 const CANALS = [
@@ -3106,16 +3136,31 @@ function setSideTab(t) {
   document.querySelectorAll('#sideTabs .btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === world.tab)));
   $('#jobBoard').hidden = world.tab !== 'jobs'; $('#worldCard').hidden = world.tab !== 'ports'; $('#worldList').hidden = world.tab !== 'ports';
   if (world.tab === 'jobs') renderJobs(); else renderCard();
+  syncSailUI();
   requestWorldDraw();
 }
-const jobSelected = () => (world.tab === 'jobs' && Career.d ? Career.d.board.find((j) => j.id === world.jobSel) || null : null);
+const jobSelected = () => (world.tab === 'jobs' && Career.d && !world.voySel ? Career.d.board.find((j) => j.id === world.jobSel) || null : null);
+const voySelected = () => (world.tab === 'jobs' && Career.d && world.voySel ? Career.d.voyages.find((v) => v.id === world.voySel) || null : null);
 // Punkty trasy misji, które są portami z mapy świata (rzeczne i lokalne przystanie nie mają współrzędnych).
 function jobPts(j) {
   const ids = [j.from.id, j.kind === 'voyage' ? j.port : null, j.to.id].filter(Boolean);
   return ids.map((id) => world.ports.find((q) => q.p.id === id)).filter(Boolean);
 }
+const routeCache = new Map();
+function voyRoutePts(v) { let r = routeCache.get(v.id); if (!r) { r = lanePts(v.path); routeCache.set(v.id, r); } return r; }
+function fitPts(pts) {           // kadr mapy świata na punktach (x, y w mercatorze); trasa przez antymeridian: cały świat
+  const xs = pts.map((o) => o[0]), ys = pts.map((o) => o[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (x0 < 0.02 || x1 > 0.98) { flyTo(0.5, 0.44, world.z0); return; }
+  const k = Math.min(world.w / Math.max(x1 - x0, 1e-4) / 1.6, world.h / Math.max(y1 - y0, 1e-4) / 1.6);
+  flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.max(world.z0, Math.min(world.z0 * 9, k)));
+}
+function focusVoyage(id) {
+  world.voySel = id; world.jobSel = null; renderJobs();
+  const v = Career.d.voyages.find((q) => q.id === id); if (!v) return;
+  fitPts(voyRoutePts(v));
+}
 function focusJob(id) {
-  world.jobSel = id; renderJobs();
+  world.jobSel = id; world.voySel = null; renderJobs();
   const j = Career.d.board.find((q) => q.id === id); if (!j) return;
   const pts = jobPts(j).concat(world.ports.filter((q) => q.p.id === j.port));
   if (!pts.length) { requestWorldDraw(); return; }
@@ -3140,15 +3185,23 @@ function jobCard(j, i) {
 function renderJobs() {
   const box = $('#jobBoard'); if (!box || !Career.d) return;
   const b = Career.d.board;
-  if (!b.find((j) => j.id === world.jobSel)) world.jobSel = b.length ? b[0].id : null;
+  if (world.voySel && !(Career.d.voyages || []).find((v) => v.id === world.voySel)) world.voySel = null;
+  if (!world.voySel && !b.find((j) => j.id === world.jobSel)) world.jobSel = b.length ? b[0].id : null;
   box.innerHTML = '<div class="jobs-h"><p>Wybierz jedną z <b>' + J.JOB.N + ' misji</b>. Losują się spośród statków i manewrów, które masz odblokowane; trudniejsze porty pojawią się dopiero przy większym prestiżu. Zapłata to na razie tylko kasa bez zastosowania, liczą się punkty prestiżu.</p><button class="btn" id="jobReroll" title="Wymień wszystkie cztery misje na nowe">Losuj nowe</button></div>' +
-    (b.length ? b.map(jobCard).join('') : '<p class="jm">Brak dostępnych misji. Zaliczaj manewry w porcie ćwiczebnym albo wybierz port w zakładce Porty.</p>');
+    (b.length ? b.map(jobCard).join('') : '<p class="jm">Brak dostępnych misji. Zaliczaj manewry w porcie ćwiczebnym albo wybierz port w zakładce Porty.</p>') + voyagesHtml();
   $('#jobReroll').onclick = rerollBoard;
-  box.querySelectorAll('.job').forEach((el) => {
+  box.querySelectorAll('.job:not(.voy)').forEach((el) => {
     el.onclick = (ev) => { if (ev.target.closest('.go')) return; focusJob(el.dataset.id); };
     el.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.target.closest('.go')) { ev.preventDefault(); focusJob(el.dataset.id); } };
   });
-  box.querySelectorAll('.go').forEach((g) => { g.onclick = () => startJob(Career.d.board[+g.dataset.go]); });
+  box.querySelectorAll('.job:not(.voy) .go').forEach((g) => { g.onclick = () => startJob(Career.d.board[+g.dataset.go]); });
+  box.querySelectorAll('.job.voy').forEach((el) => {
+    el.onclick = (ev) => { if (ev.target.closest('.go')) return; focusVoyage(el.dataset.vid); };
+    el.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.target.closest('.go')) { ev.preventDefault(); focusVoyage(el.dataset.vid); } };
+  });
+  box.querySelectorAll('.vgo').forEach((g) => { g.onclick = () => { const v = Career.d.voyages[+g.dataset.voy]; if (!v) return; if (Career.d.voy && Career.d.voy.v.id === v.id) voyContinue(); else startVoyage(v); }; });
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('#voyReroll', rerollVoyages); on('#voyGo', voyContinue); on('#voyDrop', abandonVoyage);
 }
 
 function sizeWorld() {
@@ -3211,6 +3264,33 @@ function drawWorld() {
   for (const k of world.canals) { c.beginPath(); k.pts.forEach(([x, y], i) => (i ? c.lineTo(sx(x), sy(y)) : c.moveTo(sx(x), sy(y)))); c.stroke(); }
   const dcol = (d) => (d <= 2 ? col('--stbd') : d === 3 ? col('--predict') : col('--port'));
   const jb = jobSelected(), jbIds = new Set(jb ? [jb.port, jb.from.id, jb.to.id].filter(Boolean) : []);
+  const vs = voySelected(), S = world.sail;
+  if (vs) vs.path.forEach((id) => jbIds.add(id));
+  if (S) { const st = Career.d.voy && Career.d.voy.v.stages[S.i]; if (st) { jbIds.add(st.from); jbIds.add(st.to); } }
+  const route = (pts, dash, color, width, alpha) => {          // szlak: x rozwinięty przez antymeridian, rysowany w trzech przesunięciach świata
+    c.save(); c.setLineDash(dash || []); c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = alpha || 1;
+    for (const off of [-1, 0, 1]) { c.beginPath(); pts.forEach((o, i) => (i ? c.lineTo(sx(o[0] + off), sy(o[1])) : c.moveTo(sx(o[0] + off), sy(o[1])))); c.stroke(); }
+    c.restore();
+  };
+  if (vs) route(voyRoutePts(vs), [7, 6], col('--accent'), 2.2);
+  if (S) {
+    route(S.pts, [7, 6], col('--accent'), 2, 0.55);
+    const d = S.f * (S.cum[S.cum.length - 1] || 1), done = [S.pts[0]];
+    for (let i = 1; i < S.pts.length; i++) {
+      if (S.cum[i] <= d) done.push(S.pts[i]);
+      else { const t = (d - S.cum[i - 1]) / (S.cum[i] - S.cum[i - 1] || 1); done.push([S.pts[i - 1][0] + (S.pts[i][0] - S.pts[i - 1][0]) * t, S.pts[i - 1][1] + (S.pts[i][1] - S.pts[i - 1][1]) * t]); break; }
+    }
+    route(done, null, col('--accent'), 3.4, 1);
+    const pos = sailAt(S.pts, S.cum, S.f);
+    for (const off of [-1, 0, 1]) {
+      const X = sx(pos.x + off), Y = sy(pos.y); if (X < -24 || X > W + 24) continue;
+      c.save(); c.translate(X, Y);
+      if (S.state === 'alarm') { c.beginPath(); c.arc(0, 0, 17 + 3 * Math.sin(performance.now() / 160), 0, 7); c.lineWidth = 2.4; c.strokeStyle = col('--danger'); c.stroke(); }
+      c.rotate(pos.h); c.beginPath(); c.moveTo(12, 0); c.lineTo(5, -5.5); c.lineTo(-10, -5.5); c.lineTo(-10, 5.5); c.lineTo(5, 5.5); c.closePath();
+      c.fillStyle = col('--fg'); c.fill(); c.lineWidth = 2; c.strokeStyle = col('--panel'); c.stroke(); c.restore();
+    }
+    if (S.state === 'alarm') requestWorldDraw();
+  }
   if (jb) {
     const pts = jobPts(jb);
     if (pts.length >= 2) {
@@ -3327,6 +3407,7 @@ function openWorld(tab) {                   // tab: 'jobs' albo 'ports'; bez arg
   app.worldOpen = true; $('#world').hidden = false; sizeWorld(); requestWorldDraw();
   $('#btnWorldBack').hidden = !app.s;
   setSideTab(tab === 'jobs' || tab === 'ports' ? tab : world.tab);
+  if (world.sail) sailKick();               // rejs, który stanął przy zamknięciu mapy, płynie dalej
 }
 function closeWorld() { app.worldOpen = false; $('#world').hidden = true; }
 
@@ -3358,8 +3439,8 @@ function shipRefInfo(k) {
 
 const Career = {
   d: null, cheat: false,
-  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null }; },
-  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; },
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voy: null, voyDone: 0 }; },
+  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; if (!Array.isArray(this.d.voyages)) this.d.voyages = []; if (!this.d.voy || !this.d.voy.v) this.d.voy = null; this.d.voyDone = +this.d.voyDone || 0; },
   save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
   get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
   get mu() { return M.level(this.prestige); },
@@ -3439,7 +3520,7 @@ function applyLock() {
   const wl = $('#windLock'); if (wl) wl.hidden = !on;
   if (on) renderGameHdr(); else { const cap = $('#capScen'); if (cap) cap.textContent = 'Scenariusz'; }
 }
-function abandonJob() { app.job = null; renderJobLine(); }
+function abandonJob() { if (app.job && app.job.voy) { abandonVoyage(); return; } app.job = null; renderJobLine(); }
 /* ---- Nagłówek w rozgrywce: etykieta i ikony zamiast list (statek, załadowanie, rodzaj misji) ---- */
 // Statek z boku: załadowany = cały zamalowany (z kontenerami na pokładzie), w balaście = sam kontur (pusty pokład).
 const icoShip = (laden) => '<svg viewBox="0 0 44 24" aria-hidden="true">'
@@ -3467,7 +3548,9 @@ function renderGameHdr() {
 function renderJobLine() {
   const el = $('#jobLine'), j = app.job; if (!el) return;
   el.hidden = !j;
-  if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay)
+  if (j && j.voy) el.innerHTML = '<b>Rejs: ' + j.from.name + ' → ' + j.to.name + '</b> · etap ' + (j.stage + 1) + ' z ' + j.n + ': ' + j.sl + ' · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku')
+    + '<span class="lockn">Na rejsie statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>';
+  else if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay)
     + '<span class="lockn">Na misji statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Zrezygnuj z misji</button>';
   applyLock();
 }
@@ -3478,6 +3561,197 @@ function startJob(job) {
   startPort(job.port, si);
   return true;
 }
+
+/* ---------- rejsy: zadania złożone (model: voyages.mjs) ---------- */
+// Rejs = wyjście z portu A, odcinki morskie (ewentualnie z przejściem kanału) i dokowanie w porcie B. Każdy manewr to zwykła misja z katalogu
+// (czystość, prestiż, ranking), a rejs dokłada premię za całość, zapłatę za ładunek i zdarzenia na morzu. Rejsy odblokowują się razem ze statkami dalekomorskimi.
+const VOY_CTX = { J, ports: JOB_CTX.ports, cat: CAT, isOpen: M.isOpen, level: M.level, M0: M.PARAMS.M0 };
+const VOY_MU0 = VY.deepLevel(SHIP_MIN);
+let VOY_LV = null;
+const voyLevels = () => VOY_LV || (VOY_LV = VY.tierLevels(VOY_CTX, VOY_MU0));
+const voyMu = (pi = Career.prestige) => Math.max(M.level(pi), M.PARAMS.M0);
+const voyTierOpen = (t, pi = Career.prestige) => VY.tierOpen(voyLevels(), t, voyMu(pi));
+const voySig = (v) => v.from.id + '>' + v.to.id + '/' + v.k;
+const voyName = (id) => (VOY_CTX.ports.get(id) || { name: id }).name;
+function ensureVoyages() {                        // trzy rejsy na tablicy (od odblokowania krótkich); rejs w toku zostaje, dopóki jest ważny
+  const d = Career.d;
+  if (!voyTierOpen('short')) { d.voyages = []; return d.voyages; }
+  d.voyages = d.voyages.filter((v) => VY.voyageValid(v, VOY_CTX, Career.prestige, VOY_MU0)).slice(0, VY.VOY.N);
+  if (d.voyages.length < VY.VOY.N) d.voyages.push(...VY.drawVoyages({ ctx: VOY_CTX, prestige: Career.prestige, mu0: VOY_MU0, rng: Math.random, n: VY.VOY.N - d.voyages.length, avoid: d.voyages.map(voySig) }));
+  Career.save();
+  return d.voyages;
+}
+function rerollVoyages() { const act = Career.d.voy && Career.d.voy.v.id; Career.d.voyages = Career.d.voyages.filter((v) => v.id === act); world.voySel = null; ensureVoyages(); renderJobs(); }
+// Zadanie etapu rejsu ma kształt zwykłej misji (app.job), żeby blokady, nagłówek i ocena działały jak zawsze; wypłaty za etap nie ma, płaci się za cały rejs.
+function voyStageJob(V) {
+  const v = V.v, st = v.stages[V.i], e = st && CAT.get(st.key); if (!e) return null;
+  return { id: v.id + ':' + V.i, kind: 'stage', voy: v.id, stage: V.i, n: v.stages.length, sl: VY.stageLabel(st, VOY_CTX.ports), key: st.key, port: e.port, sc: e.sc, k: v.k, ld: v.ld, from: v.from, to: v.to, cargo: v.cargo, pay: 0, km: v.km };
+}
+function startVoyage(v) {
+  if (!v || Career.d.voy) return false;
+  Career.d.voy = { v: JSON.parse(JSON.stringify(v)), i: 0, Cs: [], pts: 0, roll: {}, pir: {}, cap: false }; Career.save();
+  return voyContinue();
+}
+function voyContinue() {                          // wykonuje bieżący etap rejsu: manewr na mostku albo przejście morskie na mapie świata
+  const V = Career.d.voy; if (!V) return false;
+  const st = V.v.stages[V.i];
+  if (!st) { Career.d.voy = null; Career.save(); renderJobs(); return false; }
+  if (st.t === 'sea') { openSail(); return true; }
+  const job = voyStageJob(V);
+  if (!job || !jobValid(job)) { renderJobs(); return false; }
+  hideBanner(); world.sail = null;
+  return startJob(job);
+}
+function abandonVoyage() {
+  Career.d.voy = null; Career.save(); app.job = null; stopSail(); renderJobLine(); renderJobs();
+  if (!$('#world').hidden) requestWorldDraw();
+}
+// Zaliczony manewr rejsu: dopisuje czystość i punkty, przesuwa rejs na następny etap, a po ostatnim wypłaca premię i zapłatę.
+function voyStageDone(jb, sc) {
+  const V = Career.d.voy;
+  if (!V || V.v.id !== jb.voy || V.i !== jb.stage) return null;
+  V.Cs.push(sc.C); V.pts += sc.points; V.i++;
+  const v = V.v, out = { v, i: V.i, n: v.stages.length, done: V.i >= v.stages.length, next: v.stages[V.i] || null, Cs: V.Cs.slice(), pts: V.pts };
+  if (out.done) Object.assign(out, voyFinish(V));
+  Career.save();
+  return out;
+}
+function voyFinish(V) {
+  const v = V.v, d = Career.d, bonus = VY.voyageBonus(V.pts), pay = VY.voyagePayout(v, V.Cs, J, V.cap);
+  d.prestige += bonus; d.money += pay; d.done++; d.voyDone++;
+  d.voy = null; d.voyages = d.voyages.filter((x) => x.id !== v.id); ensureVoyages();
+  KapServer.submitBonus({ player: { id: d.id, name: d.name }, id: v.id, keys: v.keys.slice(), pir: Object.values(V.pir).map((p) => ({ k: v.k, n: p.n })), claimed: bonus });
+  return { bonus, pay, captured: V.cap };
+}
+const stageShort = (s) => (s.t === 'exit' ? 'Wyjście' : s.t === 'dock' ? 'Dokowanie' : s.t === 'canal' ? s.canal.replace('Kanał ', 'Kanał ') : 'Morze ' + f0.format(s.km) + ' km' + (s.ev ? ' · piraci' : ''));
+const voyMaxPts = (v) => v.keys.reduce((a, k) => a + CAT.get(k).R1, 0) * (1 + VY.VOY.BONUS);
+const TIER_ICON = { short: 'krótki', long: 'daleki', canal: 'kanał', pirates: 'piraci' };
+function voyRoadmap() {
+  const lv = voyLevels(), nm = { short: 'Rejsy krótkie (do 3000 km)', long: 'Rejsy dalekie', canal: 'Kanały Sueski i Panamski', pirates: 'Zdarzenia z piratami' };
+  return '<ul class="voy-lv">' + VY.TIERS.map((t) => '<li class="' + (voyTierOpen(t) ? 'on' : '') + '"><span>' + (voyTierOpen(t) ? '✓ ' : '🔒 ') + nm[t] + '</span><span class="num">poziom ' + f1.format(lv[t]) + ' · ' + M.fmtPts(M.threshold(lv[t])) + ' pkt</span></li>').join('') + '</ul>';
+}
+function voyCard(v, i) {
+  const act = Career.d.voy, isAct = !!act && act.v.id === v.id, other = !!act && !isAct, sel = world.voySel === v.id, P = VOY_CTX.ports;
+  const ship = SHIP_NAMES[v.k] + (v.ld === 'laden' ? ', załadowany' : ', w balaście');
+  const cargo = v.cargo ? '<p><b>Ładunek:</b> ' + v.cargo.name + ', <span class="num">' + J.fmtQty(v.cargo.qty, v.cargo.unit) + '</span></p>' : '<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>';
+  const chips = v.stages.map((s, k) => '<li class="st-' + s.t + (s.ev ? ' ev' : '') + (isAct ? (k < act.i ? ' done' : k === act.i ? ' cur' : '') : '') + '" title="' + VY.stageLabel(s, P).replace(/"/g, '&quot;') + '">' + stageShort(s) + '</li>').join('');
+  const via = v.via.length ? ' · przez ' + v.via.join(' i ') : '';
+  const risk = v.risk ? '<p class="jm vrisk">Rejon ryzyka: ' + v.risk + '. Statek może zostać zaatakowany przez piratów.</p>' : '';
+  return '<article class="job voy" data-vid="' + v.id + '" aria-pressed="' + sel + '" tabindex="0">' +
+    '<div class="jt"><span>' + VY.TIER_NAME[v.tier] + '</span><span class="num">' + f0.format(v.km) + ' km · ok. ' + v.days + ' dni</span></div>' +
+    '<div class="vart">' + ART.render({ type: 'ship', key: v.k }, { w: 360, h: 92, label: SHIP_NAMES[v.k] }) + '</div>' +
+    '<h4>' + v.from.name + ' → ' + v.to.name + '</h4>' +
+    '<p class="jm">' + ship + via + '</p>' + cargo + risk +
+    '<ol class="vst">' + chips + '</ol>' +
+    '<p class="jpay"><span><b>Zapłata:</b> do <span class="num">' + J.fmtMoney(v.pay) + '</span></span><span class="jm num">+ do ' + M.fmtPts(voyMaxPts(v)) + ' pkt (z premią)</span></p>' +
+    '<button class="btn go vgo" data-voy="' + i + '"' + (other ? ' disabled title="Najpierw dokończ albo przerwij rozpoczęty rejs"' : '') + '>' + (isAct ? 'Kontynuuj rejs' : 'Wypływamy') + '</button></article>';
+}
+function voyagesHtml() {
+  const act = Career.d.voy;
+  let h = '<div class="voy-h"><h3>Zadania złożone: rejsy</h3>';
+  if (!voyTierOpen('short')) {
+    return h + '<p>Odblokują się razem ze statkami dalekomorskimi (pierwszy to <b>' + SHIP_NAMES.pctc + '</b>). Wtedy wyjdziesz z portu, przepłyniesz morze do drugiego portu i tam zacumujesz. Na początek krótkie dystanse, potem dalekie, kanały i piraci.</p>' + voyRoadmap() + '</div>';
+  }
+  const vs = ensureVoyages();
+  h += '<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>';
+  if (act) {
+    const st = act.v.stages[act.i];
+    h += '<div class="voy-act"><b>Rejs w toku:</b> ' + act.v.from.name + ' → ' + act.v.to.name + ', ' + SHIP_NAMES[act.v.k] + '<br>Etap ' + (act.i + 1) + ' z ' + act.v.stages.length + ': ' + (st ? VY.stageLabel(st, VOY_CTX.ports) : '') + '<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>';
+  }
+  h += '<div class="jobs-h"><p></p><button class="btn" id="voyReroll" title="Wymień rejsy na nowe (rejs w toku zostaje)">Losuj nowe</button></div>';
+  h += vs.map(voyCard).join('');
+  if (VY.TIERS.some((t) => !voyTierOpen(t))) h += '<p class="jm vnext">Kolejne rodzaje rejsów:</p>' + voyRoadmap();
+  return h + '</div>';
+}
+
+/* ---- ekran rejsu: statek płynie po szlaku na mapie świata ---- */
+// Punkty szlaku we współrzędnych mapy świata (x rozwinięty przez antymeridian, więc Pacyfik jest ciągły) razem ze współrzędnymi geograficznymi.
+function lanePts(ids) {
+  const pts = [];
+  let prevLon = null, off = 0;
+  for (let q = 0; q + 1 < ids.length; q++) {
+    VY.lanePath(ids[q], ids[q + 1], VOY_CTX.ports).forEach(([la, lo], k) => {
+      if (q > 0 && k === 0) return;                      // wspólny punkt portu pośredniego
+      if (prevLon != null) { const dlo = lo - prevLon; if (dlo > 180) off -= 1; else if (dlo < -180) off += 1; }
+      prevLon = lo; pts.push([mercX(lo) + off, mercY(la), la, lo]);
+    });
+  }
+  return pts;
+}
+function pathCum(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + VY.laneKm([[pts[i - 1][2], pts[i - 1][3]], [pts[i][2], pts[i][3]]])); return cum; }
+function sailAt(pts, cum, f) {
+  const d = f * (cum[cum.length - 1] || 1); let i = 1;
+  while (i < cum.length - 1 && cum[i] < d) i++;
+  const a = pts[i - 1], b = pts[i], t = cum[i] > cum[i - 1] ? Math.max(0, Math.min(1, (d - cum[i - 1]) / (cum[i] - cum[i - 1]))) : 0;
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, h: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+function openSail() {
+  const V = Career.d.voy, st = V && V.v.stages[V.i]; if (!st || st.t !== 'sea') return;
+  const pts = lanePts([st.from, st.to]);
+  if (st.ev && V.roll[V.i] == null) { V.roll[V.i] = Math.random() < VY.VOY.PIRATE_P ? 0.3 + 0.4 * Math.random() : 0; Career.save(); }   // czy i gdzie na odcinku dojdzie do ataku: zapisane, żeby odświeżenie strony nie losowało od nowa
+  if (world.sail && world.sail.raf) cancelAnimationFrame(world.sail.raf);
+  world.sail = { i: V.i, pts, cum: pathCum(pts), f: 0, speed: 1, at: st.ev && V.roll[V.i] && !V.pir[V.i] ? V.roll[V.i] : 0, state: 'run', last: 0, raf: 0, dur: Math.max(5, Math.min(18, 3 + st.km / 700)) };
+  hideBanner();
+  if ($('#world').hidden) openWorld('jobs'); else setSideTab(world.tab);
+  renderSail(); sailFit(); sailKick();
+}
+function sailFit() { const S = world.sail; if (S && world.w) fitPts(S.pts); }
+function sailKick() { const S = world.sail; if (!S || S.raf || S.state !== 'run') return; S.last = performance.now(); S.raf = requestAnimationFrame(sailTick); }
+function stopSail() { const S = world.sail; if (S && S.raf) cancelAnimationFrame(S.raf); world.sail = null; setSideTab(world.tab); }
+function sailTick(now) {
+  const S = world.sail; if (!S) return;
+  S.raf = 0;
+  if ($('#world').hidden || S.state !== 'run') return;               // mapa zamknięta: rejs stoi, wznowi go otwarcie mapy
+  const dt = Math.min(0.1, Math.max(0, now - S.last) / 1000); S.last = now;
+  S.f += dt * S.speed / S.dur;
+  if (S.at && S.f >= S.at) { S.f = S.at; S.state = 'alarm'; renderSail(); }
+  else if (S.f >= 1) { S.f = 1; sailArrive(); }
+  else S.raf = requestAnimationFrame(sailTick);
+  sailProgress(); requestWorldDraw();
+}
+function sailArrive() {
+  const S = world.sail, V = Career.d.voy; S.state = 'arrived';
+  if (V && V.i === S.i) { V.i++; Career.save(); }                    // etap morski zaliczony: po odświeżeniu strony rejs czeka na wejście do portu
+  renderSail();
+}
+function sailSkip() {
+  const S = world.sail; if (!S || S.state !== 'run') return;
+  S.f = S.at || 1; if (S.at) { S.state = 'alarm'; renderSail(); } else sailArrive();
+  sailProgress(); requestWorldDraw();
+}
+function sailProgress() {
+  const S = world.sail, V = Career.d.voy; if (!S || !V) return;
+  const st = V.v.stages[S.i], fill = $('#sailFill'), tx = $('#sailTxt'); if (!st) return;
+  if (fill) fill.style.width = Math.round(S.f * 100) + '%';
+  const days = Math.max(1, Math.round(st.km * VY.VOY.SEA_DAYS_PER_KM));
+  if (tx) tx.textContent = 'Dzień ' + Math.min(days, Math.max(1, Math.ceil(S.f * days))) + ' z ' + days + ' · ' + f0.format(Math.round(S.f * st.km)) + ' z ' + f0.format(st.km) + ' km';
+}
+function syncSailUI() {
+  const on = !!world.sail;
+  $('#sailBox').hidden = !on; $('#sideTabs').hidden = on;
+  if (on) { $('#jobBoard').hidden = true; $('#worldCard').hidden = true; $('#worldList').hidden = true; }
+  $('#worldTag').textContent = on ? 'Rejs na morzu' : 'Wybierz misję albo port';
+}
+function renderSail() {
+  const S = world.sail, box = $('#sailBox'); syncSailUI();
+  if (!S) { box.innerHTML = ''; return; }
+  const V = Career.d.voy, v = V.v, st = v.stages[S.i], P = VOY_CTX.ports, nxt = v.stages[V.i];
+  const head = S.state === 'alarm' ? ART.render({ type: 'poster', key: 'pirates' }, { w: 360, h: 150, label: 'Piraci' }) : S.state === 'arrived' ? ART.render({ type: 'port', id: st.to }, { w: 360, h: 150, label: voyName(st.to) }) : ART.render({ type: 'ship', key: v.k }, { w: 360, h: 110, label: SHIP_NAMES[v.k] });
+  let h = '<div class="sail"><div class="vart">' + head + '</div><h3>' + v.from.name + ' → ' + v.to.name + '</h3>' +
+    '<p class="jm">' + SHIP_NAMES[v.k] + (v.cargo ? ' · ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + v.cargo.name : ' · balast') + '<br>Etap ' + (S.i + 1) + ' z ' + v.stages.length + ': ' + VY.stageLabel(st, P) + '</p>' +
+    '<div class="sailbar"><i id="sailFill"></i></div><p class="jm" id="sailTxt"></p>';
+  if (S.state === 'run') h += '<div class="vact-b"><button class="btn" id="sailFast">' + (S.speed > 1 ? 'Wolniej' : 'Przyspiesz ×4') + '</button><button class="btn" id="sailSkip">Pomiń</button></div>';
+  else if (S.state === 'alarm') h += '<p class="warn sailalarm"><b>Alarm!</b> Na radarze kilka małych, szybkich łodzi zmierza w stronę statku (' + (st.ev ? st.ev.zone : '') + '). Utrzymaj prędkość, rób uniki, a gdy podejdą do burty, użyj armatek wodnych.</p><button class="btn go" id="sailPirates">Do stanowisk!</button>';
+  else h += '<p>Dopłynąłeś: <b>' + voyName(st.to) + '</b>. Następny etap: ' + (nxt ? VY.stageLabel(nxt, P) : '') + '.</p><button class="btn go" id="sailGo">' + (nxt && nxt.t === 'canal' ? 'Wpłyń do kanału' : 'Wejdź do portu') + '</button>';
+  h += '<button type="button" class="linkbtn" id="sailDrop">Przerwij rejs</button></div>';
+  box.innerHTML = h;
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('#sailFast', () => { S.speed = S.speed > 1 ? 1 : 4; renderSail(); sailProgress(); });
+  on('#sailSkip', sailSkip); on('#sailGo', () => { const keep = world.sail; world.sail = null; if (keep && keep.raf) cancelAnimationFrame(keep.raf); setSideTab(world.tab); voyContinue(); });
+  on('#sailPirates', () => startPirates()); on('#sailDrop', abandonVoyage);
+  sailProgress();
+}
+function startPirates() { /* uzupełnione w kolejnym kroku */ }
 
 // „Serwer”: udawana warstwa rankingu w localStorage. Interfejs jest asynchroniczny i przyjmuje dziennik nastaw, a nie gotowy wynik:
 // prawdziwy serwer odtworzy przejście (fizyka jest deterministyczna) i sam policzy czystość. Tu sprawdzamy wynik przeliczeniem
@@ -3506,6 +3780,27 @@ const KapServer = {
     this._save(db);
     const board = M.leaderboard(Object.values(db.players)), tb = M.trackBoard(tr);
     return { ok: true, points: sc.points, C: sc.C, rank: board.findIndex((r) => r.id === p.id) + 1, of: board.length, trackRank: tb.findIndex((r) => r.id === p.id) + 1, trackOf: tb.length };
+  },
+  // Premia za rejs i zdarzenia na morzu (piraci) nie mają dziennika nastaw do odtworzenia, więc „serwer” sprawdza pułap wyniku i jednorazowość.
+  _player(db, pl) { return db.players[pl.id] || (db.players[pl.id] = { id: pl.id, name: pl.name, prestige: 0, runs: 0, bests: {} }); },
+  async submitBonus(b) {
+    const db = this._db(), seen = db.bonus || (db.bonus = {});
+    if (seen[b.id]) return { ok: false, reason: 'premia już przyznana' };
+    let cap = 0;
+    for (const key of b.keys) { const e = CAT.get(key); if (!e) return { ok: false, reason: 'nieznany manewr' }; cap += e.R1 * M.PARAMS.W_MAX; }
+    for (const q of b.pir || []) cap += M.reward(VY.piracyM(SHIP_S[q.k], q.n), 1);
+    if (!(b.claimed >= 0 && b.claimed <= VY.VOY.BONUS * cap * (1 + 1e-9))) return { ok: false, reason: 'premia ponad pułap' };
+    const p = this._player(db, b.player); p.name = b.player.name; p.prestige += b.claimed; seen[b.id] = b.claimed; this._save(db);
+    return { ok: true, points: b.claimed };
+  },
+  async submitEvent(ev) {
+    const db = this._db(), seen = db.events || (db.events = {});
+    if (seen[ev.id]) return { ok: false, reason: 'zdarzenie już zaliczone' };
+    if (!SHIPS[ev.k] || !(ev.n >= VY.PIR.N[0] && ev.n <= VY.PIR.N[1]) || !(ev.C >= 0 && ev.C <= 1)) return { ok: false, reason: 'nieprawidłowe zdarzenie' };
+    const pts = M.reward(VY.piracyM(SHIP_S[ev.k], ev.n), ev.C);
+    if (Math.abs(pts - ev.claimed) > 1e-6 * Math.max(1, pts)) return { ok: false, reason: 'wynik niezgodny z opisem zdarzenia' };
+    const p = this._player(db, ev.player); p.name = ev.player.name; p.prestige += pts; seen[ev.id] = pts; this._save(db);
+    return { ok: true, points: pts };
   },
   async leaderboard() { return M.leaderboard(Object.values(this._db().players)); },
   async track(key) { return M.trackBoard(this._db().tracks[key] || []); },
@@ -3546,14 +3841,15 @@ function completeRun(finish) {
   const sc = M.scoreRun({ m: ent.m, type: ent.type, t, log: r.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef, wEff });
   const counts = !r.rewound && !r.windChanged;
   const before = Career.prestige, openBefore = new Set(openShips(before)), cntBefore = openCount(before);
-  const res = { ent, t, fin, refs, wEff, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, pay: 0, jobKept: !counts && !!app.job && app.job.key === ent.key };
+  const res = { ent, t, fin, refs, wEff, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, voy: null, pay: 0, jobKept: !counts && !!app.job && app.job.key === ent.key };
   if (counts) {
     Career.record(ent, sc, t);
+    const jb = app.job && app.job.key === ent.key ? app.job : null;
+    if (jb && jb.voy) { res.voy = voyStageDone(jb, sc); app.job = null; renderJobLine(); }      // etap rejsu: punkty jak zwykle, a premia i zapłata dopiero po całym rejsie
     res.after = Career.prestige;
     res.unlocked = openShips(res.after).filter((sk) => !openBefore.has(sk));
     res.newMan = openCount(res.after) - cntBefore;
-    const jb = app.job && app.job.key === ent.key ? app.job : null;
-    if (jb) {                                                 // zaliczona misja: wypłata, wymiana karty na nową
+    if (jb && !jb.voy) {                                                 // zaliczona misja: wypłata, wymiana karty na nową
       res.job = jb; res.pay = J.payout(jb, sc.C); Career.d.money += res.pay; Career.d.done++;
       Career.d.board = Career.d.board.filter((j) => j.id !== jb.id); app.job = null; ensureBoard(); renderJobLine();
     }
@@ -3570,6 +3866,17 @@ function rankLine(sv) {
   return 'Ranking lokalny: miejsce ' + sv.rank + ' z ' + sv.of + ' wśród kapitanów · ten manewr: miejsce ' + sv.trackRank + ' z ' + sv.trackOf + '.';
 }
 
+// Etap rejsu w oknie wyniku: postęp rejsu albo, po ostatnim etapie, premia, zapłata i zdjęcie portu docelowego.
+const voyNextLabel = (vy) => (vy.next.t === 'sea' ? 'Dalej: rejs do ' + voyName(vy.next.to) : vy.next.t === 'canal' ? 'Dalej: ' + vy.next.canal : 'Dalej: ' + VY.stageLabel(vy.next, VOY_CTX.ports));
+function voyResultHtml(res) {
+  const vy = res.voy; if (!vy) return '';
+  const v = vy.v, P = VOY_CTX.ports;
+  if (!vy.done) return '<p class="sub jobok">Rejs <b>' + v.from.name + ' → ' + v.to.name + '</b>: etap ' + vy.i + ' z ' + vy.n + ' zaliczony. Dalej: <b>' + VY.stageLabel(vy.next, P) + '</b>. Premia i zapłata za cały rejs będą po ostatnim etapie.</p>';
+  const C = vy.Cs.reduce((a, b) => a + b, 0) / vy.Cs.length;
+  return '<div class="voyfin">' + ART.render({ type: 'port', id: v.to.id }, { w: 480, h: 150, label: v.to.name }) + '</div>' +
+    '<p class="sub jobok">' + (vy.captured ? 'Rejs zakończony przejęciem statku przez piratów: bez zapłaty.' : 'Rejs ukończony: <b>' + v.from.name + ' → ' + v.to.name + '</b> (' + f0.format(v.km) + ' km' + (v.via.length ? ', ' + v.via.join(' i ') : '') + (v.cargo ? ', ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + v.cargo.name : ', bez ładunku') + ').') +
+    ' Średnia czystość etapów <b class="num">' + f0.format(C * 100) + ' %</b>. Premia za rejs <b class="num">+' + M.fmtPts(vy.bonus) + ' pkt</b> (50 % z ' + M.fmtPts(vy.pts) + ' pkt zdobytych po drodze), zapłata <b class="num">' + J.fmtMoney(vy.pay) + '</b> (stawka ' + J.fmtMoney(v.pay) + ' × ' + f0.format(50 + 50 * C) + ' %), kasa razem <span class="num">' + J.fmtMoney(Career.d.money) + '</span>.</p>';
+}
 function showResult(res, hit) {
   if (!res || res.training) {                          // trening: bez punktów, stare komunikaty
     if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + fmtT(app.s.t) + ' (' + PORT.name + '), bez kolizji. To trening: bez punktów prestiżu.');
@@ -3589,11 +3896,14 @@ function showResult(res, hit) {
     '<p class="big">Czystość <b class="num">' + f0.format(res.C * 100) + ' %</b> · ' + (res.counts ? '<b class="num">+' + M.fmtPts(res.points) + ' pkt</b> prestiżu' : '<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)') + '</p>' +
     (res.counts ? '<p class="sub">Prestiż ' + M.fmtPts(res.before) + ' → <b class="num">' + M.fmtPts(res.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + (res.newMan ? ' · nowych manewrów: ' + res.newMan : '') + '</p>' : '') + unl +
     (res.job ? '<p class="sub jobok">Misja wykonana: <b>' + res.job.from.name + ' → ' + res.job.to.name + '</b>' + (res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + res.job.cargo.name + ')' : ' (bez ładunku)') + '. Wypłata <b class="num">' + J.fmtMoney(res.pay) + '</b> (stawka ' + J.fmtMoney(res.job.pay) + ' × ' + f0.format(50 + 50 * res.C) + ' % za czystość), kasa razem <span class="num">' + J.fmtMoney(Career.d.money) + '</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>' : '') +
-    (res.jobKept ? '<p class="sub">Misja nie jest zaliczona: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Zostaje na liście, spróbuj od nowa.</p>' : '') +
+    voyResultHtml(res) +
+    (res.jobKept ? '<p class="sub">' + (app.job && app.job.voy ? 'Etap rejsu' : 'Misja') + ' nie jest zaliczon' + (app.job && app.job.voy ? 'y' : 'a') + ': cofnięcie czasu albo zmiana wiatru unieważniają próbę. ' + (app.job && app.job.voy ? 'Rejs czeka na ten etap, spróbuj od nowa.' : 'Zostaje na liście, spróbuj od nowa.') + '</p>' : '') +
     (res.counts && e.m < 0 ? '<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>' : '') +
     (res.counts ? '<p class="sub" id="resRank">Ranking: zapisuję…</p>' : '') +
-    '<div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
-  $('#bnReset').onclick = loadScenario; $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank;
+    '<div class="acts">' + (res.voy && !res.voy.done ? '<button class="btn go" id="bnNext">' + voyNextLabel(res.voy) + '</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>' : '<button class="btn" id="bnReset">Od nowa</button>') + '<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
+  if ($('#bnReset')) $('#bnReset').onclick = loadScenario;
+  if ($('#bnNext')) { $('#bnNext').onclick = voyContinue; $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); loadScenario(); }; }
+  $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank;
   if (res.server) $('#resRank').innerHTML = rankLine(res.server);
 }
 
@@ -3776,7 +4086,8 @@ const Unlocks = (() => {
    11. START
    ============================================================ */
 function boot() {
-  Career.load(); ensureBoard();
+  Career.load(); ensureBoard(); ensureVoyages();
+  Unlocks.register(VY.voyageUnlocks(VOY_CTX, VOY_MU0));     // okna gratulacji: rejsy krótkie, dalekie, kanały, piraci
   Unlocks.init(); Unlocks.check();
   buildUI();
   initRank();
@@ -3795,7 +4106,8 @@ function boot() {
   window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, ART };
+    VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates,
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

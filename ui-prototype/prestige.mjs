@@ -23,7 +23,7 @@ export const PARAMS = {
   W: { t: 0.3, i: 0.4, f: 0.3 },                    // bazowe wagi czasu, interakcji i końcówki w czystości C (przejście toru); wyjście i dokowanie: zob. MAIN
   W_MAIN: 2 / 3,     // waga głównej cechy manewru; pozostałe 1/3 dzielą się po równo (po 1/6) między dwie pozostałe cechy
   MAIN: { exit: 't', dock: 'i' },   // wyjście z portu: głównie czas (2/3), dokowanie: głównie liczba akcji (2/3), przejście toru: wagi bazowe
-  FREE_ZERO: ['tel', 'rud'],        // zerowanie steru (środek) i maszyny (stop) nie liczy się jako akcja
+  FREE_ZERO: ['tel', 'rud', 'thr', 'bow', 'stern'],   // zerowanie nie liczy się jako akcja: ster (środek), maszyna (stop), ster dziobowy (strumieniowy) i oba holowniki; liny cumownicze liczą się dalej
   F0: 0.25, F1: 0.75,                               // f(C) = F0 + F1·C
   MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
   MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
@@ -119,7 +119,7 @@ export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS
 /* ---------- interakcje ---------- */
 // log: [{ t, d, v }] zmian nastaw (t: czas symulacji [s], d: urządzenie, v: nowa wartość). Seria zmian tego samego urządzenia
 // w odstępach ≤ MERGE_S liczy się jako jedna interakcja, ale seria dłuższa niż MAX_GROUP_S zaczyna kolejną.
-// Zerowanie (ster na środek, maszyna stop: urządzenie z FREE_ZERO i nowa wartość 0) nie jest akcją: wypada z dziennika przed grupowaniem,
+// Zerowanie (ster na środek, maszyna stop, ster dziobowy i holowniki na 0: urządzenie z FREE_ZERO i nowa wartość 0) nie jest akcją: wypada z dziennika przed grupowaniem,
 // więc nie zaczyna nowej interakcji ani nie przedłuża poprzedniej; `free` to liczba takich zdarzeń (do pokazania graczowi).
 export const isFreeZero = (e, P = PARAMS) => e.v === 0 && P.FREE_ZERO.includes(e.d);
 export function countInteractions(log, P = PARAMS) {

@@ -760,7 +760,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Najłatwiejsze statki (motorówka, mały kuter rybacki, barka rzeczna, holownik) to samouczki: ich manewry są poniżej skali dużego kutra rybackiego, więc dają mało punktów, bo punkty rosną wykładniczo z trudnością.</li>
       <li>Poziom odblokowuje statki i manewry. Zablokowane są wyszarzone, a podpowiedź mówi, od jakiego poziomu będą dostępne. Zaczynasz jako Kadet na kutrze.</li>
       <li>Trudność portu rośnie z ciasnotą toru, z liczbą zakrętów, z rozmiarem portu (długością toru) i z wiatrem. Trudność statku z jego masą, drogą hamowania i czasem reakcji.</li>
-      <li>O wyniku manewru decyduje <b>czystość</b>: jak krótko to trwało, jak mało razy sięgałeś do sterów i holowników (zmiany nastaw w odstępie do 3 s liczą się jako jedna interakcja, holownik i ster dziobowy ważą podwójnie; ster na środek i maszyna stop nie liczą się jako akcje, tak samo próba dalszego zwiększenia, gdy maszyna albo ster są już na maksimum) oraz jak łagodne było dobicie albo jak daleko od brzegu minąłeś. Przy <b>wyjściu z portu</b> najwięcej (2/3) waży czas, przy <b>dokowaniu</b> liczba akcji (2/3); pozostałe dwie cechy mają po 1/6, a przy przejściu toru czas 30 %, akcje 40 %, końcówka 30 %.</li>
+      <li>O wyniku manewru decyduje <b>czystość</b>: jak krótko to trwało, jak mało razy sięgałeś do sterów i holowników (zmiany nastaw w odstępie do 3 s liczą się jako jedna interakcja, holownik i ster dziobowy ważą podwójnie; zerowanie steru, maszyny, steru dziobowego i holowników nie liczy się jako akcja, tak samo próba dalszego zwiększenia, gdy maszyna albo ster są już na maksimum) oraz jak łagodne było dobicie albo jak daleko od brzegu minąłeś. Przy <b>wyjściu z portu</b> najwięcej (2/3) waży czas, przy <b>dokowaniu</b> liczba akcji (2/3); pozostałe dwie cechy mają po 1/6, a przy przejściu toru czas 30 %, akcje 40 %, końcówka 30 %.</li>
       <li>Cofnięcie czasu (↶) i zmiana wiatru zamieniają próbę w <b>trening bez punktów</b>. Pauza nie wlicza się do czasu.</li>
       <li>W rankingu liczy się najpierw liga (poziom prestiżu), a w lidze średnia czystość pięciu najlepszych zaliczeń o trudności w okolicy Twojego poziomu. Są też rekordy torów: najczystsze przejście jednego manewru.</li>
     </ul>
@@ -1153,7 +1153,7 @@ const PARAMS = {
   W: { t: 0.3, i: 0.4, f: 0.3 },                    // bazowe wagi czasu, interakcji i końcówki w czystości C (przejście toru); wyjście i dokowanie: zob. MAIN
   W_MAIN: 2 / 3,     // waga głównej cechy manewru; pozostałe 1/3 dzielą się po równo (po 1/6) między dwie pozostałe cechy
   MAIN: { exit: 't', dock: 'i' },   // wyjście z portu: głównie czas (2/3), dokowanie: głównie liczba akcji (2/3), przejście toru: wagi bazowe
-  FREE_ZERO: ['tel', 'rud'],        // zerowanie steru (środek) i maszyny (stop) nie liczy się jako akcja
+  FREE_ZERO: ['tel', 'rud', 'thr', 'bow', 'stern'],   // zerowanie nie liczy się jako akcja: ster (środek), maszyna (stop), ster dziobowy (strumieniowy) i oba holowniki; liny cumownicze liczą się dalej
   F0: 0.25, F1: 0.75,                               // f(C) = F0 + F1·C
   MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
   MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
@@ -1249,7 +1249,7 @@ function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS }) {
 /* ---------- interakcje ---------- */
 // log: [{ t, d, v }] zmian nastaw (t: czas symulacji [s], d: urządzenie, v: nowa wartość). Seria zmian tego samego urządzenia
 // w odstępach ≤ MERGE_S liczy się jako jedna interakcja, ale seria dłuższa niż MAX_GROUP_S zaczyna kolejną.
-// Zerowanie (ster na środek, maszyna stop: urządzenie z FREE_ZERO i nowa wartość 0) nie jest akcją: wypada z dziennika przed grupowaniem,
+// Zerowanie (ster na środek, maszyna stop, ster dziobowy i holowniki na 0: urządzenie z FREE_ZERO i nowa wartość 0) nie jest akcją: wypada z dziennika przed grupowaniem,
 // więc nie zaczyna nowej interakcji ani nie przedłuża poprzedniej; `free` to liczba takich zdarzeń (do pokazania graczowi).
 const isFreeZero = (e, P = PARAMS) => e.v === 0 && P.FREE_ZERO.includes(e.d);
 function countInteractions(log, P = PARAMS) {
@@ -4108,7 +4108,7 @@ function showResult(res, hit) {
   b.innerHTML = '<strong>' + title + '</strong>' +
     '<p class="sub">' + PORT.name + ' · ' + SHIP_NAMES[e.k] + ' · ' + TYPE_NAME[e.type] + '. Trudność manewru <b class="num">' + f1.format(e.m) + '</b> (statek ' + f1.format(e.s) + ' + port ' + f1.format(e.p) + (e.type === 'dock' ? '' : ' − ' + f2.format(-M.PARAMS.DELTA[e.type]) + ' za ' + (e.type === 'exit' ? 'wyjście' : 'przejście')) + ')</p>' +
     '<div class="rbs">' + bar('Czas', res.ct, fmtT(res.t) + ' / wzorzec ' + fmtT(res.refs.tRef)) + bar('Interakcje', res.ci, f0.format(res.N) + ' / wzorzec ' + f0.format(res.refs.NRef)) + bar('Końcówka', res.cf, finTxt) + '</div>' +
-    '<p class="sub">Wagi w czystości (' + TYPE_NAME[e.type] + '): czas <b class="num">' + wTxt(res.w.t) + '</b>, interakcje <b class="num">' + wTxt(res.w.i) + '</b>, końcówka <b class="num">' + wTxt(res.w.f) + '</b>.' + (res.free ? ' Zerowania steru i maszyny (' + f0.format(res.free) + ') nie liczyły się jako akcje.' : '') + '</p>' +
+    '<p class="sub">Wagi w czystości (' + TYPE_NAME[e.type] + '): czas <b class="num">' + wTxt(res.w.t) + '</b>, interakcje <b class="num">' + wTxt(res.w.i) + '</b>, końcówka <b class="num">' + wTxt(res.w.f) + '</b>.' + (res.free ? ' Zerowania nastaw (' + f0.format(res.free) + ') nie liczyły się jako akcje.' : '') + '</p>' +
     '<p class="sub">Wiatr przy statku średnio <b class="num">' + f1.format(res.wEff) + ' m/s</b> (na morzu ' + f0.format(app.windSpd) + ' m/s, brzeg osłania): mnożnik punktów <b class="num">×' + f2.format(res.wm) + '</b>.</p>' +
     '<p class="big">Czystość <b class="num">' + f0.format(res.C * 100) + ' %</b> · ' + (res.counts ? '<b class="num">+' + M.fmtPts(res.points) + ' pkt</b> prestiżu' : '<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)') + '</p>' +
     (res.counts ? '<p class="sub">Prestiż ' + M.fmtPts(res.before) + ' → <b class="num">' + M.fmtPts(res.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + (res.newMan ? ' · nowych manewrów: ' + res.newMan : '') + '</p>' : '') + unl +

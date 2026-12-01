@@ -54,7 +54,7 @@ const res1 = await K(() => {
 ok(res1.result && res1.tone === 'ok' && /Dobicie udane/.test(res1.text), 'karta wyniku: „Dobicie udane”');
 // wagi czystości (dokowanie: interakcje 2/3) i zerowania: w prologu były cztery zmiany nastaw prócz zer (maszyna naprzód, ster 5 i −5 w jednej serii), a ster na środek i maszyna stop są darmowe
 ok(/Wagi w czystości \(dokowanie\): czas 1\/6, interakcje 2\/3, końcówka 1\/6/.test(res1.text), 'karta wyniku dokowania podaje wagi: czas 1/6, interakcje 2/3, końcówka 1/6');
-ok(/Zerowania steru i maszyny \(2\) nie liczyły się jako akcje/.test(res1.text), 'karta wyniku: ster na środek i maszyna stop nie liczą się jako akcje');
+ok(/Zerowania nastaw \(2\) nie liczyły się jako akcje/.test(res1.text), 'karta wyniku: zerowania nastaw (ster na środek, maszyna stop) nie liczą się jako akcje');
 const cnt1 = await K(() => { const k = window.__kap, r = k.app.run; return { free: r.log.filter((e) => e.v === 0 && (e.d === 'tel' || e.d === 'rud')).length, log: r.log.length }; });
 ok(cnt1.free === 2 && cnt1.log >= 4, 'dziennik próby zawiera zerowania (' + cnt1.free + '), ale nie liczą się do interakcji');
 ok(res1.runs === 1 && res1.prestige > 0 && res1.prestige <= ent.R1 + 1e-9, 'prestiż wzrósł o ' + res1.prestige.toFixed(1) + ' pkt (maks. ' + ent.R1.toFixed(0) + ')');
@@ -81,6 +81,18 @@ ok(lim.upExtra === 0, 'maszyna i ster na maksimum naprzód/w prawo: dalsze „wi
 ok(lim.min.nu === -1 && lim.min.rud < 0 && lim.downExtra === 0, 'to samo na maksimum wstecz/w lewo (' + lim.downExtra + ' wpisów)');
 const rc = await K(() => { const r = window.__kap.M.countInteractions(window.__kap.app.run.log); return { tel: r.by.tel || 0, rud: r.by.rud || 0 }; });
 ok(rc.tel >= 1 && rc.rud >= 1, 'dojścia do ogranicznika liczą się po jednej interakcji na urządzenie (tel ' + rc.tel + ', ster ' + rc.rud + ')');
+
+// ---------- 2c. zerowanie steru dziobowego i holowników jest darmowe, ich uruchomienie nie ----------
+// kuter nie ma steru dziobowego ani holowników, więc na czas próby bierzemy PCTC (tryb „cheat” nic nie zapisuje) i potem wracamy do kutra
+const swapShip = (ship, load, cheat) => K(([ship, load, cheat]) => { const k = window.__kap; k.Career.cheat = cheat; k.app.shipKey = ship; k.app.loading = load; document.querySelector('#selShip').value = ship; document.querySelector('#selLoad').value = load; k.loadScenario(); }, [ship, load, cheat]);
+await swapShip('pctc', 'laden', true);
+const tg = await K(() => {
+  const k = window.__kap, A = k.app;
+  k.setThr(0.5); k.setThr(0); k.setTug('bow', 0.5); k.setTug('bow', 0); k.setTug('stern', -0.5); k.setTug('stern', 0);
+  const r = k.M.countInteractions(A.run.log); return { by: r.by, N: r.N, free: r.free, log: A.run.log.length };
+});
+await swapShip('kuter', 'ballast', false);
+ok(tg.log === 6 && tg.free === 3 && tg.by.thr === 1 && tg.by.bow === 1 && tg.by.stern === 1 && tg.N === 1 + 2 + 2, 'ster dziobowy i holowniki: zerowanie wypada (3 z 6 zmian), uruchomienie liczy się (N = ' + tg.N + ', free = ' + tg.free + ')');
 
 // ---------- 3. trening: cofnięcie czasu i zmiana wiatru = bez punktów ----------
 await K(() => window.__kap.loadScenario());

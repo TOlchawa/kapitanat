@@ -93,7 +93,7 @@ t('katalog: każdy port ma wejście, wyjście i (w kanałach) przejście z popra
   near(dock.m - ex.m, 0.5, 1e-9); assert.strictEqual(dock.type, 'dock'); assert.strictEqual(ex.type, 'exit');
 });
 t('interakcje: seria zmian w 3 s to jedna, holownik waży 2', () => {
-  const log = [{ t: 10, d: 'rud', v: 5 }, { t: 11, d: 'rud', v: 10 }, { t: 12.5, d: 'rud', v: 15 }, { t: 40, d: 'rud', v: -5 }, { t: 41, d: 'bow', v: 0.25 }, { t: 100, d: 'bow', v: 0 }, { t: 20, d: 'tel', v: 5 }];
+  const log = [{ t: 10, d: 'rud', v: 5 }, { t: 11, d: 'rud', v: 10 }, { t: 12.5, d: 'rud', v: 15 }, { t: 40, d: 'rud', v: -5 }, { t: 41, d: 'bow', v: 0.25 }, { t: 100, d: 'bow', v: -0.25 }, { t: 20, d: 'tel', v: 5 }];
   const r = M.countInteractions(log.sort((a, b) => a.t - b.t));
   assert.deepStrictEqual(r.by, { rud: 2, tel: 1, bow: 2 }); assert.strictEqual(r.N, 2 + 1 + 4);
   assert.strictEqual(M.countInteractions([]).N, 0);
@@ -126,7 +126,7 @@ t('wagi czystości: wyjście 2/3 czas, dokowanie 2/3 interakcje, przejście bez 
   near(run('exit', { t: 150 }), Math.pow(2 / 3, 2 / 3), 1e-12); near(run('dock', { N: 20 }), Math.pow(1 / 2, 2 / 3), 1e-12);
   assert.strictEqual(run('exit', {}), 1); assert.strictEqual(run('dock', {}), 1);
 });
-t('zerowanie steru i maszyny nie liczy się jako akcja (ale zmiana na wartość różną od zera tak)', () => {
+t('zerowanie steru, maszyny, steru dziobowego i holowników nie liczy się jako akcja (zmiana na wartość różną od zera tak, liny też)', () => {
   // ster: 10 → 0 (środek) → -10; maszyna: 0,5 → 0 (stop): zera wypadają, reszta liczy się jak dotąd
   const log = [{ t: 10, d: 'rud', v: 10 }, { t: 30, d: 'rud', v: 0 }, { t: 50, d: 'rud', v: -10 }, { t: 60, d: 'tel', v: 0.5 }, { t: 90, d: 'tel', v: 0 }];
   const r = M.countInteractions(log);
@@ -137,9 +137,14 @@ t('zerowanie steru i maszyny nie liczy się jako akcja (ale zmiana na wartość 
   assert.strictEqual(M.countInteractions([{ t: 0, d: 'rud', v: 10 }, { t: 2, d: 'rud', v: 0 }, { t: 3, d: 'rud', v: 5 }]).by.rud, 1);
   // zero nie przedłuża poprzedniej serii: odstęp liczy się od ostatniej prawdziwej zmiany (4 s > 3 s), więc to dwie akcje
   assert.strictEqual(M.countInteractions([{ t: 0, d: 'rud', v: 10 }, { t: 2, d: 'rud', v: 0 }, { t: 4, d: 'rud', v: 5 }]).by.rud, 2);
-  // tylko ster i maszyna: zerowanie steru dziobowego, holowników i lin wciąż liczy się jako akcja
-  const other = M.countInteractions([{ t: 0, d: 'thr', v: 0 }, { t: 20, d: 'bow', v: 0 }, { t: 40, d: 'stern', v: 0 }, { t: 60, d: 'lin', v: 0 }]);
-  assert.strictEqual(other.N, 1 + 2 + 2 + 1); assert.strictEqual(other.free, 0);
+  // zerowanie steru dziobowego (strumieniowego) i obu holowników też jest darmowe (2026-12-01), a zmiana na wartość różną od zera liczy się jak dotąd
+  const tugs = M.countInteractions([{ t: 0, d: 'thr', v: 0 }, { t: 20, d: 'bow', v: 0 }, { t: 40, d: 'stern', v: 0 }]);
+  assert.strictEqual(tugs.N, 0); assert.strictEqual(tugs.free, 3);
+  const tugs2 = M.countInteractions([{ t: 0, d: 'thr', v: 0.5 }, { t: 5, d: 'thr', v: 0 }, { t: 20, d: 'bow', v: 0.25 }, { t: 30, d: 'bow', v: 0 }, { t: 40, d: 'stern', v: -0.5 }, { t: 50, d: 'stern', v: 0 }]);
+  assert.strictEqual(tugs2.N, 1 + 2 + 2); assert.strictEqual(tugs2.free, 3);
+  // liny cumownicze (podanie albo puszczenie) liczą się dalej, także gdy wartość to 0
+  const lin = M.countInteractions([{ t: 0, d: 'lin', v: 1 }, { t: 60, d: 'lin', v: 0 }]);
+  assert.strictEqual(lin.N, 2); assert.strictEqual(lin.free, 0);
   // wynik próby: zerowania nie obniżają czystości
   const base = { m: 2, type: 'dock', t: 100, finish: { v: 0, ang: 0, vLim: 0.4, angLim: 15 }, tRef: 100, NRef: 2 };
   const withZero = M.scoreRun({ ...base, log: [{ t: 1, d: 'rud', v: 5 }, { t: 20, d: 'rud', v: 0 }, { t: 40, d: 'tel', v: 0.3 }, { t: 70, d: 'tel', v: 0 }] });

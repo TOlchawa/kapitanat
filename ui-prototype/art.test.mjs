@@ -1,0 +1,24 @@
+// Testy ilustracji (art.mjs): każdy statek, port i plakat daje poprawny SVG; identyfikatory są unikalne; wymiary i etykiety działają. Uruchom: node art.test.mjs
+import fs from 'fs';
+import * as A from './art.mjs';
+import { SHIPS } from '../ship-sim-prototype/sim.mjs';
+const PORTS = JSON.parse(fs.readFileSync(new URL('./world/ports.json', import.meta.url), 'utf8'));
+let bad = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log('FAIL:', m); } else console.log('ok  :', m); };
+const valid = (x) => typeof x === 'string' && x.startsWith('<svg ') && x.endsWith('</svg>') && (x.match(/<svg /g) || []).length === 1;
+A.registerPorts(PORTS);
+ok(Object.keys(SHIPS).every((k) => A.SHIP_KEYS.includes(k)), 'każdy statek z gry ma sylwetkę (' + Object.keys(SHIPS).length + ' statków)');
+ok(Object.keys(SHIPS).every((k) => valid(A.render({ type: 'ship', key: k }))), 'render(ship) daje SVG dla każdego statku');
+const real = PORTS.filter((p) => p.lat != null);
+ok(real.every((p) => valid(A.render({ type: 'port', id: p.id }))), 'render(port) daje SVG dla każdego z ' + real.length + ' portów');
+ok(real.every((p) => A.render({ type: 'port', id: p.id }).length < 400000), 'obrazy portów są niewielkie (największy ' + Math.max(...real.map((p) => A.render({ type: 'port', id: p.id }).length)) + ' znaków)');
+ok(['short', 'long', 'canal', 'pirates', 'rank'].every((k) => valid(A.render({ type: 'poster', key: k }))), 'render(poster) daje SVG dla plakatów funkcji');
+ok(valid(A.render({ type: 'ship', key: 'nie-ma' })) && valid(A.render(null)) && valid(A.render({ type: 'port', id: 'xx' })) && valid(A.render({ type: '?' })), 'nieznany spec daje samo morze, bez wyjątku');
+ok(A.render({ type: 'port', id: 'rtm' }, { w: 300, h: 200 }).includes('viewBox="0 0 300 200"') && A.render({ type: 'ship', key: 'vlcc' }, { w: 600, h: 300 }).includes('viewBox="0 0 600 300"') && A.render({ type: 'poster', key: 'canal' }, { w: 320, h: 180 }).includes('viewBox="0 0 320 180"'), 'opcje w i h ustawiają wymiar obrazu');
+ok(A.render({ type: 'ship', key: 'vlcc' }, { label: 'Supertankowiec "VLCC"' }).includes('aria-label="Supertankowiec &quot;VLCC&quot;"'), 'etykieta dostępności jest poprawnie zapisana');
+const ids = (x) => [...x.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+const both = [...ids(A.render({ type: 'ship', key: 'ulcv' })), ...ids(A.render({ type: 'ship', key: 'ulcv' }))];
+ok(new Set(both).size === both.length, 'identyfikatory SVG nie powtarzają się między obrazami (można pokazać kilka naraz)');
+ok(A.render({ type: 'port', port: PORTS.find((p) => p.id === 'rtm') }).includes('Rotterdam'), 'render(port) przyjmuje też gotowy obiekt portu');
+console.log(bad ? bad + ' NIEUDANYCH' : 'wszystkie testy przeszły');
+process.exit(bad ? 1 : 0);

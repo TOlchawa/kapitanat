@@ -66,6 +66,22 @@ const rankTxt = await K(() => document.querySelector('#resRank') && document.que
 ok(/miejsce 1 z 1/.test(rankTxt || ''), 'karta wyniku pokazuje miejsce w rankingu: ' + rankTxt);
 await page.screenshot({ path: 'p_result_dock.png' });
 
+// ---------- 2b. dociskanie do ogranicznika nie jest akcją: maszyna i ster już na maksimum (oba kierunki), a dalsze „więcej” nic nie zmienia ----------
+await K(() => window.__kap.loadScenario());
+const lim = await K(() => {
+  const k = window.__kap, A = k.app, n = () => A.run.log.length, out = {};
+  k.setNu(1); k.setRudder(1000); out.max = { nu: A.nu, rud: A.rudder, n: n() };                       // dojście do ogranicznika to prawdziwe zmiany (liczą się)
+  const b1 = n(); k.setNu(1); k.stepTel(1); k.setNu(1.7); k.setRudder(1000); k.setRudder(A.rudder + 5); out.upExtra = n() - b1;
+  k.setNu(-1); k.setRudder(-1000); const b2 = n(); k.setNu(-1); k.stepTel(-1); k.setNu(-3); k.setRudder(-1000); k.setRudder(A.rudder - 5); out.downExtra = n() - b2;
+  out.min = { nu: A.nu, rud: A.rudder };
+  return out;
+});
+ok(lim.max.nu === 1 && lim.max.rud > 0 && lim.max.n >= 2, 'dojście do maksimum maszyny i steru zapisuje zmiany (nu ' + lim.max.nu + ', ster ' + lim.max.rud + ')');
+ok(lim.upExtra === 0, 'maszyna i ster na maksimum naprzód/w prawo: dalsze „więcej” (przycisk, krok telegrafu, wartość spoza zakresu) nie trafia do dziennika (' + lim.upExtra + ' wpisów)');
+ok(lim.min.nu === -1 && lim.min.rud < 0 && lim.downExtra === 0, 'to samo na maksimum wstecz/w lewo (' + lim.downExtra + ' wpisów)');
+const rc = await K(() => { const r = window.__kap.M.countInteractions(window.__kap.app.run.log); return { tel: r.by.tel || 0, rud: r.by.rud || 0 }; });
+ok(rc.tel >= 1 && rc.rud >= 1, 'dojścia do ogranicznika liczą się po jednej interakcji na urządzenie (tel ' + rc.tel + ', ster ' + rc.rud + ')');
+
 // ---------- 3. trening: cofnięcie czasu i zmiana wiatru = bez punktów ----------
 await K(() => window.__kap.loadScenario());
 await K(() => { const k = window.__kap; k.advance(5); k.rewind(1); });

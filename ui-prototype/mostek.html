@@ -150,6 +150,8 @@ details.why li::marker{color:var(--accent)}
 /* ---- sterowanie dotykiem: półprzezroczyste przyciski przy dolnej krawędzi ---- */
 .touch{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:7;display:none;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));pointer-events:none}
 :root[data-touch="on"] .touch{display:flex}
+/* result window (mission done or failed) hides the ship and tug controls: touch buttons and the panel sections Machine, Rudder, Side help */
+:root[data-ended="on"] .touch,:root[data-ended="on"] .panel .sec.ctl{display:none}
 .tpad{display:flex;gap:6px;pointer-events:auto}
 .tbtn{--tb:clamp(46px,14vw,64px);width:var(--tb);height:var(--tb);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border:1.5px solid color-mix(in srgb,var(--fg) 40%,transparent);border-radius:14px;color:var(--fg);background:color-mix(in srgb,var(--panel) 36%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font:600 10px var(--font-cond);letter-spacing:.06em;text-transform:uppercase;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tbtn svg{width:26px;height:26px;flex:none}
@@ -689,7 +691,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <p class="job-line" id="jobLine" hidden></p>
         </section>
 
-        <section class="sec">
+        <section class="sec ctl">
           <h2>Maszyna <small>telegraf</small></h2>
           <div class="tele">
             <div class="tele-gauge" id="teleGauge"><div class="trk"></div><div class="fill" id="teleFill"></div><div class="mk" id="teleMk"></div></div>
@@ -706,7 +708,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           </div>
         </section>
 
-        <section class="sec">
+        <section class="sec ctl">
           <h2><span id="steerTitle">Ster</span> <small>zadany a rzeczywisty</small></h2>
           <div class="steer-mode" id="steerModeRow" hidden><span class="seg" id="steerMode" role="group" aria-label="Tryb sterowania"><button type="button" data-m="rot" title="Dźwignia zadaje zwrot, ster przestawia regulator">Zwrot (ROT)</button><button type="button" data-m="angle" title="Ręczne ustawianie kąta steru">Ster ręczny</button></span></div>
           <div class="rud-scale" id="rudScale"><div class="half p"></div><div class="half s"></div><div class="act" id="rudAct"></div></div>
@@ -715,7 +717,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <div class="readrow"><span>Zadany <b id="rudOrdTxt">0°</b></span><span>Rzeczywisty <b id="rudActTxt">0,0°</b></span></div>
         </section>
 
-        <section class="sec">
+        <section class="sec ctl">
           <h2>Pomoc boczna <small>nie obraca przy dużej prędkości</small></h2>
           <div class="force" id="fThr">
             <div class="force-h"><button type="button" class="icbtn" data-zero="thr" title="Ster dziobowy: kliknij, aby wyzerować" aria-label="Zeruj: ster dziobowy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><path d="M2 9h20M5 6.5L2 9l3 2.5M19 6.5L22 9l-3 2.5" class="aa"/></svg></button><strong id="thrTitle">Ster dziobowy</strong><span class="num" id="thrTxt">0 %</span></div>
@@ -873,6 +875,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <ul>
       <li>Przycisk z krzyżakiem przy mapie (albo <kbd>K</kbd>) włącza półprzezroczyste przyciski przy dolnej krawędzi: po lewej ster (lewo, prosto, prawo), po prawej maszyna (wstecz, stop, naprzód). Panel sterowania się wtedy chowa.</li>
       <li>Jeśli statek ma ster dziobowy albo holowniki, <b>tuż nad przyciskami maszyny</b> (w prawym dolnym rogu mapy) pojawiają się rzędy: ster dziobowy, holownik dziobowy i holownik rufowy. Każdy rząd to lewo, wartość i prawo: dotknięcie zmienia nastawę o 25 %, przytrzymanie dociąga, a środkowy przycisk zeruje. Rzędy są tylko dla tych urządzeń, które statek ma.</li>
+      <li>Gdy na mapie pojawi się okno wyniku (zadanie wykonane albo nieudane), elementy sterujące statkiem i holownikami znikają: przyciski dotykowe oraz sekcje Maszyna, Ster i Pomoc boczna w panelu. Wracają po „Od nowa” albo po cofnięciu czasu.</li>
     </ul>
     <h4>Mapa świata i porty</h4>
     <ul>
@@ -3188,7 +3191,7 @@ function layoutTiles() {
   R.style.setProperty('--ctl-w', side + 'px');
   // przyciski dotykowe stoją przy dolnej krawędzi, więc wszystko, co jest u dołu (panel, predykcja, karta dobijania, skala, kamera), leży nad nimi
   // (wysokość bierzemy z samych bloków ster / maszyna, bez rzędów pomocy bocznej, które stoją nad maszyną po prawej)
-  const pads = R.dataset.touch === 'on' ? [...document.querySelectorAll('#touch .tpad')] : [];
+  const pads = R.dataset.touch === 'on' && R.dataset.ended !== 'on' ? [...document.querySelectorAll('#touch .tpad')] : [];     // buttons are hidden while the result window is shown
   const touchB = pads.length ? Math.max(0, Math.ceil(vh - Math.min(...pads.map((e) => e.getBoundingClientRect().top))) + 6) : 0;
   R.style.setProperty('--touch-b', touchB + 'px');
   const tg = $('#tugs'), tgOn = pads.length > 0 && !!tg && !tg.hidden, tgr = tgOn ? tg.getBoundingClientRect() : null;
@@ -3437,7 +3440,7 @@ function renderShipInfo() {
 }
 
 function showBanner(hit) {
-  const b = $('#banner'); b.hidden = false;
+  const b = $('#banner'); b.hidden = false; setEnded(true);
   const v = f2.format(hit.vin), a = f0.format(hit.angle);
   const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   let title, text, tone = 'bad';
@@ -3457,11 +3460,18 @@ function showBanner(hit) {
   if ($('#bnWorld')) $('#bnWorld').onclick = openWorld;
 }
 function showMissionOk(title, text) {
-  const b = $('#banner'); b.hidden = false; b.dataset.tone = 'ok';
+  const b = $('#banner'); b.hidden = false; setEnded(true); b.dataset.tone = 'ok';
   b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>';
   $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld;
 }
-function hideBanner() { $('#banner').hidden = true; }
+function hideBanner() { $('#banner').hidden = true; setEnded(false); }
+// While the result window is visible (mission done or failed), the ship and tug controls are hidden (CSS: data-ended, class ctl).
+function setEnded(on) {
+  const R = document.documentElement;
+  if ((R.dataset.ended === 'on') === on) return;
+  R.dataset.ended = on ? 'on' : 'off';
+  layoutTiles();      // touch buttons hide or return, so the free map area changes
+}
 
 /* ============================================================
    7. KAMERA I WIDOK
@@ -4759,7 +4769,7 @@ function showResult(res, hit) {
     if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + fmtT(app.s.t) + ' (' + PORT.name + '), bez kolizji. To trening: bez punktów prestiżu.');
     return;
   }
-  const e = res.ent, b = $('#banner'); b.hidden = false; b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
+  const e = res.ent, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
   const title = { dock: 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
   const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
   const wTxt = (w) => (Math.abs(w - 2 / 3) < 1e-9 ? '2/3' : Math.abs(w - 1 / 6) < 1e-9 ? '1/6' : f0.format(w * 100) + ' %');

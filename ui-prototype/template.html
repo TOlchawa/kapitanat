@@ -507,6 +507,59 @@ select:disabled{opacity:.6;cursor:not-allowed}
 :root[data-ui="min"] .mapctl{top:calc(var(--oy) + 40px);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: zoom w rogu, pod nim przyciski mapy */
 @media (max-height:520px){:root[data-ui="min"] .mapctl{top:calc(var(--oy) + 34px)}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* ---- okno gratulacji po odblokowaniu (sekcja 10c): rysunek statku, portu albo rangi, napis i plakietki ---- */
+#unlock{--gold:#e0a526;--gold-ink:color-mix(in srgb,var(--gold) 62%,var(--fg));position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 28%,rgba(12,52,78,.55),rgba(0,6,12,.78));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#unlock[hidden]{display:none}
+.ul-card{position:relative;width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--fg);border:1px solid color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:14px;box-shadow:0 22px 70px rgba(0,0,0,.6),0 0 0 4px color-mix(in srgb,var(--gold) 14%,transparent)}
+.ul-card.in{animation:ulin .42s cubic-bezier(.2,.9,.25,1.15) both}
+.ul-art{position:relative;flex:none;aspect-ratio:16/9;overflow:hidden;background:#0b2a3a}
+.ul-art>svg{display:block;width:100%;height:100%;transform-origin:50% 62%}
+.ul-card.in .ul-art>svg{animation:ulzoom 9s ease-out both}
+.ul-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,var(--panel) 0,color-mix(in srgb,var(--panel) 40%,transparent) 14%,transparent 42%)}
+.ul-ribbon{position:absolute;z-index:2;top:14px;left:-6px;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 16px 0 12px;font:600 14px/1 var(--font-cond);letter-spacing:.14em;text-transform:uppercase;color:#2a1c00;background:linear-gradient(#ffd96b,var(--gold));border-radius:0 4px 4px 0;box-shadow:0 3px 10px rgba(0,0,0,.45);overflow:hidden}
+.ul-ribbon::before{content:"";position:absolute;left:0;bottom:-6px;border:3px solid transparent;border-top-color:#8a6414;border-right-color:#8a6414}
+.ul-ribbon::after{content:"";position:absolute;top:0;bottom:0;width:36px;left:-60px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg)}
+.ul-card.in .ul-ribbon::after{animation:ulshine 1.4s .5s ease-out both}
+.ul-ribbon svg{width:14px;height:14px;flex:none}
+.ul-body{position:relative;z-index:1;margin-top:-30px;padding:0 22px 18px;overflow:auto;min-height:0}
+.ul-cong{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0 0 3px}
+.ul-cong b{font:600 20px/1.2 var(--font-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink)}
+.ul-cong span{font-size:13.5px;color:var(--muted)}
+#ulTitle{margin:0 0 8px;font:600 31px/1.08 var(--font-cond);letter-spacing:.02em;overflow-wrap:anywhere}
+.ul-text{margin:0;font-size:14.5px;line-height:1.5}
+.ul-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.ul-chips li{padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);font:500 12.5px/1.3 var(--font-mono);color:var(--muted)}
+.ul-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.ul-nav{display:flex;align-items:center;gap:10px;min-width:0;color:var(--muted);font-size:12.5px}
+.ul-dots{display:inline-flex;gap:5px}
+.ul-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.ul-dots i.on{background:var(--gold)}
+.ul-skip{border:0;background:none;padding:2px 0;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer}
+.ul-skip:hover{color:var(--fg)}
+.ul-go{height:40px;padding:0 26px;flex:none;border-radius:6px;border:1px solid color-mix(in srgb,var(--gold) 70%,#000);background:linear-gradient(#ffd96b,var(--gold));color:#2a1c00;font:600 17px/1 var(--font-cond);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.ul-go:hover{filter:brightness(1.07)}
+.ul-go:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ul-confetti{position:absolute;left:0;right:0;top:0;height:60%;pointer-events:none;overflow:hidden;z-index:3}
+.ul-confetti i{position:absolute;left:50%;top:34%;width:8px;height:12px;border-radius:2px;background:var(--c);opacity:0;animation:ulconf var(--t) cubic-bezier(.15,.7,.3,1) var(--d) both}
+@keyframes ulin{from{opacity:0;transform:translateY(18px) scale(.93)}to{opacity:1;transform:none}}
+@keyframes ulzoom{from{transform:scale(1.14)}to{transform:scale(1)}}
+@keyframes ulshine{from{left:-60px}to{left:130%}}
+@keyframes ulconf{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.5)}30%{opacity:1;transform:translate(calc(var(--dx)*.7),calc(var(--up)*-1)) rotate(calc(var(--r)*.5)) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--fall)) rotate(var(--r)) scale(1)}}
+@media (prefers-reduced-motion:reduce){.ul-confetti{display:none}.ul-card.in,.ul-card.in .ul-art>svg,.ul-card.in .ul-ribbon::after{animation:none}}
+@media (max-width:420px){.ul-body{padding:0 16px 14px}#ulTitle{font-size:26px}.ul-text{font-size:14px}.ul-go{padding:0 20px}}
+@media (max-height:460px) and (orientation:landscape){
+  .ul-card{width:min(700px,100%);flex-direction:row;height:min(100%,300px)}
+  .ul-art{aspect-ratio:auto;width:42%;min-height:0}
+  .ul-art::after{background:linear-gradient(to left,var(--panel) 0,color-mix(in srgb,var(--panel) 40%,transparent) 12%,transparent 34%)}
+  .ul-ribbon{top:10px;height:24px;font-size:12px;padding:0 12px 0 10px}
+  .ul-body{flex:1;margin-top:0;padding:12px 16px 10px 4px;display:flex;flex-direction:column}
+  .ul-cong{gap:0 6px;margin-bottom:1px}.ul-cong b{font-size:16px}.ul-cong span{font-size:12px}
+  #ulTitle{font-size:22px;margin-bottom:5px}
+  .ul-text{font-size:12.5px;line-height:1.4}
+  .ul-chips{margin-top:8px;gap:4px}.ul-chips li{padding:2px 8px;font-size:11.5px}
+  .ul-foot{margin-top:auto;padding-top:10px}
+  .ul-go{height:34px;font-size:15px}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
@@ -750,6 +803,24 @@ select:disabled{opacity:.6;cursor:not-allowed}
   </div>
 </div>
 
+<div id="unlock" hidden>
+  <div class="ul-card" id="ulCard" role="dialog" aria-modal="true" aria-labelledby="ulTitle" aria-describedby="ulText" tabindex="-1">
+    <div class="ul-art" id="ulArt"></div>
+    <span class="ul-ribbon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.1l7.1-.7z"/></svg><span id="ulKind"></span></span>
+    <div class="ul-confetti" id="ulConf" aria-hidden="true"></div>
+    <div class="ul-body">
+      <p class="ul-cong"><b>Gratulacje!</b><span>Nowe możliwości zostały aktywowane!</span></p>
+      <h2 id="ulTitle"></h2>
+      <p class="ul-text" id="ulText"></p>
+      <ul class="ul-chips" id="ulChips"></ul>
+      <div class="ul-foot">
+        <div class="ul-nav"><span class="ul-dots" id="ulDots" aria-hidden="true"></span><span id="ulCount"></span><button type="button" class="ul-skip" id="ulSkip">Pomiń resztę</button></div>
+        <button type="button" class="ul-go" id="ulGo">Super!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="help" id="help" hidden>
   <div class="help-in" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h3 id="helpTitle">Jak czytać ten ekran</h3>
@@ -850,6 +921,8 @@ const DIFF = /*@@DIFF@@*/;    // miary trudności portów (zapas toru, zakręty,
 const VESSELS = /*@@VESSELS@@*/;   // statki stojące: nabrzeża, kotwicowiska, mariny (world/make-vessels.py): [klasa, n, e, kurs°, L, B, wariant, miejsce]
 const M = /*@@PRESTIGE@@*/;   // model prestiżu i rankingu (prestige.mjs)
 const J = /*@@MISSIONS@@*/;   // misje: losowanie 4, trasa z–do, ładunek i zapłata (missions.mjs)
+const ART = /*@@ART@@*/;       // ilustracje SVG: statki, porty, plakaty (art.mjs)
+const UL = /*@@UNLOCKS@@*/;   // odblokowania i okno gratulacji: katalog, kolejka, rangi (unlocks.mjs)
 </script>
 
 <script>
@@ -2046,6 +2119,7 @@ function setTug(which, v) {
 
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (Unlocks.isOpen()) { Unlocks.key(e); return; }
   if (!$('#rank').hidden) { if (e.key === 'Escape') closeRank(); return; }
   if (app.worldOpen) { if (e.key === 'Escape') closeWorld(); return; }
   const t = e.target;
@@ -3269,12 +3343,12 @@ function shipRefInfo(k) {
 
 const Career = {
   d: null, cheat: false,
-  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [] }; },
-  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; },
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null }; },
+  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; },
   save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
   get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
   get mu() { return M.level(this.prestige); },
-  reset() { this.d = this.fresh(this.d); this.save(); },
+  reset() { this.d = this.fresh(this.d); this.save(); Unlocks.check(); },        // check zapisuje stan wyjściowy odblokowań nowej kariery
   record(ent, sc, t) {
     const d = this.d; d.prestige += sc.points; d.runs++;
     const b = d.bests[ent.key];
@@ -3473,6 +3547,7 @@ function completeRun(finish) {
       .then((sv) => { res.server = sv; const el = $('#resRank'); if (el) el.innerHTML = rankLine(sv); });
   }
   renderCareer();
+  Unlocks.check();                                        // nowe odblokowania: okna gratulacji pojawiają się po karcie wyniku
   return res;
 }
 function rankLine(sv) {
@@ -3557,10 +3632,124 @@ function initRank() {
 }
 
 /* ============================================================
+   10c. ODBLOKOWANIA I OKNO GRATULACJI (model: unlocks.mjs, rysunki: art.mjs)
+   Katalog odblokowań (rangi, statki, ładunek, porty + deskryptory dopisane przez inne moduły) porównujemy z listą „widzianych” w karierze
+   po każdej zmianie postępu; nowe układają się w kolejkę okien gratulacji z rysunkiem statku, portu albo rangi.
+   Inne moduły dopisują swoje przez Unlocks.register([{ id, kind, title, text, art, open(st) }]) i wołają Unlocks.check() po zmianie postępu.
+   ============================================================ */
+const Unlocks = (() => {
+  const extra = [];                                   // deskryptory dopisane z zewnątrz (rejsy, kanały, piraci…)
+  let base = null;                                    // katalog gry (liczony raz, gdy katalog manewrów CAT jest gotowy)
+  const queue = [], pend = new Set();                 // karty czekające na pokazanie i ich id
+  let cur = null, shown = 0, total = 0, prevFocus = null, timer = 0, wasPaused = null;
+  const el = {};
+  const st = () => ({ prestige: Career.prestige, mu: Career.mu, career: Career.d });
+  function catalogue() {
+    if (base) return base;
+    const maneuvers = {};                             // statek → progi m jego manewrów (do liczenia „manewry: N”)
+    const portMin = {}, portTypes = {};
+    for (const e of CAT.values()) {
+      (maneuvers[e.k] = maneuvers[e.k] || []).push(e.m);
+      if (UL.isSeagoing(e.k)) {
+        if (!(e.port in portMin) || e.m < portMin[e.port]) portMin[e.port] = e.m;
+        (portTypes[e.port] = portTypes[e.port] || new Set()).add(e.type);
+      }
+    }
+    const shipMin = {}; for (const sk of Object.keys(SHIP_MIN)) shipMin[sk] = SHIP_MIN[sk].m;
+    const order = ['dock', 'exit', 'transit'];
+    base = UL.buildCatalogue({
+      ships: SHIP_LIST.map(([k, name]) => { const sp = SHIPS[k], ind = IND[k + '.laden'] || IND[k + '.ballast'] || {}; return { key: k, name, L: sp.L, B: sp.B, vKn: sp.vDesignKn, stopKm: ind.stopKm || 0 }; }),
+      shipMin, portMin,
+      ports: PORTS.filter((p) => p.id in portMin).map((p) => ({ id: p.id, name: p.name, country: p.country, note: p.note, types: order.filter((t) => portTypes[p.id].has(t)) })),
+      isOpen: M.isOpen, rankNames: M.RANKS, levelPts: (n) => 2 * M.PARAMS.R0 * Math.pow(M.PARAMS.KAPPA, n), fmtPts: M.fmtPts,
+      maneuversOpen: (k, pi) => (maneuvers[k] || []).filter((m) => M.isOpen(m, pi)).length,
+    });
+    return base;
+  }
+  const all = () => [...catalogue(), ...extra];
+  function register(list) {
+    for (const d of list || []) if (d && d.id && !extra.some((x) => x.id === d.id)) extra.push(d);
+    return extra.length;
+  }
+  // Porównanie z listą widzianych. Pierwsze wywołanie (brak listy) zapisuje stan wyjściowy bez okien. Tryb „cheat” (testy) nic nie pokazuje.
+  function check() {
+    if (Career.cheat || !Career.d) return 0;
+    const s = st(), d = Career.d;
+    if (UL.isBaseline(d.seen)) { d.seen = UL.openIds(all(), s); Career.save(); return 0; }
+    const cards = UL.buildQueue(UL.freshOnes(all(), d.seen, s).filter((x) => !pend.has(x.id)), s).filter((c) => !c.ids.some((i) => pend.has(i)));
+    for (const c of cards) { queue.push(c); c.ids.forEach((i) => pend.add(i)); }
+    if (cards.length) { total += cards.length; if (!cur) { clearTimeout(timer); timer = setTimeout(next, 750); } else updateNav(); }   // zwłoka: najpierw karta wyniku
+    return cards.length;
+  }
+  function art(card) {                                // rysunek ma proporcje miejsca w oknie (16:9 w pionie, prawie kwadrat w poziomym telefonie)
+    const r = el.art.getBoundingClientRect(), h = r.width > 0 && r.height > 0 ? Math.max(200, Math.min(420, Math.round(480 * r.height / r.width))) : 270;
+    return UL.renderArt(card.art, { w: 480, h }, ART);
+  }
+  function confetti() {
+    const box = el.conf, cols = ['#ffd96b', '#e0a526', '#4cc3e3', '#ff6b61', '#4fd18b', '#ffffff', '#a094ff'];
+    box.textContent = '';
+    if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 34; i++) {
+      const p = document.createElement('i'), a = (i / 34) * 2 * Math.PI, r = 90 + Math.random() * 150;
+      p.style.cssText = '--c:' + cols[i % cols.length] + ';--dx:' + Math.round(Math.cos(a) * r) + 'px;--up:' + Math.round(40 + Math.random() * 80) + 'px;--fall:' + Math.round(120 + Math.random() * 120) + 'px;--r:' + Math.round((Math.random() - 0.5) * 900) + 'deg;--t:' + (1.5 + Math.random() * 0.9).toFixed(2) + 's;--d:' + (Math.random() * 0.25).toFixed(2) + 's';
+      box.appendChild(p);
+    }
+    setTimeout(() => { box.textContent = ''; }, 3200);
+  }
+  function updateNav() {
+    const left = queue.length;
+    el.dots.innerHTML = total > 1 && total <= 9 ? Array.from({ length: total }, (_, i) => '<i' + (i === shown - 1 ? ' class="on"' : '') + '></i>').join('') : '';
+    el.count.textContent = total > 1 ? shown + ' z ' + total : '';
+    el.skip.hidden = !(left > 0);
+    el.go.textContent = left > 0 ? 'Dalej' : 'Super!';
+  }
+  function next() {
+    timer = 0;
+    if (!queue.length) { close(); return; }
+    cur = queue.shift(); shown++;
+    Career.d.seen = UL.markSeen(Career.d.seen, cur.ids); Career.save(); cur.ids.forEach((i) => pend.delete(i));
+    const opening = el.root.hidden;
+    if (opening) { prevFocus = document.activeElement; if (app.run && !app.run.done && !app.paused) { setPaused(true); wasPaused = true; } }
+    el.root.hidden = false;
+    el.kind.textContent = cur.label; el.title.textContent = cur.title; el.text.textContent = cur.text;
+    el.chips.innerHTML = (cur.chips || []).map((c) => '<li>' + UL.esc(c) + '</li>').join('');
+    el.art.innerHTML = art(cur); updateNav();
+    el.card.classList.remove('in'); void el.card.offsetWidth; el.card.classList.add('in');
+    confetti(); el.go.focus({ preventScroll: true });
+  }
+  function close() {                                  // zamyka okno; karty niepokazane wracają do „nowych” (nie trafiły na listę widzianych)
+    clearTimeout(timer); timer = 0;
+    el.root.hidden = true; el.conf.textContent = ''; cur = null; shown = 0; total = 0;
+    if (wasPaused) { setPaused(false); wasPaused = null; }
+    if (prevFocus && document.contains(prevFocus) && prevFocus.focus) try { prevFocus.focus({ preventScroll: true }); } catch (e) { /* brak fokusu */ }
+    prevFocus = null;
+  }
+  function skipAll() {                                // „Pomiń resztę” i Esc: reszta kolejki też zostaje zapisana jako widziana
+    const left = queue.splice(0);
+    if (left.length) { Career.d.seen = UL.markSeen(Career.d.seen, left.flatMap((c) => c.ids)); Career.save(); left.forEach((c) => c.ids.forEach((i) => pend.delete(i))); }
+    close();
+  }
+  function key(e) {
+    if (e.key === 'Escape') { e.preventDefault(); skipAll(); }
+    else if (e.key === 'Tab') { e.preventDefault(); (e.shiftKey && !el.skip.hidden ? el.skip : el.go).focus(); }
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { if (e.target !== el.go && e.target !== el.skip) { e.preventDefault(); next(); } }
+    else if (e.key === ' ' && e.target !== el.go && e.target !== el.skip) e.preventDefault();
+  }
+  function init() {
+    Object.assign(el, { root: $('#unlock'), card: $('#ulCard'), art: $('#ulArt'), kind: $('#ulKind'), title: $('#ulTitle'), text: $('#ulText'), chips: $('#ulChips'), dots: $('#ulDots'), count: $('#ulCount'), skip: $('#ulSkip'), go: $('#ulGo'), conf: $('#ulConf') });
+    if (ART && ART.registerPorts) ART.registerPorts(PORTS);
+    el.go.onclick = () => next();
+    el.skip.onclick = skipAll;
+  }
+  return { init, register, check, next, skipAll, key, catalogue, all, isOpen: () => !!el.root && !el.root.hidden, get queue() { return queue; }, get current() { return cur; } };
+})();
+
+/* ============================================================
    11. START
    ============================================================ */
 function boot() {
   Career.load(); ensureBoard();
+  Unlocks.init(); Unlocks.check();
   buildUI();
   initRank();
   setPort('cw');
@@ -3578,7 +3767,7 @@ function boot() {
   window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, ART };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

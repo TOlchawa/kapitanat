@@ -297,7 +297,8 @@ export const PIR = {
   ALONGSIDE: 16,      // łódź „przy burcie”: bliżej niż tyle metrów od burty i w obrębie długości statku
   T_BOARD: 60,        // sekundy do zdobycia statku, gdy statek stoi, a łódź przy burcie
   U_SAFE: 10,         // powyżej tej prędkości statku [m/s] (19,4 kn) abordaż nie jest możliwy (przy burcie nie da się utrzymać drabiny); tankowce (15 kn) są najbardziej narażone
-  R_EVADE: 0.012,     // prędkość kątowa statku [rad/s] (0,7°/s), przy której unik całkiem zrzuca łódź od burty (poniżej: proporcjonalnie)
+  R_FREE: 0.003,      // do tej prędkości kątowej [rad/s] (0,17°/s) statek „płynie prosto”: dryf od wiatru i drobne korekty steru nie są unikiem
+  R_EVADE: 0.012,     // prędkość kątowa statku [rad/s] (0,7°/s), przy której unik całkiem zrzuca łódź od burty (między R_FREE a R_EVADE: proporcjonalnie)
   CANNON_R: 80,       // zasięg armatek wodnych [m]
   CANNON_S: 150,      // zapas wody na armatki [s] pracy
   CANNON_DP: 0.3,     // armatki zbijają postęp abordażu o tyle na sekundę
@@ -362,8 +363,8 @@ export function stepSkiffs(sk, sh, dt, env) {
     const alongNow = within && k.state !== 'gone';
     if (alongNow) {
       alongside++;
-      const sp = Math.max(0, 1 - Math.max(0, sh.u) / PIR.U_SAFE), ev = Math.max(0, 1 - Math.abs(sh.r) / PIR.R_EVADE);
-      k.p = Math.min(1, Math.max(0, k.p + (sp * ev / PIR.T_BOARD) * dt - (hose ? PIR.CANNON_DP * dt : 0) - (1 - ev) * 0.06 * dt));
+      const sp = Math.max(0, 1 - Math.max(0, sh.u) / PIR.U_SAFE), evade = Math.max(0, Math.min(1, (Math.abs(sh.r) - PIR.R_FREE) / (PIR.R_EVADE - PIR.R_FREE))), ev = 1 - evade;
+      k.p = Math.min(1, Math.max(0, k.p + (sp * ev / PIR.T_BOARD) * dt - (hose ? PIR.CANNON_DP * dt : 0) - evade * 0.06 * dt));
       k.slow = 0;
     } else {
       k.p = Math.max(0, k.p - (hose ? PIR.CANNON_DP * dt : 0.03 * dt));

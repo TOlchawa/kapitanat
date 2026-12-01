@@ -406,6 +406,16 @@ select option:disabled{color:var(--muted)}
 .job-line .lockn{display:block;margin-top:2px;color:var(--muted)}
 .job-line .linkbtn{margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;font-size:12px}
 .job-line .linkbtn:hover{border-color:var(--accent)}
+/* ---- piraci: kafelek zdarzenia ---- */
+.pirbox[hidden]{display:none}
+.pirbox .pb{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:3px 0;font-size:12px}
+.pirbox .pb i{display:block;height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.pirbox .pb b{display:block;height:100%;width:0;background:var(--accent)}
+.pirbox .pb.danger b{background:var(--danger)}
+.pirbox .pb.water b{background:#4aa3df}
+.pirbox .btn{width:100%;height:42px;margin-top:6px;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:600;pointer-events:auto}
+.pirbox .btn[aria-pressed="true"]{background:#4aa3df;color:#fff;border-color:#4aa3df}
+.pirbox h3{white-space:normal}
 /* ---- rejsy (zadania złożone) ---- */
 .voy-h{margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .voy-h h3{margin:0 0 4px;font:600 16px var(--font-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -627,6 +637,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       </dl>
       <div class="ov pred" id="pred"></div>
       <div class="ov berth" id="berth" hidden>
+        <div id="pirBox" class="pirbox" hidden></div>
         <div id="berthBody" aria-live="polite"></div>
         <div id="linesBox" hidden>
           <h3>Odbijanie od nabrzeża</h3>
@@ -2037,7 +2048,8 @@ const PIR = {
   ALONGSIDE: 16,      // łódź „przy burcie”: bliżej niż tyle metrów od burty i w obrębie długości statku
   T_BOARD: 60,        // sekundy do zdobycia statku, gdy statek stoi, a łódź przy burcie
   U_SAFE: 10,         // powyżej tej prędkości statku [m/s] (19,4 kn) abordaż nie jest możliwy (przy burcie nie da się utrzymać drabiny); tankowce (15 kn) są najbardziej narażone
-  R_EVADE: 0.012,     // prędkość kątowa statku [rad/s] (0,7°/s), przy której unik całkiem zrzuca łódź od burty (poniżej: proporcjonalnie)
+  R_FREE: 0.003,      // do tej prędkości kątowej [rad/s] (0,17°/s) statek „płynie prosto”: dryf od wiatru i drobne korekty steru nie są unikiem
+  R_EVADE: 0.012,     // prędkość kątowa statku [rad/s] (0,7°/s), przy której unik całkiem zrzuca łódź od burty (między R_FREE a R_EVADE: proporcjonalnie)
   CANNON_R: 80,       // zasięg armatek wodnych [m]
   CANNON_S: 150,      // zapas wody na armatki [s] pracy
   CANNON_DP: 0.3,     // armatki zbijają postęp abordażu o tyle na sekundę
@@ -2102,8 +2114,8 @@ function stepSkiffs(sk, sh, dt, env) {
     const alongNow = within && k.state !== 'gone';
     if (alongNow) {
       alongside++;
-      const sp = Math.max(0, 1 - Math.max(0, sh.u) / PIR.U_SAFE), ev = Math.max(0, 1 - Math.abs(sh.r) / PIR.R_EVADE);
-      k.p = Math.min(1, Math.max(0, k.p + (sp * ev / PIR.T_BOARD) * dt - (hose ? PIR.CANNON_DP * dt : 0) - (1 - ev) * 0.06 * dt));
+      const sp = Math.max(0, 1 - Math.max(0, sh.u) / PIR.U_SAFE), evade = Math.max(0, Math.min(1, (Math.abs(sh.r) - PIR.R_FREE) / (PIR.R_EVADE - PIR.R_FREE))), ev = 1 - evade;
+      k.p = Math.min(1, Math.max(0, k.p + (sp * ev / PIR.T_BOARD) * dt - (hose ? PIR.CANNON_DP * dt : 0) - evade * 0.06 * dt));
       k.slow = 0;
     } else {
       k.p = Math.max(0, k.p - (hose ? PIR.CANNON_DP * dt : 0.03 * dt));
@@ -2767,7 +2779,7 @@ const app = {
   pred: null, predDirty: true, predAt: 0,
   follow: true, headUp: false,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
-  lines: [], lineMsg: null,
+  lines: [], lineMsg: null, pir: null,
 };
 const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: (x, y) => [app.windFrom, app.windSpd * windFactor(x, y)], ext: (s, ship) => extForces(s, ship) };
 
@@ -3246,6 +3258,7 @@ function advance(dt) {
   let n = 0;
   while (app.acc >= DT && n < 480) {
     step(app.s, app.ship, ctl, env, DT);
+    if (app.pir && !app.pir.done) pirStep(DT);
     app.acc -= DT; n++;
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
   }
@@ -3271,6 +3284,7 @@ function checkMission(px, py) {
 }
 
 function rewind(seconds) {
+  if (app.pir) return;                                  // atak piratów nie cofa się w czasie (łodzie nie mają historii): „Od nowa” zaczyna zdarzenie od początku
   const target = app.s.t - seconds;
   let idx = -1;
   for (let i = app.history.length - 1; i >= 0; i--) if (app.history[i].t <= target) { idx = i; break; }
@@ -3293,7 +3307,7 @@ function startFor(sc, ship) {
 }
 
 function setPort(id) {
-  const P = PORTS.find((q) => q.id === id) || PORTS[0];
+  const P = id === 'sea' ? SEA : PORTS.find((q) => q.id === id) || PORTS[0];
   PORT = preparePort(P); app.portId = P.id; app.scen = 0;
   const sel = $('#selScen'); sel.innerHTML = '';
   P.scen.forEach((sc, i) => sel.add(new Option(sc.name, String(i)))); sel.value = '0';
@@ -3319,6 +3333,7 @@ function loadScenario() {
   app.berthIdx = activeBerth(app.s);
   pushHist();
   startRun(); refreshLocks(); syncJob();
+  if (app.pir) pirSpawn();                                // zdarzenie na morzu zaczyna się od początku przy każdym „Od nowa”
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
   if (view) { view.snapNext = true; view.fitShip = true; }
 }
@@ -3427,6 +3442,8 @@ function buildUI() {
   holdRepeat($('#btnZout'), (n) => zoomBy(n ? 1 / 1.06 : 1 / 1.3), { delay: 300, every: 50 });
 
   document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'g') pirCannon(false); });
+  window.addEventListener('blur', () => pirCannon(false));
 }
 
 // Przytrzymanie przycisku powtarza akcję: krok od razu, po chwili seria co `every` ms; fn(n) dostaje n = 0 przy dotknięciu, potem 1, 2, 3… co `accel` ms.
@@ -3757,6 +3774,7 @@ function onKey(e) {
   else if (k === 'n') setTug('stern', app.tugStern - 0.25);
   else if (k === 'm') setTug('stern', app.tugStern + 0.25);
   else if (e.key === ' ') { if (t && t.tagName === 'BUTTON') return; togglePause(); }
+  else if (k === 'g') pirCannon(true);
   else if (k === 'b') rewind(15);
   else if (k === 'r') loadScenario();
   else if (k === 'f') setFollow(!app.follow);
@@ -4329,6 +4347,25 @@ function drawPrediction(g) {
   }
 }
 
+// Piraci: łodzie (czerwone, co najmniej 14 px, żeby było je widać z daleko), łuk postępu abordażu, zasięg armatek i strumienie wody.
+function drawPirates(g, ship, s) {
+  const P = app.pir, px = view.px, R = VY.PIR.CANNON_R + ship.L / 2, c0 = WX(s.x, s.y), firing = P.cannon && P.water > 0 && !P.done;
+  g.lineStyle(px * 1.2, 0x7fcdf5, firing ? 0.8 : 0.4); dashLine(g, Array.from({ length: 49 }, (_, i) => WX(s.x + R * Math.cos(i * Math.PI / 24), s.y + R * Math.sin(i * Math.PI / 24))), px * 10, px * 8);
+  for (const k of P.sk) {
+    if (k.state === 'gone') continue;
+    const sc = Math.max(1, 14 * px / 9), co = Math.cos(k.psi), sn = Math.sin(k.psi), al = k.state === 'flee' ? 0.5 : 1;
+    const pt = (bx, by) => WX(k.x + (bx * co - by * sn) * sc, k.y + (bx * sn + by * co) * sc);
+    const hull = [[4.6, 0], [2.4, 1.5], [-4.4, 1.5], [-4.4, -1.5], [2.4, -1.5]].map(([x, y]) => pt(x, y));
+    g.fillStyle(pal.danger, al); g.fillPoints(hull, true, true);
+    g.lineStyle(px * 1.4, 0x1b1b1b, al); g.strokePoints(hull, true, true);
+    const c = WX(k.x, k.y);
+    if (k.p > 0.01) { g.lineStyle(px * 3, 0xffd34d, 0.95); g.beginPath(); g.arc(c.x, c.y, 12 * px, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, k.p)); g.strokePath(); }
+    if (firing && Math.hypot(k.x - s.x, k.y - s.y) < R) {
+      g.lineStyle(px * 7, 0x4aa3df, 0.25); g.lineBetween(c0.x, c0.y, c.x, c.y);
+      g.lineStyle(px * 2.4, 0xcdeeff, 0.9); dashLine(g, [c0, c], px * 9, px * 5);
+    }
+  }
+}
 function drawFrame() {
   const g = scene.gDyn, ship = app.ship, s = app.s; g.clear();
   const ctl = makeCtl();
@@ -4339,6 +4376,7 @@ function drawFrame() {
   drawLines(g, ship, s);
   drawLateral(g, ship, s);
   drawMotion(g, ship, s);
+  if (app.pir) drawPirates(g, ship, s);
   const bi = app.berthIdx;
   if (bi >= 0) {
     const b = PORT.berths[bi], bm = berthMetrics(ship, s, bi);
@@ -4429,6 +4467,7 @@ function updateMinimap() {
     app.pred.path.forEach((q, i) => { const x = mmX(q.y), y = mmY(q.x); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
     c.stroke(); c.setLineDash([]);
   }
+  if (app.pir && !app.pir.done) { c.fillStyle = css('--danger'); for (const k of app.pir.sk) if (k.state !== 'gone') { c.beginPath(); c.arc(mmX(k.y), mmY(k.x), 2.8, 0, 7); c.fill(); } }   // łodzie piratów
   // kadr głównej mapy: wolny obszar (bez kafelków) rzutowany na świat, z obrotem kamery
   if (view && view.free && game) {
     const [fw, fh] = view.free, z = view.zoom, co = Math.cos(view.rot), sn = Math.sin(view.rot);
@@ -4535,7 +4574,8 @@ function updateHud(now) {
   const showL = !!qs && (qs.gap <= limOf(ship).reach + 14 || app.lines.length > 0);
   if (showL) updateLinesCard(qs, s, ship);
   if (lb.hidden === showL) lb.hidden = !showL;
-  const showBox = showB || showL;
+  const showP = pirTile();
+  const showBox = showB || showL || showP;
   if (box.hidden === showBox) box.hidden = !showBox;
   // tabela predykcji
   updateWindText();
@@ -5088,7 +5128,7 @@ function ensureBoard() {                     // uzupełnia tablicę misji do czt
 function rerollBoard() { Career.d.board = []; ensureBoard(); world.jobSel = null; renderJobs(); }
 function syncJob() {                         // misja trwa, dopóki gracz gra dokładnie ten manewr (port, scenariusz, statek, załadowanie)
   const e = app.run && app.run.ent;
-  if (app.job && !(e && e.key === app.job.key)) app.job = null;
+  if (app.job && !(e && e.key === app.job.key) && !(app.job.pirates && app.pir)) app.job = null;
   renderJobLine();
 }
 // Na misji warunki zadaje misja: statek, załadowanie, scenariusz i wiatr są zablokowane (listy i suwaki wyłączone, a skrypty niczego nie zmienią).
@@ -5116,9 +5156,10 @@ const MAN_ICO = {
   dock: '<svg viewBox="0 0 56 24" aria-hidden="true">' + icoArrow(3, 30) + icoAnchor(32) + '</svg>',      // strzałka dochodzi do symbolu portu
   transit: '<svg viewBox="0 0 56 24" aria-hidden="true"><path d="M2 3.5h52v3H2zM2 17.5h52v3H2z" fill="currentColor" opacity=".55"/>' + icoArrow(5, 51) + '</svg>',   // tor między dwoma brzegami, strzałka przez niego
 };
-const MAN_TITLE = { dock: 'Dokowanie: wejście do portu i dobicie do nabrzeża', exit: 'Wyjście z portu', transit: 'Przejście toru (kanał, rzeka, wejście)' };
+MAN_ICO.pirates = '<svg viewBox="0 0 56 24" aria-hidden="true"><path fill="currentColor" d="M6 17h30l-4 4H10zM12 14h10v3H12z"/><path d="M26 14V4M26 4l11 4-11 4" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M40 18l14-4M40 21l14 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".6"/></svg>';   // łódź z flagą i fala
+const MAN_TITLE = { dock: 'Dokowanie: wejście do portu i dobicie do nabrzeża', exit: 'Wyjście z portu', transit: 'Przejście toru (kanał, rzeka, wejście)', pirates: 'Atak piratów na otwartym morzu' };
 function renderGameHdr() {
-  const j = app.job, e = j && CAT.get(j.key); if (!e) return;
+  const j = app.job, e = j && (j.pirates ? { type: 'pirates' } : CAT.get(j.key)); if (!e) return;
   const name = SHIP_NAMES[app.shipKey], laden = app.loading === 'laden', port = (PORT && PORT.name) || '';
   const set = (q, html, label) => { const el = $(q); if (!el) return; if (html != null && el._h !== html) { el.innerHTML = html; el._h = html; } if (label != null) { el.title = label; el.setAttribute('aria-label', label); } };
   $('#roShip').textContent = name; $('#roShip').title = 'Statek: ' + name;
@@ -5129,7 +5170,9 @@ function renderGameHdr() {
 function renderJobLine() {
   const el = $('#jobLine'), j = app.job; if (!el) return;
   el.hidden = !j;
-  if (j && j.voy) el.innerHTML = '<b>Rejs: ' + j.from.name + ' → ' + j.to.name + '</b> · etap ' + (j.stage + 1) + ' z ' + j.n + ': ' + j.sl + ' · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku')
+  if (j && j.pirates) el.innerHTML = '<b>Piraci! ' + j.sl.replace('Atak piratów: ', '') + '</b> · ' + j.from.name + ' → ' + j.to.name + ' · ' + SHIP_NAMES[j.k]
+    + '<span class="lockn">Utrzymaj prędkość, rób uniki, a gdy łódź podejdzie do burty, użyj armatek wodnych (przycisk albo klawisz G).</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>';
+  else if (j && j.voy) el.innerHTML = '<b>Rejs: ' + j.from.name + ' → ' + j.to.name + '</b> · etap ' + (j.stage + 1) + ' z ' + j.n + ': ' + j.sl + ' · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku')
     + '<span class="lockn">Na rejsie statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>';
   else if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay)
     + '<span class="lockn">Na misji statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Zrezygnuj z misji</button>';
@@ -5184,7 +5227,8 @@ function voyContinue() {                          // wykonuje bieżący etap rej
   return startJob(job);
 }
 function abandonVoyage() {
-  Career.d.voy = null; Career.save(); app.job = null; stopSail(); renderJobLine(); renderJobs();
+  Career.d.voy = null; Career.save(); app.job = null; app.pir = null; stopSail(); renderJobLine(); renderJobs();
+  if (PORT && PORT.id === 'sea') { setPort('cw'); app.scen = 0; if (!ensurePlayable()) loadScenario(); }      // po ataku piratów wracamy do basenu treningowego
   if (!$('#world').hidden) requestWorldDraw();
 }
 // Zaliczony manewr rejsu: dopisuje czystość i punkty, przesuwa rejs na następny etap, a po ostatnim wypłaca premię i zapłatę.
@@ -5332,7 +5376,108 @@ function renderSail() {
   on('#sailPirates', () => startPirates()); on('#sailDrop', abandonVoyage);
   sailProgress();
 }
-function startPirates() { /* uzupełnione w kolejnym kroku */ }
+/* ---------- piraci: atak małych łodzi na otwartym morzu (model: voyages.mjs, piracy) ---------- */
+// Scena to port „sea”: kwadrat otwartej wody, bez brzegu i nabrzeży. Łodzie (2–5, zależnie od poziomu gracza) podpływają do burty, a abordaż postępuje tylko wtedy,
+// gdy statek jest powolny i płynie prosto; przy dużej prędkości (powyżej ok. 19 kn) albo uniku (skręt ≥ 0,7°/s) łódź zrzuca się z burty. Armatki wodne (G) zbijają postęp abordażu
+// i po kilku sekundach odpędzają łódź, ale woda wystarcza na 150 s pracy. Przejęcie statku kończy próbę (jak kolizja: „Od nowa” albo przerwanie rejsu).
+const SEA = { id: 'sea', name: 'Otwarte morze', country: '', lat: null, lon: null, kind: 'morze', diff: 1, rec: '', fit: null, note: '', bearing: 0, fidelity: 'szkic',
+  water: [[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], land: [], berths: [], quays: [], lights: [], axis: [[0, 0]], labels: [], focus: [-1600, 1600, -1600, 1600], bounds: [-3000, 3000, -3000, 3000], ext: [-3000, 3000, -3000, 3000], decor: [], win: [-3000, 3000, -3000, 3000],
+  scen: [{ id: 'pirates', name: 'Atak piratów', type: 'sea', start: { type: 'abs', x: 0, y: 0, psi: 0, tel: 7 }, mission: { type: 'none' }, wind: [270, 8], hint: 'Piraci na radarze.' }], wind: [270, 8] };
+function startPirates() {
+  const V = Career.d.voy, S = world.sail; if (!V || !S) return;
+  const st = V.v.stages[S.i]; if (!st || !st.ev) return;
+  const pos = sailAt(S.pts, S.cum, S.f), n = VY.skiffCount(Career.mu - voyLevels().pirates);
+  const sc = SEA.scen[0];
+  sc.start.psi = Math.round(wrap360(Math.atan2(Math.cos(pos.h), -Math.sin(pos.h)) / DEG)); sc.start.tel = 7;      // kurs wzdłuż szlaku (mercator zachowuje kąty)
+  sc.wind = [Math.round(Math.random() * 359), 6 + Math.round(Math.random() * 6)];                               // 6–12 m/s: na fali łodzie zwalniają
+  app.pir = { v: V.v, i: S.i, n, zone: st.ev.zone, sk: [], t: 0, used: 0, water: VY.PIR.CANNON_S, cannon: false, done: false, out: null };
+  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: 'Atak piratów: ' + st.ev.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
+  app.shipKey = V.v.k; app.loading = V.v.ld; $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
+  closeWorld(); setPort('sea'); loadScenario();
+  const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;   // w kadrze cały pierścień łodzi (ok. 1 km od statku)
+}
+function pirSpawn() {                                      // łodzie na pierścieniu wokół statku, liczniki od zera
+  const P = app.pir; if (!P) return;
+  P.sk = VY.newSkiffs(P.n, app.s, Math.random); P.t = 0; P.used = 0; P.water = VY.PIR.CANNON_S; P.cannon = false; P.done = false; P.out = null;
+}
+const pirShip = () => ({ x: app.s.x, y: app.s.y, psi: app.s.psi, u: app.s.u, r: app.s.r, L: app.ship.L, B: app.ship.B });
+function pirStep(dt) {
+  const P = app.pir, cannon = P.cannon && P.water > 0;
+  const r = VY.stepSkiffs(P.sk, pirShip(), dt, { wind: app.windSpd, cannon });
+  P.t += dt; if (cannon) { P.water -= dt; P.used += dt; }
+  P.stat = r;
+  if (r.captured) pirEnd(true);
+  else if (r.gone >= P.sk.length || P.t >= VY.PIR.EVENT_T) pirEnd(false);
+}
+function pirCannon(on) { const P = app.pir; if (!P || P.done) return; P.cannon = !!on; const b = $('#pirCannon'); if (b) b.setAttribute('aria-pressed', String(!!on)); }
+function pirEnd(captured) {
+  const P = app.pir; if (!P || P.done) return;
+  P.done = true; P.cannon = false; setPaused(true);
+  const v = P.v, V = Career.d.voy, gone = P.sk.filter((k) => k.state === 'gone').length;
+  const C = captured ? 0 : VY.pirateClean(P.sk, P.used), m = VY.piracyM(SHIP_S[v.k], P.n), points = captured ? 0 : M.reward(m, C);
+  const before = Career.prestige;
+  if (!captured && V && V.v.id === v.id) {
+    V.pts += points; V.pir[P.i] = { n: P.n, C, points }; Career.d.prestige += points; Career.save();
+    KapServer.submitEvent({ player: { id: Career.d.id, name: Career.d.name }, id: v.id + ':' + P.i, k: v.k, n: P.n, C, claimed: points });
+  }
+  P.out = { captured, C, points, m, gone, used: P.used, t: P.t, n: P.n, before, after: Career.prestige };
+  app.job = null; renderJobLine(); renderCareer(); Unlocks.check();
+  showPirateResult(P);
+}
+function showPirateResult(P) {
+  const o = P.out, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = o.captured ? 'bad' : 'ok';
+  const mu = M.level(o.after);
+  if (o.captured) b.innerHTML = '<strong>Statek przejęty przez piratów</strong>' +
+    '<p class="sub">' + P.zone + ' · ' + SHIP_NAMES[P.v.k] + '. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.</p>' +
+    '<p class="sub">Nic nie stracone: to jak kolizja, możesz zacząć atak od nowa albo przerwać rejs.</p>' +
+    '<div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>';
+  else b.innerHTML = '<strong>Piraci odparci</strong>' +
+    '<p class="sub">' + P.zone + ' · ' + SHIP_NAMES[P.v.k] + ' · łodzi: <b class="num">' + o.n + '</b> (uciekło ' + o.gone + ', pozostałe zrezygnowały po ' + fmtT(o.t) + '). Armatki wodne pracowały <b class="num">' + f0.format(o.used) + ' s</b> z ' + VY.PIR.CANNON_S + ' s zapasu.</p>' +
+    '<p class="sub">Trudność zdarzenia <b class="num">' + f1.format(o.m) + '</b> (statek ' + f1.format(SHIP_S[P.v.k]) + ' + ' + f2.format(o.m - SHIP_S[P.v.k]) + ' za liczbę łodzi).</p>' +
+    '<p class="big">Czystość <b class="num">' + f0.format(o.C * 100) + ' %</b> · <b class="num">+' + M.fmtPts(o.points) + ' pkt</b> prestiżu</p>' +
+    '<p class="sub">Prestiż ' + M.fmtPts(o.before) + ' → <b class="num">' + M.fmtPts(o.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + '. Punkty ze zdarzenia wchodzą też do premii za rejs.</p>' +
+    '<div class="acts"><button class="btn go" id="bnNext">Dalej: wracasz na kurs</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>';
+  if ($('#bnReset')) $('#bnReset').onclick = () => { pirRetry(); };
+  if ($('#bnNext')) $('#bnNext').onclick = pirContinue;
+  $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); };
+}
+function pirRetry() {                                      // po przejęciu: ta sama próba od nowa, z tym samym zapisem rejsu
+  const V = Career.d.voy, S = world.sail; if (!V || !S || !app.pir) return;
+  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: 'Atak piratów: ' + app.pir.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
+  loadScenario();
+  const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;
+}
+function pirContinue() {                                   // statek wraca na kurs: rejs płynie dalej od miejsca ataku
+  const S = world.sail; app.pir = null; app.job = null; hideBanner(); renderJobLine();
+  setPort('cw'); app.scen = 0; if (!ensurePlayable()) loadScenario();
+  if (S) { S.at = 0; S.state = 'run'; }
+  openWorld('jobs');
+  if (S) { renderSail(); sailKick(); }
+}
+// Kafelek zdarzenia (w miejscu karty dobijania): liczba łodzi, najgroźniejszy abordaż, zapas wody, czas i przycisk armatek. Szkielet powstaje raz
+// (przycisk musi przetrwać odświeżenia, bo trzyma się go palcem), potem odświeżają się tylko wartości.
+function pirTile() {                                       // wołane z updateHud: zwraca, czy kafelek jest potrzebny
+  const box = $('#pirBox'); if (!box) return false;
+  const on = !!app.pir && !app.pir.done;
+  if (box.hidden === on) box.hidden = !on;
+  if (!on) { box._built = false; return false; }
+  if (!box._built) {
+    box.innerHTML = '<h3 id="pirH"></h3><p class="verdict" id="pirV"></p>' +
+      '<div class="pb danger"><span>Abordaż</span><i><b id="pirBoard"></b></i></div><div class="pb water"><span>Woda w armatkach</span><i><b id="pirWater"></b></i></div>' +
+      '<button class="btn" id="pirCannon" type="button" aria-pressed="false" title="Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. ' + VY.PIR.CANNON_R + ' m od burty">Armatki wodne (G)</button>' +
+      '<p class="fc" id="pirF"></p>';
+    const b = $('#pirCannon'), up = () => pirCannon(false);
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* bez przechwytu */ } pirCannon(true); });
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    box._built = true;
+  }
+  const P = app.pir, sk = P.sk, live = sk.filter((k) => k.state !== 'gone').length, along = P.stat ? P.stat.alongside : 0, maxP = Math.max(0, ...sk.map((k) => k.p));
+  $('#pirH').textContent = 'Atak piratów · ' + P.zone;
+  const v = $('#pirV'); v.textContent = 'Łodzie: ' + live + ' z ' + sk.length + (along ? ' · przy burcie: ' + along : ''); v.dataset.tone = maxP > 0.5 ? 'bad' : along ? 'warn' : 'ok';
+  $('#pirBoard').style.width = Math.round(Math.min(1, maxP) * 100) + '%'; $('#pirWater').style.width = Math.round(Math.max(0, P.water / VY.PIR.CANNON_S) * 100) + '%';
+  $('#pirF').textContent = 'Prędkość powyżej 19 kn albo skręt ≥ 0,7°/s zrzuca łódź od burty. Do końca: ' + fmtT(Math.max(0, VY.PIR.EVENT_T - P.t)) + '.';
+  return true;
+}
 
 // „Serwer”: udawana warstwa rankingu w localStorage. Interfejs jest asynchroniczny i przyjmuje dziennik nastaw, a nie gotowy wynik:
 // prawdziwy serwer odtworzy przejście (fizyka jest deterministyczna) i sam policzy czystość. Tu sprawdzamy wynik przeliczeniem
@@ -5687,7 +5832,7 @@ function boot() {
   window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
-    VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates,
+    VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
      FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL };
 }
 if (typeof Phaser === 'undefined') {

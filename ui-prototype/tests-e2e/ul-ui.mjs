@@ -80,7 +80,7 @@ for (const scheme of ['light', 'dark']) for (const [name, w, h] of VIEWS) {
   const c = await K(() => { const k = window.__kap; k.Career.cheat = true; const n = k.Unlocks.check(); k.Career.cheat = false; return n; });
   ok(c === 0, 'C: tryb cheat: brak okien');
   // D. deskryptor zewnętrzny (rejsy) z plakatem
-  await K(() => { const k = window.__kap; k.Unlocks.register([{ id: 'voyage:short', kind: 'voyage', title: 'Rejsy krótkie', text: 'Wypłyń z jednego portu i dopłyń do drugiego. Na początek krótkie dystanse.', chips: ['port – port', 'krótkie'], art: { type: 'poster', key: 'short' }, open: (s) => s.prestige >= 1e6, order: 1e6 }]); k.Unlocks.check(); });
+  await K(() => { const k = window.__kap; k.Unlocks.register([{ id: 'voyage:demo', kind: 'voyage', title: 'Rejsy krótkie', text: 'Wypłyń z jednego portu i dopłyń do drugiego. Na początek krótkie dystanse.', chips: ['port – port', 'krótkie'], art: { type: 'poster', key: 'short' }, open: (s) => s.prestige >= 1e6, order: 1e6 }]); k.Unlocks.check(); });
   await page.waitForFunction(() => window.__kap.Unlocks.isOpen(), null, { timeout: 4000 });
   await page.waitForTimeout(1100);
   a = await state(); ok(a.kind === 'Nowy rodzaj rejsu' && a.title === 'Rejsy krótkie' && a.go === 'Super!', 'D: deskryptor zewnętrzny: ' + a.kind + ' / ' + a.title);

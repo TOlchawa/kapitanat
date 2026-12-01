@@ -52,6 +52,11 @@ const res1 = await K(() => {
   return { prestige: d.prestige, runs: d.runs, best: Object.values(d.bests)[0], text: b.textContent.replace(/\s+/g, ' '), result: b.classList.contains('result'), tone: b.dataset.tone, server: JSON.parse(localStorage.getItem('kap.server.v1')), career: JSON.parse(localStorage.getItem('kap.career.v1')) };
 });
 ok(res1.result && res1.tone === 'ok' && /Dobicie udane/.test(res1.text), 'karta wyniku: „Dobicie udane”');
+// wagi czystości (dokowanie: interakcje 2/3) i zerowania: w prologu były cztery zmiany nastaw prócz zer (maszyna naprzód, ster 5 i −5 w jednej serii), a ster na środek i maszyna stop są darmowe
+ok(/Wagi w czystości \(dokowanie\): czas 1\/6, interakcje 2\/3, końcówka 1\/6/.test(res1.text), 'karta wyniku dokowania podaje wagi: czas 1/6, interakcje 2/3, końcówka 1/6');
+ok(/Zerowania steru i maszyny \(2\) nie liczyły się jako akcje/.test(res1.text), 'karta wyniku: ster na środek i maszyna stop nie liczą się jako akcje');
+const cnt1 = await K(() => { const k = window.__kap, r = k.app.run; return { free: r.log.filter((e) => e.v === 0 && (e.d === 'tel' || e.d === 'rud')).length, log: r.log.length }; });
+ok(cnt1.free === 2 && cnt1.log >= 4, 'dziennik próby zawiera zerowania (' + cnt1.free + '), ale nie liczą się do interakcji');
 ok(res1.runs === 1 && res1.prestige > 0 && res1.prestige <= ent.R1 + 1e-9, 'prestiż wzrósł o ' + res1.prestige.toFixed(1) + ' pkt (maks. ' + ent.R1.toFixed(0) + ')');
 ok(res1.prestige >= 0.25 * ent.R1 - 1e-9, 'nagroda nie spada poniżej 1/4 maksimum (czystość tylko moduluje)');
 ok(res1.career && res1.career.runs === 1 && res1.career.bests && Object.keys(res1.career.bests).length === 1, 'kariera zapisana w localStorage');
@@ -98,6 +103,7 @@ const ex = await K(() => {
 });
 ok(ex.done && !ex.contact, 'wyjście: linia celu przekroczona bez kolizji (t = ' + ex.t.toFixed(0) + ' s)');
 ok(/Wyjście z portu zaliczone/.test(ex.text) && ex.runs === 2, 'karta wyniku wyjścia, druga zaliczona próba');
+ok(/Wagi w czystości \(wyjście z portu\): czas 2\/3, interakcje 1\/6, końcówka 1\/6/.test(ex.text), 'karta wyniku wyjścia podaje wagi: czas 2/3, interakcje 1/6, końcówka 1/6');
 near(ex.prestige - res1.prestige, ex.R1 * 0.5, ex.R1 * 0.5, 'punkty za wyjście mieszczą się w przedziale 0–' + ex.R1.toFixed(0));
 await page.screenshot({ path: 'p_result_exit.png' });
 

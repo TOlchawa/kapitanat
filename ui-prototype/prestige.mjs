@@ -20,7 +20,10 @@ export const PARAMS = {
   SIZE_M: 10000,     // każde 10 km osi toru = +1 stopień (rozmiar portu)
   TURN_DEG: 360,     // każde 360° zmian kursu na torze = +1 stopień (zakręty)
   DELTA: { dock: 0, exit: -0.5, transit: -0.25 },   // poprawka trudności za rodzaj manewru (wyjście: 10 razy mniej punktów)
-  W: { t: 0.3, i: 0.4, f: 0.3 },                    // wagi czasu, interakcji i końcówki w czystości C
+  W: { t: 0.3, i: 0.4, f: 0.3 },                    // bazowe wagi czasu, interakcji i końcówki w czystości C (przejście toru); wyjście i dokowanie: zob. MAIN
+  W_MAIN: 2 / 3,     // waga głównej cechy manewru; pozostałe 1/3 dzielą się po równo (po 1/6) między dwie pozostałe cechy
+  MAIN: { exit: 't', dock: 'i' },   // wyjście z portu: głównie czas (2/3), dokowanie: głównie liczba akcji (2/3), przejście toru: wagi bazowe
+  FREE_ZERO: ['tel', 'rud'],        // zerowanie steru (środek) i maszyny (stop) nie liczy się jako akcja
   F0: 0.25, F1: 0.75,                               // f(C) = F0 + F1·C
   MERGE_S: 3,        // zmiany tego samego urządzenia w odstępach do 3 s liczą się jako jedna interakcja (jedno „pociągnięcie suwaka”)
   MAX_GROUP_S: 10,   // ... ale jedna interakcja trwa najwyżej 10 s: ciągłe poprawianie steru przez minutę to kilka interakcji, nie jedna
@@ -116,15 +119,19 @@ export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS
 /* ---------- interakcje ---------- */
 // log: [{ t, d, v }] zmian nastaw (t: czas symulacji [s], d: urządzenie, v: nowa wartość). Seria zmian tego samego urządzenia
 // w odstępach ≤ MERGE_S liczy się jako jedna interakcja, ale seria dłuższa niż MAX_GROUP_S zaczyna kolejną.
+// Zerowanie (ster na środek, maszyna stop: urządzenie z FREE_ZERO i nowa wartość 0) nie jest akcją: wypada z dziennika przed grupowaniem,
+// więc nie zaczyna nowej interakcji ani nie przedłuża poprzedniej; `free` to liczba takich zdarzeń (do pokazania graczowi).
+export const isFreeZero = (e, P = PARAMS) => e.v === 0 && P.FREE_ZERO.includes(e.d);
 export function countInteractions(log, P = PARAMS) {
-  const last = {}, start = {}, groups = {};
+  const last = {}, start = {}, groups = {}; let free = 0;
   for (const e of log) {
+    if (isFreeZero(e, P)) { free++; continue; }
     if (last[e.d] == null || e.t - last[e.d] > P.MERGE_S || e.t - start[e.d] > P.MAX_GROUP_S) { groups[e.d] = (groups[e.d] || 0) + 1; start[e.d] = e.t; }
     last[e.d] = e.t;
   }
   let N = 0; const by = {};
   for (const [d, g] of Object.entries(groups)) { by[d] = g; N += g * (P.DEV_W[d] ?? 1); }
-  return { N, by };
+  return { N, by, free };
 }
 
 /* ---------- wzorce (prowizoryczne, do czasu nagrania prawdziwych) ---------- */
@@ -142,18 +149,27 @@ export function finishScore(type, finish, P = PARAMS) {
   if (type === 'dock') return Math.max(P.CF_MIN, 1 - Math.max(finish.v / (finish.vLim || P.DOCK_V), finish.ang / (finish.angLim || P.DOCK_ANG)));
   return clamp(finish.dmin / (P.CLEAR_B * finish.B), P.CF_MIN, 1);
 }
+// Wagi (wykładniki średniej geometrycznej) czasu, interakcji i końcówki dla rodzaju manewru; zawsze sumują się do 1.
+// Wyjście: czas 2/3, dokowanie: interakcje 2/3, pozostałe dwie cechy po 1/6; przejście toru: wagi bazowe W.
+export function weights(type, P = PARAMS) {
+  const main = P.MAIN[type];
+  if (!main) return { ...P.W };
+  const o = (1 - P.W_MAIN) / 2;
+  return { t: o, i: o, f: o, [main]: P.W_MAIN };
+}
 export function cleanliness({ t, tRef, N, NRef, type, finish }, P = PARAMS) {
   const ct = Math.min(1, tRef / Math.max(t, 1)), ci = Math.min(1, NRef / Math.max(N, 1)), cf = finishScore(type, finish, P);
-  const C = Math.pow(ct, P.W.t) * Math.pow(ci, P.W.i) * Math.pow(cf, P.W.f);
-  return { ct, ci, cf, C };
+  const w = weights(type, P);
+  const C = Math.pow(ct, w.t) * Math.pow(ci, w.i) * Math.pow(cf, w.f);
+  return { ct, ci, cf, C, w };
 }
 // Pełna ocena zaliczonego manewru.
 // wEff: średni wiatr działający na statek w próbie [m/s] (bez niego mnożnik wiatru = 1).
 export function scoreRun({ m, type, t, log, finish, tRef, NRef, wEff }, P = PARAMS) {
-  const { N, by } = countInteractions(log, P);
+  const { N, by, free } = countInteractions(log, P);
   const c = cleanliness({ t, tRef, N, NRef, type, finish }, P);
   const wm = wEff == null ? 1 : windMult(wEff, P);
-  return { N, by, ...c, wm, points: reward(m, c.C, P) * wm };
+  return { N, by, free, ...c, wm, points: reward(m, c.C, P) * wm };
 }
 
 /* ---------- ranking ---------- */

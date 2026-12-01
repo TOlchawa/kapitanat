@@ -93,7 +93,7 @@ t('katalog: każdy port ma wejście, wyjście i (w kanałach) przejście z popra
   near(dock.m - ex.m, 0.5, 1e-9); assert.strictEqual(dock.type, 'dock'); assert.strictEqual(ex.type, 'exit');
 });
 t('interakcje: seria zmian w 3 s to jedna, holownik waży 2', () => {
-  const log = [{ t: 10, d: 'rud', v: 5 }, { t: 11, d: 'rud', v: 10 }, { t: 12.5, d: 'rud', v: 15 }, { t: 40, d: 'rud', v: 0 }, { t: 41, d: 'bow', v: 0.25 }, { t: 100, d: 'bow', v: 0 }, { t: 20, d: 'tel', v: 5 }];
+  const log = [{ t: 10, d: 'rud', v: 5 }, { t: 11, d: 'rud', v: 10 }, { t: 12.5, d: 'rud', v: 15 }, { t: 40, d: 'rud', v: -5 }, { t: 41, d: 'bow', v: 0.25 }, { t: 100, d: 'bow', v: 0 }, { t: 20, d: 'tel', v: 5 }];
   const r = M.countInteractions(log.sort((a, b) => a.t - b.t));
   assert.deepStrictEqual(r.by, { rud: 2, tel: 1, bow: 2 }); assert.strictEqual(r.N, 2 + 1 + 4);
   assert.strictEqual(M.countInteractions([]).N, 0);
@@ -106,11 +106,45 @@ t('czystość: trzej gracze z dokumentu (Hamburg, PCTC, dokowanie)', () => {
   const A = M.cleanliness({ ...base, t: 44 * 60, N: 31, finish: { v: 0.04, ang: 2 } });
   const B = M.cleanliness({ ...base, t: 38 * 60, N: 22, finish: { v: 0.02, ang: 1 } });
   const C = M.cleanliness({ ...base, t: 80 * 60, N: 72, finish: { v: 0.14, ang: 5 } });
-  near(A.C, 0.78, 0.01); near(B.C, 0.95, 0.01); near(C.C, 0.24, 0.02);
+  // wagi dokowania: czas 1/6, interakcje 2/3, końcówka 1/6 (od 2026-12-01; poprzednio 0,3 / 0,4 / 0,3 dawało 0,78 / 0,95 / 0,24)
+  near(A.C, 0.776, 0.005); near(B.C, 0.970, 0.005); near(C.C, 0.273, 0.005);
   near(A.cf, 0.667, 0.005); near(B.ct, 1, 1e-9); near(C.ci, 0.333, 0.005);
-  // punkty: różnica 2,3 raza między najlepszym a najgorszym
+  // punkty: różnica ok. 2,2 raza między najlepszym a najgorszym
   const m = 2.44, pa = M.reward(m, A.C), pb = M.reward(m, B.C), pc = M.reward(m, C.C);
-  near(pb / pc, 2.26, 0.1); assert.ok(pa < pb && pc < pa);
+  near(pb / pc, 2.15, 0.1); assert.ok(pa < pb && pc < pa);
+});
+t('wagi czystości: wyjście 2/3 czas, dokowanie 2/3 interakcje, przejście bez zmian; zawsze suma 1', () => {
+  const wx = M.weights('exit'), wd = M.weights('dock'), wt = M.weights('transit');
+  near(wx.t, 2 / 3, 1e-12); near(wd.i, 2 / 3, 1e-12); assert.deepStrictEqual(wt, { t: 0.3, i: 0.4, f: 0.3 });
+  // reszta (1/3) dzieli się po równo między dwie pozostałe cechy
+  near(wx.i, 1 / 6, 1e-12); near(wx.f, 1 / 6, 1e-12); near(wd.t, 1 / 6, 1e-12); near(wd.f, 1 / 6, 1e-12);
+  for (const w of [wx, wd, wt]) near(w.t + w.i + w.f, 1, 1e-12);
+  // wyjście: wolniejsze o połowę (ct = 2/3) boli bardziej niż w dokowaniu; dokowanie: dwa razy więcej akcji (ci = 1/2) boli bardziej niż w wyjściu
+  const run = (type, over) => M.cleanliness({ t: 100, tRef: 100, N: 10, NRef: 10, type, finish: type === 'dock' ? { v: 0, ang: 0 } : { dmin: 99, B: 10 }, ...over }).C;
+  assert.ok(run('exit', { t: 150 }) < run('dock', { t: 150 }) && run('exit', { t: 150 }) < run('transit', { t: 150 }), 'czas waży najwięcej przy wyjściu');
+  assert.ok(run('dock', { N: 20 }) < run('exit', { N: 20 }) && run('dock', { N: 20 }) < run('transit', { N: 20 }), 'akcje ważą najwięcej przy dokowaniu');
+  near(run('exit', { t: 150 }), Math.pow(2 / 3, 2 / 3), 1e-12); near(run('dock', { N: 20 }), Math.pow(1 / 2, 2 / 3), 1e-12);
+  assert.strictEqual(run('exit', {}), 1); assert.strictEqual(run('dock', {}), 1);
+});
+t('zerowanie steru i maszyny nie liczy się jako akcja (ale zmiana na wartość różną od zera tak)', () => {
+  // ster: 10 → 0 (środek) → -10; maszyna: 0,5 → 0 (stop): zera wypadają, reszta liczy się jak dotąd
+  const log = [{ t: 10, d: 'rud', v: 10 }, { t: 30, d: 'rud', v: 0 }, { t: 50, d: 'rud', v: -10 }, { t: 60, d: 'tel', v: 0.5 }, { t: 90, d: 'tel', v: 0 }];
+  const r = M.countInteractions(log);
+  assert.deepStrictEqual(r.by, { rud: 2, tel: 1 }); assert.strictEqual(r.N, 3); assert.strictEqual(r.free, 2);
+  // samo zerowanie to zero akcji
+  assert.strictEqual(M.countInteractions([{ t: 5, d: 'rud', v: 0 }, { t: 9, d: 'tel', v: 0 }]).N, 0);
+  // zero nie zaczyna nowej interakcji: 10 → 0 → 5 w odstępach ≤ 3 s od ostatniej prawdziwej zmiany to wciąż jedna seria
+  assert.strictEqual(M.countInteractions([{ t: 0, d: 'rud', v: 10 }, { t: 2, d: 'rud', v: 0 }, { t: 3, d: 'rud', v: 5 }]).by.rud, 1);
+  // zero nie przedłuża poprzedniej serii: odstęp liczy się od ostatniej prawdziwej zmiany (4 s > 3 s), więc to dwie akcje
+  assert.strictEqual(M.countInteractions([{ t: 0, d: 'rud', v: 10 }, { t: 2, d: 'rud', v: 0 }, { t: 4, d: 'rud', v: 5 }]).by.rud, 2);
+  // tylko ster i maszyna: zerowanie steru dziobowego, holowników i lin wciąż liczy się jako akcja
+  const other = M.countInteractions([{ t: 0, d: 'thr', v: 0 }, { t: 20, d: 'bow', v: 0 }, { t: 40, d: 'stern', v: 0 }, { t: 60, d: 'lin', v: 0 }]);
+  assert.strictEqual(other.N, 1 + 2 + 2 + 1); assert.strictEqual(other.free, 0);
+  // wynik próby: zerowania nie obniżają czystości
+  const base = { m: 2, type: 'dock', t: 100, finish: { v: 0, ang: 0, vLim: 0.4, angLim: 15 }, tRef: 100, NRef: 2 };
+  const withZero = M.scoreRun({ ...base, log: [{ t: 1, d: 'rud', v: 5 }, { t: 20, d: 'rud', v: 0 }, { t: 40, d: 'tel', v: 0.3 }, { t: 70, d: 'tel', v: 0 }] });
+  const noZero = M.scoreRun({ ...base, log: [{ t: 1, d: 'rud', v: 5 }, { t: 40, d: 'tel', v: 0.3 }] });
+  assert.strictEqual(withZero.N, 2); assert.strictEqual(withZero.free, 2); near(withZero.points, noZero.points, 1e-9);
 });
 t('końcówka: dobicie na granicy limitu i wyjście blisko brzegu', () => {
   near(M.finishScore('dock', { v: 0.15, ang: 0 }), P.CF_MIN, 1e-12); near(M.finishScore('dock', { v: 0, ang: 0 }), 1, 1e-12);

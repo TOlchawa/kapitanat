@@ -539,6 +539,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .ul-go{height:40px;padding:0 26px;flex:none;border-radius:6px;border:1px solid color-mix(in srgb,var(--gold) 70%,#000);background:linear-gradient(#ffd96b,var(--gold));color:#2a1c00;font:600 17px/1 var(--font-cond);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .ul-go:hover{filter:brightness(1.07)}
 .ul-go:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ul-tag{position:absolute;z-index:2;top:14px;right:12px;padding:3px 10px;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:600 11px/1.2 var(--font-cond);letter-spacing:.14em;text-transform:uppercase}
 .ul-confetti{position:absolute;left:0;right:0;top:0;height:60%;pointer-events:none;overflow:hidden;z-index:3}
 .ul-confetti i{position:absolute;left:50%;top:34%;width:8px;height:12px;border-radius:2px;background:var(--c);opacity:0;animation:ulconf var(--t) cubic-bezier(.15,.7,.3,1) var(--d) both}
 @keyframes ulin{from{opacity:0;transform:translateY(18px) scale(.93)}to{opacity:1;transform:none}}
@@ -798,6 +799,9 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <button class="btn" id="rkSave">Zapisz nazwę</button>
       <button class="btn danger" id="rkReset">Zeruj postęp</button>
     </div>
+    <h4>Okna gratulacji</h4>
+    <p class="sub">Okno z gratulacjami pojawia się, gdy odblokujesz nowy statek, port, rangę albo rodzaj rejsu. Tu możesz obejrzeć przykłady bez zdobywania punktów.</p>
+    <div class="rk-prof"><button class="btn" id="rkPreview">Pokaż przykłady okien</button></div>
     <p class="sub">Ranking jest na razie lokalny: wyniki są w tej przeglądarce, a „serwer” to warstwa udająca prawdziwy (ten sam interfejs, łatwa do podmiany). Prawdziwy serwer powtórzy przejście z dziennika nastaw i sam policzy czystość.</p>
     <div class="acts"><button class="btn" id="btnRankClose">Zamknij</button></div>
   </div>
@@ -806,6 +810,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 <div id="unlock" hidden>
   <div class="ul-card" id="ulCard" role="dialog" aria-modal="true" aria-labelledby="ulTitle" aria-describedby="ulText" tabindex="-1">
     <div class="ul-art" id="ulArt"></div>
+    <span class="ul-tag" id="ulTag" hidden>Podgląd</span>
     <span class="ul-ribbon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.1l7.1-.7z"/></svg><span id="ulKind"></span></span>
     <div class="ul-confetti" id="ulConf" aria-hidden="true"></div>
     <div class="ul-body">
@@ -3619,6 +3624,7 @@ function initRank() {
   $('#rank').addEventListener('click', (e) => { if (e.target === $('#rank')) closeRank(); });
   $('#rkTabCap').onclick = () => { rankState.tab = 'cap'; renderRank(); };
   $('#rkTabTrack').onclick = () => { rankState.tab = 'track'; renderRank(); };
+  $('#rkPreview').onclick = () => { Unlocks.preview(); };
   $('#rkSave').onclick = () => {
     const nm = $('#rkName').value.trim().slice(0, 24) || 'Kapitan';
     Career.d.name = nm; Career.save(); KapServer.rename(Career.d.id, nm).then(() => { renderCareer(); renderRank(); });
@@ -3707,7 +3713,8 @@ const Unlocks = (() => {
     timer = 0;
     if (!queue.length) { close(); return; }
     cur = queue.shift(); shown++;
-    Career.d.seen = UL.markSeen(Career.d.seen, cur.ids); Career.save(); cur.ids.forEach((i) => pend.delete(i));
+    if (!cur.preview) { Career.d.seen = UL.markSeen(Career.d.seen, cur.ids); Career.save(); cur.ids.forEach((i) => pend.delete(i)); }
+    el.tag.hidden = !cur.preview;
     const opening = el.root.hidden;
     if (opening) { prevFocus = document.activeElement; if (app.run && !app.run.done && !app.paused) { setPaused(true); wasPaused = true; } }
     el.root.hidden = false;
@@ -3725,7 +3732,7 @@ const Unlocks = (() => {
     prevFocus = null;
   }
   function skipAll() {                                // „Pomiń resztę” i Esc: reszta kolejki też zostaje zapisana jako widziana
-    const left = queue.splice(0);
+    const left = queue.splice(0).filter((c) => !c.preview);
     if (left.length) { Career.d.seen = UL.markSeen(Career.d.seen, left.flatMap((c) => c.ids)); Career.save(); left.forEach((c) => c.ids.forEach((i) => pend.delete(i))); }
     close();
   }
@@ -3735,13 +3742,24 @@ const Unlocks = (() => {
     else if (e.key === 'ArrowRight' || e.key === 'Enter') { if (e.target !== el.go && e.target !== el.skip) { e.preventDefault(); next(); } }
     else if (e.key === ' ' && e.target !== el.go && e.target !== el.skip) e.preventDefault();
   }
+  // Podgląd (przycisk w rankingu): przykładowe okna wszystkich rodzajów bez zdobywania punktów; nie zmienia listy widzianych.
+  function preview() {
+    if (el.root && !el.root.hidden) return 0;
+    const s = { prestige: 1e300, mu: 99, career: Career.d }, ds = all(), by = (id) => ds.find((d) => d.id === id), cards = [];
+    const add = (list) => { const c = UL.buildQueue(list.filter(Boolean), s); cards.push(...c); };
+    add([by('rank:3')]); add([by('ship:feeder')]); add([by('load:feeder')]); add([by('port:rtm')]); add(['port:sin', 'port:sha', 'port:gdy'].map(by));
+    for (const d of extra) add([d]);
+    cards.forEach((c) => { c.preview = true; });
+    queue.push(...cards); total = cards.length; shown = 0; next();
+    return cards.length;
+  }
   function init() {
-    Object.assign(el, { root: $('#unlock'), card: $('#ulCard'), art: $('#ulArt'), kind: $('#ulKind'), title: $('#ulTitle'), text: $('#ulText'), chips: $('#ulChips'), dots: $('#ulDots'), count: $('#ulCount'), skip: $('#ulSkip'), go: $('#ulGo'), conf: $('#ulConf') });
+    Object.assign(el, { root: $('#unlock'), card: $('#ulCard'), art: $('#ulArt'), kind: $('#ulKind'), tag: $('#ulTag'), title: $('#ulTitle'), text: $('#ulText'), chips: $('#ulChips'), dots: $('#ulDots'), count: $('#ulCount'), skip: $('#ulSkip'), go: $('#ulGo'), conf: $('#ulConf') });
     if (ART && ART.registerPorts) ART.registerPorts(PORTS);
     el.go.onclick = () => next();
     el.skip.onclick = skipAll;
   }
-  return { init, register, check, next, skipAll, key, catalogue, all, isOpen: () => !!el.root && !el.root.hidden, get queue() { return queue; }, get current() { return cur; } };
+  return { init, register, check, preview, next, skipAll, key, catalogue, all, isOpen: () => !!el.root && !el.root.hidden, get queue() { return queue; }, get current() { return cur; } };
 })();
 
 /* ============================================================

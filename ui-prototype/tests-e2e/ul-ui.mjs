@@ -101,6 +101,22 @@ for (const scheme of ['light', 'dark']) for (const [name, w, h] of VIEWS) {
   // G. zerowanie postępu: stan wyjściowy bez okien
   const g = await K(() => { const k = window.__kap; k.Career.reset(); return { seen: k.Career.d.seen, open: k.Unlocks.isOpen(), pr: k.Career.d.prestige }; });
   ok(Array.isArray(g.seen) && !g.open && g.pr === 0, 'G: reset kariery: stan wyjściowy, bez okien');
+  // H. podgląd z okna rankingu: przykłady wszystkich rodzajów, bez zmiany listy widzianych
+  const seen0 = await K(() => window.__kap.Career.d.seen.length);
+  await K(() => { window.__kap.Unlocks.register([{ id: 'voyage:short', kind: 'voyage', title: 'Rejsy krótkie', text: 'Wypłyń z jednego portu i dopłyń do drugiego.', art: { type: 'poster', key: 'short' }, open: (s) => s.prestige >= 1e6 }]); });   // po przeładowaniu rejestr jest pusty
+  await K(() => window.__kap.openRank());
+  await page.screenshot({ path: OUT + '/ul-ranking-przycisk.png' });
+  await page.click('#rkPreview');
+  await page.waitForFunction(() => window.__kap.Unlocks.isOpen(), null, { timeout: 4000 });
+  a = await state();
+  const tagVis = await K(() => !document.querySelector('#ulTag').hidden);
+  ok(a.open && tagVis && a.q >= 4, 'H: podgląd otwiera okno z plakietką „Podgląd” i kolejką (' + a.q + ' czeka)');
+  const pt = [];
+  for (let i = 0; i < 10; i++) { a = await state(); pt.push(a.kind + ': ' + a.title); await page.screenshot({ path: OUT + '/ul-podglad-' + i + '.png' }).catch(() => {}); if (!a.open) break; await page.keyboard.press('Enter'); await page.waitForTimeout(350); if (!(await state()).open) break; }
+  console.log('  H:', pt.join(' | '));
+  ok(!(await state()).open, 'H: podgląd kończy się zamknięciem okna');
+  ok((await K(() => window.__kap.Career.d.seen.length)) === seen0, 'H: podgląd nie zmienia listy widzianych');
+  ok(pt.some((t) => /Awans/.test(t)) && pt.some((t) => /Nowy statek/.test(t)) && pt.some((t) => /Rejsy z ładunkiem/.test(t)) && pt.some((t) => /Nowy port/.test(t)) && pt.some((t) => /Nowe porty/.test(t)) && pt.some((t) => /Nowy rodzaj rejsu/.test(t)), 'H: w podglądzie są wszystkie rodzaje okien (rejs dopisany z zewnątrz)');
   const errs = logs.filter((l) => /PAGEERROR/.test(l)); ok(!errs.length, 'błędy strony: ' + errs.join('; '));
   await browser.close();
 }

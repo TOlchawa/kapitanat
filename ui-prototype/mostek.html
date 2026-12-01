@@ -416,6 +416,14 @@ select option:disabled{color:var(--muted)}
 .pirbox .btn{width:100%;height:42px;margin-top:6px;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:600;pointer-events:auto}
 .pirbox .btn[aria-pressed="true"]{background:#4aa3df;color:#fff;border-color:#4aa3df}
 .pirbox h3{white-space:normal}
+@media (max-width:639px),(max-height:520px){      /* telefon: kafelek zdarzenia niski (nagłówek, stan, dwa paski), armatki obok; podpowiedź tylko na dużym ekranie */
+  .pirbox{display:grid;grid-template-columns:minmax(0,1fr) 92px;column-gap:10px;align-items:center}
+  .pirbox h3{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pirbox .verdict,.pirbox .pb{grid-column:1}
+  .pirbox .verdict{margin:0 0 2px}
+  .pirbox .btn{grid-column:2;grid-row:2/span 3;width:auto;height:auto;min-height:48px;margin:0;padding:4px 6px;font-size:12px;line-height:1.2;white-space:normal}
+  .pirbox .fc{display:none}
+}
 /* ---- rejsy (zadania złożone) ---- */
 .voy-h{margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .voy-h h3{margin:0 0 4px;font:600 16px var(--font-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -426,6 +434,7 @@ select option:disabled{color:var(--muted)}
 .vnext{margin:12px 0 0}
 .vart{margin:6px 0 4px}
 .vart svg,.voyfin svg{display:block;width:100%;height:auto;border-radius:6px}
+@media (max-height:520px){.vart svg,.voyfin svg{width:auto;max-width:100%;max-height:84px;margin:0 auto}}   /* poziomy telefon: rysunek niski, żeby postęp i przyciski rejsu były na ekranie */
 .voyfin{margin:8px 0}
 .vst{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;padding:0;list-style:none}
 .vst li{font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}

@@ -145,5 +145,45 @@ const banner = (page) => K(page, () => document.querySelector('#banner').textCon
   ok(errs.length === 0, 'brak błędów w konsoli', errs.join(' | '));
   await browser.close();
 }
+// ---------- 9. telefon: kafelek zdarzenia jest niski, nic się nie nakłada, statek widać nad nim ----------
+for (const [T, w, h] of [['telefon 360×654', 360, 654], ['telefon poziom 704×285', 704, 285]]) {
+  const { browser, page, logs } = await open({ w, h, dsf: 1, scheme: 'light', world: true, unlock: false, ctxOptions: { hasTouch: true, isMobile: true } });
+  await page.waitForTimeout(600);
+  const lv = await K(page, () => window.__kap.voyLevels());
+  await K(page, (lv) => { const k = window.__kap; k.Career.d.prestige = k.M.threshold(lv.pirates) * 1.02; k.Career.save(); k.ensureBoard(); k.refreshLocks(); k.renderCareer(); }, lv);
+  await calm(page);
+  await K(page, () => {
+    const k = window.__kap; let v = null;
+    for (let i = 0; i < 200 && !v; i++) { k.rerollVoyages(); v = k.Career.d.voyages.find((x) => x.k === 'pctc' && x.stages.findIndex((s) => s.ev) === x.stages.length - 2); }
+    k.startVoyage(v); const V = k.Career.d.voy; V.i = V.v.stages.findIndex((x) => x.ev); V.roll[V.i] = 0.5; k.Career.save(); k.voyContinue();
+  });
+  await page.waitForTimeout(500);
+  await K(page, () => window.__kap.sailSkip()); await page.waitForTimeout(400);
+  await calm(page);
+  await page.click('#sailPirates'); await page.waitForTimeout(1500);
+  await calm(page); await page.waitForTimeout(300);
+  const S = await K(page, () => {
+    const K = window.__kap, v = K.view, dpr = Math.min(window.devicePixelRatio || 1, 2), s = K.app.s;
+    const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom } : null; };
+    const q = (sel) => rect(document.querySelector(sel));
+    const map = document.querySelector('#map').getBoundingClientRect();
+    const tiles = { hdr: q('.hdr'), hud: q('#hud'), compass: q('#compass'), zoom: q('#zoomctl'), mapctl: q('.mapctl'), berth: q('#berth'), pir: q('#pirBox') };
+    document.querySelectorAll('#touch .tpad').forEach((e, i) => { tiles['pad' + i] = rect(e); });
+    const sx = ((s.y - v.cx) * v.zoom + map.width * dpr / 2 + v.ox) / dpr, sy = ((-s.x - v.cy) * v.zoom + map.height * dpr / 2 + v.oy) / dpr;
+    return { tiles, ship: [sx, sy], vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth, btn: q('#pirCannon'), n: K.app.pir.sk.length };
+  });
+  const keys = Object.keys(S.tiles).filter((k) => S.tiles[k] && k !== 'pir'), bad2 = [];
+  const inter = (a, b) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 2 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 2;
+  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) if (inter(S.tiles[keys[i]], S.tiles[keys[j]])) bad2.push(keys[i] + '×' + keys[j]);
+  const under = keys.filter((k) => S.ship[0] >= S.tiles[k].x && S.ship[0] <= S.tiles[k].r && S.ship[1] >= S.tiles[k].y && S.ship[1] <= S.tiles[k].b);
+  ok(!!S.tiles.pir && S.tiles.pir.h <= 96, T + ': kafelek zdarzenia jest niski (' + (S.tiles.pir && Math.round(S.tiles.pir.h)) + ' px), przycisk armatek obok: ' + JSON.stringify(S.btn));
+  ok(bad2.length === 0, T + ': kafelki się nie nakładają', bad2.join(', '));
+  ok(under.length === 0 && S.ship[0] > 0 && S.ship[0] < S.vw && S.ship[1] > 0 && S.ship[1] < S.vh, T + ': statek widać, nie jest pod żadnym kafelkiem', JSON.stringify({ ship: S.ship.map(Math.round), under }));
+  ok(S.scrollW <= S.vw, T + ': strona nie przewija się poziomo');
+  await page.screenshot({ path: OUT + '/p_' + w + 'x' + h + '.png' });
+  const e2 = logs.filter((l) => (l.startsWith('error') || l.startsWith('PAGEERROR')) && !noise(l));
+  ok(e2.length === 0, T + ': brak błędów w konsoli', e2.join(' | '));
+  await browser.close();
+}
 console.log(bad ? '\nBŁĘDY: ' + bad : '\nWszystko zaliczone');
 process.exit(bad ? 1 : 0);

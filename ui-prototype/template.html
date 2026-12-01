@@ -158,7 +158,18 @@ details.why li::marker{color:var(--accent)}
 .tbtn.tl{border-bottom:3px solid var(--port)}.tbtn.tr{border-bottom:3px solid var(--stbd)}
 .tbtn.ta{border-bottom:3px dashed var(--muted)}.tbtn.tf{border-bottom:3px solid var(--accent)}
 .tbtn.held{background:color-mix(in srgb,var(--accent) 72%,transparent);color:var(--accentfg);border-color:var(--accent)}
-:root[data-touch="on"] .panel{bottom:calc(var(--touch-b,0px) + 2px)}
+/* prawy blok: nad przyciskami maszyny rzędy pomocy bocznej (ster dziobowy, holownik dziobowy i rufowy), tylko dla tego, co statek ma */
+.tcol{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.tugs{display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.tugs[hidden],.trow[hidden]{display:none}
+.trow{display:flex;gap:6px;pointer-events:auto}
+.tbtn.ab{height:max(32px,calc(var(--tb) * .62));flex-direction:row;gap:3px;border-radius:11px}
+.tbtn.ab.tl,.tbtn.ab.tr{border-bottom-width:2px}
+.tbtn.ab svg{width:calc(var(--tb) * .34);height:calc(var(--tb) * .34)}
+.tbtn.ab .aic{width:max(14px,calc(var(--tb) * .3));height:max(14px,calc(var(--tb) * .3))}
+.tbtn.ab .aic .as{fill:var(--assist);stroke:none}
+.tbtn.ab .tv{font-size:11px}
+:root[data-touch="on"] .panel{bottom:calc(var(--panel-b,var(--touch-b,0px)) + 2px)}   /* panel stoi nad przyciskami, a gdy są rzędy pomocy bocznej, to nad nimi */
 :root[data-tb="beside"] .berth{bottom:max(8px,env(safe-area-inset-bottom,0px));left:var(--tpl,0px);right:auto;width:min(308px,calc(100% - var(--tpl,0px) - var(--tpr,0px)))}
 @media (max-height:520px){.tbtn{--tb:44px}.tbtn svg{width:20px;height:20px}.tbtn .tv{font-size:12px}.tbtn .lb{font-size:8px;letter-spacing:0}}
 @media (max-height:520px) and (min-width:640px){.touch{padding-right:calc(var(--dock-r,0px) + var(--ctl-w,0px) + 8px)}}   /* prawy blok stoi obok kolumny kompasu i przycisków mapy */
@@ -179,7 +190,7 @@ details.why li::marker{color:var(--accent)}
 .pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px solid var(--predict);border-radius:2px;vertical-align:-1px}
 .pred .warn td{color:var(--danger)}
 .pred .okc td{color:var(--stbd)}
-.berth{bottom:calc(var(--dock-b,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
+.berth{bottom:calc(var(--dock-b,0px) + var(--berth-x,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
 .berth h3{margin:0 0 4px;font:600 11px var(--font-cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .berth .verdict{margin:0 0 6px;font-weight:600;font-size:13px;line-height:1.25}
 .berth .verdict[data-tone="ok"]{color:var(--stbd)}
@@ -203,14 +214,15 @@ details.why li::marker{color:var(--accent)}
 .lnbtn .btn{height:28px;padding:0 8px;font-size:12px;flex:1 1 auto;pointer-events:auto}   /* karta jest nakładką bez myszy; tylko przyciski łapią klik */
 .lnbtn .btn[hidden]{display:none}
 .berth .fc.lnwarn{color:var(--predict)}
-.compass{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);width:76px;text-align:center}
+.compass{top:calc(var(--oy) + 40px);right:calc(var(--dock-r,0px) + 8px);width:76px;text-align:center}   /* pod zoomem, który stoi w samym rogu */
 .compass svg{display:block;width:76px;height:76px;background:var(--tile);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:50%}
 .compass .wt{font:500 11px var(--font-mono);margin-top:3px;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
 .compass{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* kompas to przycisk widoku z mostka */
 .compass:focus-visible svg{outline:2px solid var(--accent);outline-offset:2px}
 .compass[aria-pressed="true"] svg{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
-.mapctl{top:calc(var(--oy) + 98px);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}
-.mapctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mapctl{top:calc(var(--oy) + 138px);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}
+.zoomctl{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}   /* + i − w prawym górnym rogu mapy */
+.mapctl .btn,.zoomctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
 .scale{bottom:calc(var(--dock-b,0px) + var(--berth-h,0px) + 14px);left:max(8px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
 .scale div{height:6px;border:2px solid var(--fg);border-top:0;margin-bottom:2px}
@@ -387,6 +399,14 @@ select option:disabled{color:var(--muted)}
 .job-line .linkbtn{margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;font-size:12px}
 .job-line .linkbtn:hover{border-color:var(--accent)}
 select:disabled{opacity:.6;cursor:not-allowed}
+/* Rozgrywka (misja): zamiast list stoi zwykła etykieta statku, a załadowanie i rodzaj misji pokazują ikony; w treningu zostają listy */
+.ro{display:none;align-items:center;gap:6px;min-width:0;height:30px;font-weight:600;white-space:nowrap}
+#roShip{overflow:hidden;text-overflow:ellipsis;display:none}
+.ro svg{display:block;height:24px;width:auto;flex:none;color:var(--fg)}
+.ro .anch{color:var(--accent)}
+:root[data-mission="on"] .hdr-sel select{display:none}
+:root[data-mission="on"] .hdr-sel .ro{display:flex}
+:root[data-mission="on"] .hdr-sel #roShip{display:block;line-height:30px}
 @media (max-width:860px){
   .jobs{overflow:visible;flex:none}
   .world-main{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,1fr)}
@@ -414,6 +434,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .hdr-sel .fld{flex:1 1 0;min-width:0}
   .hdr-sel .fld:nth-child(1){flex-grow:1.35}.hdr-sel .fld:nth-child(2){flex-grow:1}.hdr-sel .fld:nth-child(3){flex-grow:1.15}   /* nazwa statku jest najdłuższa */
   .hdr-sel .fld span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :root[data-mission="on"] .hdr-sel .fld:nth-child(n+2){flex:0 0 auto}   /* ikony: tyle miejsca, ile zajmują; reszta należy do nazwy statku */
   .hdr-sel #selShip,.hdr-sel select{width:100%;max-width:100%;padding:0 16px 0 6px;text-overflow:ellipsis}
   .hdr-time{flex-wrap:nowrap;gap:4px;margin-left:0}
   .hdr-time .btn{min-width:28px;padding:0 6px}
@@ -434,8 +455,11 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .compass svg{width:56px;height:56px}
   .compass .wt{font-size:10px;padding:0 3px}
   .compass .wdir{display:none}
-  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 10 przycisków: 3 kolumny × 4 rzędy (koniec pasa przy kompaktowym panelu po prawej), „cały port” na końcu, żeby + i − stały obok siebie */
-  .mapctl #btnFit{order:99}
+  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 8 przycisków: 3 kolumny × 3 rzędy (+ i − stoją osobno w prawym górnym rogu) */
+  .zoomctl{gap:4px}
+  /* kompaktowy panel po prawej zabiera całą prawą kolumnę, a przyrządy lewą: zoom stoi wtedy pod przyrządami przy panelu, a kompas i przyciski mapy o rząd niżej */
+  :root[data-panel="compact"] .zoomctl{top:var(--hud-b,var(--oy))}
+  :root[data-panel="compact"] .compass,:root[data-panel="compact"] .mapctl{top:calc(var(--hud-b,var(--oy)) + 38px)}
   :root[data-panel="full"] .hud{grid-template-columns:repeat(3,auto);gap:2px 10px;padding:5px 8px}
   :root[data-panel="full"] .hud dd{font-size:14px}:root[data-panel="full"] .hud dt{font-size:9px}
   :root[data-panel="full"] .mapctl{grid-template-columns:repeat(5,34px)}
@@ -455,13 +479,14 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .berth h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em}
 }
 @media (max-height:520px) and (min-width:640px){
+  .compass{top:calc(var(--oy) + 34px)}   /* zoom ma tu 30 px wysokości */
   .berth{right:calc(var(--dock-r,0px) + var(--ctl-w,0px) + 8px);width:min(308px,calc(100% - var(--dock-r,0px) - var(--ctl-w,0px) - 16px))}   /* nie wchodzi pod kompas i przyciski mapy */
 }
 @media (max-height:520px){
   .hud{grid-template-columns:repeat(3,auto);gap:2px 8px;padding:4px 6px}.hud div{min-width:0}.hud dd{font-size:12px}.hud dt{font-size:9px;letter-spacing:.05em}
   .compass svg{width:52px;height:52px}.compass .wt{display:none}
-  .mapctl{top:calc(var(--oy) + 58px)}
-  .mapctl .btn{width:30px;height:30px}.mapctl{grid-template-columns:repeat(2,30px);gap:4px}
+  .mapctl{top:calc(var(--oy) + 92px)}
+  .mapctl .btn,.zoomctl .btn{width:30px;height:30px}.mapctl,.zoomctl{grid-template-columns:repeat(2,30px);gap:4px}
 }
 /* minimapa: pod przyrządami po lewej; na pionowym telefonie w lewym dolnym rogu nad skalą (przyrządy zajmują górę, panel prawą kolumnę) */
 .minimap{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));width:184px;height:132px;overflow:hidden;padding:0}
@@ -472,7 +497,9 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .minimap[data-tiny]{visibility:hidden}
 @media (max-height:520px) and (min-width:640px){.minimap{width:128px;height:92px;min-height:0;max-height:calc(100dvh - var(--dock-b,0px) - var(--berth-h,0px) - 39px - var(--hud-b,var(--oy)))}}   /* nie wchodzi na skalę mapy */
 :root[data-scale="off"] .scale{display:none}
-:root[data-ui="min"] .mapctl{top:var(--oy);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: przyciski mapy w rogu */
+:root[data-ui="min"] .zoomctl{top:var(--oy)}
+:root[data-ui="min"] .mapctl{top:calc(var(--oy) + 40px);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: zoom w rogu, pod nim przyciski mapy */
+@media (max-height:520px){:root[data-ui="min"] .mapctl{top:calc(var(--oy) + 34px)}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 
@@ -483,9 +510,9 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">tryb szkoleniowy · port</span></div>
     <button class="btn" id="btnWorld" title="Mapa świata: wybór portu i zadania (W)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M2 9h14M9 2c2.6 2.2 2.6 11.8 0 14M9 2c-2.6 2.2-2.6 11.8 0 14"/></svg><span>Mapa świata</span></button>
     <div class="hdr-sel">
-      <label class="fld"><span>Statek</span><select id="selShip"></select></label>
-      <label class="fld"><span>Załadowanie</span><select id="selLoad"></select></label>
-      <label class="fld"><span>Scenariusz</span><select id="selScen"></select></label>
+      <label class="fld"><span>Statek</span><select id="selShip"></select><div class="ro" id="roShip"></div></label>
+      <label class="fld"><span>Załadowanie</span><select id="selLoad"></select><div class="ro ico" id="roLoad" role="img"></div></label>
+      <label class="fld"><span id="capScen">Scenariusz</span><select id="selScen"></select><div class="ro ico" id="roScen" role="img"></div></label>
     </div>
     <div class="hdr-time">
       <button class="btn" id="btnPause" aria-pressed="false" title="Pauza (spacja)">Pauza</button>
@@ -552,6 +579,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn" id="btnFollow" aria-pressed="true" aria-label="Kamera za statkiem" title="Kamera podąża za statkiem (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="4.5"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/></svg></button>
         <button class="btn" id="btnTouch" aria-pressed="false" aria-label="Sterowanie dotykiem: przyciski nad mapą" title="Sterowanie dotykiem: półprzezroczyste przyciski steru i maszyny nad mapą (K)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h4v5h5v4h-5v5H7v-5H2V7h5z"/></svg></button>
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
+      </div>
+      <div class="ov zoomctl" id="zoomctl" role="group" aria-label="Zoom mapy">
         <button class="btn" id="btnZin" aria-label="Przybliż" title="Przybliż (+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
         <button class="btn" id="btnZout" aria-label="Oddal" title="Oddal (−)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
       </div>
@@ -563,10 +592,29 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <button type="button" class="tbtn tmid" id="tMid"><span class="tv" id="tRud">0°</span><span class="lb">prosto</span></button>
           <button type="button" class="tbtn tr" id="tRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="lb">prawo</span></button>
         </div>
-        <div class="tpad" role="group" aria-label="Maszyna">
-          <button type="button" class="tbtn ta" id="tAstern" aria-label="Maszyna wstecz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><span class="lb">wstecz</span></button>
-          <button type="button" class="tbtn tmid" id="tStop"><span class="tv" id="tSpd">0,0</span><span class="lb">stop</span></button>
-          <button type="button" class="tbtn tf" id="tAhead" aria-label="Maszyna naprzód"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><span class="lb">naprzód</span></button>
+        <div class="tcol">
+          <div class="tugs" id="tugs" role="group" aria-label="Pomoc boczna: ster dziobowy i holowniki" hidden>
+            <div class="trow" id="tgThr" hidden>
+              <button type="button" class="tbtn ab tl" id="aThrL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button type="button" class="tbtn ab tmid" id="aThrM"><svg class="aic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><path d="M2 9h20M5 6.5L2 9l3 2.5M19 6.5L22 9l-3 2.5" class="aa"/></svg><span class="tv" id="aThrV">0</span></button>
+              <button type="button" class="tbtn ab tr" id="aThrR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <div class="trow" id="tgBow" hidden>
+              <button type="button" class="tbtn ab tl" id="aBowL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button type="button" class="tbtn ab tmid" id="aBowM"><svg class="aic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><rect class="as" x="18" y="4.5" width="5" height="8" rx="1.8"/></svg><span class="tv" id="aBowV">0</span></button>
+              <button type="button" class="tbtn ab tr" id="aBowR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <div class="trow" id="tgStern" hidden>
+              <button type="button" class="tbtn ab tl" id="aSternL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button type="button" class="tbtn ab tmid" id="aSternM"><svg class="aic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><rect class="as" x="18" y="13" width="5" height="8" rx="1.8"/></svg><span class="tv" id="aSternV">0</span></button>
+              <button type="button" class="tbtn ab tr" id="aSternR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </div>
+          <div class="tpad" role="group" aria-label="Maszyna">
+            <button type="button" class="tbtn ta" id="tAstern" aria-label="Maszyna wstecz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><span class="lb">wstecz</span></button>
+            <button type="button" class="tbtn tmid" id="tStop"><span class="tv" id="tSpd">0,0</span><span class="lb">stop</span></button>
+            <button type="button" class="tbtn tf" id="tAhead" aria-label="Maszyna naprzód"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><span class="lb">naprzód</span></button>
+          </div>
         </div>
       </div>
     </section>
@@ -736,7 +784,13 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <ul>
       <li>Mapa portu zajmuje cały ekran, a pasek u góry (statek, załadowanie, scenariusz, czas), przyrządy i predykcja oraz panel sterowania to <b>półprzezroczyste kafelki</b> nad nią.</li>
       <li>W kolumnie przycisków przy mapie: oko (<kbd>I</kbd>) ukrywa wszystkie kafelki naraz, żeby została sama mapa; przycisk z paskiem (<kbd>T</kbd>) chowa pasek u góry; przycisk z zegarem (<kbd>Y</kbd>) chowa przyrządy i tabelę predykcji; przycisk panelu (<kbd>P</kbd>) przełącza panel: pełny, kompaktowy, ukryty.</li>
+      <li><b>+ i −</b> (zoom) stoją osobno, w prawym górnym rogu mapy; pod nimi są kompas i reszta przycisków mapy. Przytrzymanie przybliża albo oddala płynnie.</li>
       <li>Kamera wyśrodkowuje statek w tej części mapy, której kafelki nie zasłaniają. Wybór kafelków i trybu panelu jest zapamiętany w przeglądarce. Na telefonie w pionie panel startuje jako kompaktowy, a pełny panel wysuwa się od dołu.</li>
+    </ul>
+    <h4>Sterowanie dotykiem</h4>
+    <ul>
+      <li>Przycisk z krzyżakiem przy mapie (albo <kbd>K</kbd>) włącza półprzezroczyste przyciski przy dolnej krawędzi: po lewej ster (lewo, prosto, prawo), po prawej maszyna (wstecz, stop, naprzód). Panel sterowania się wtedy chowa.</li>
+      <li>Jeśli statek ma ster dziobowy albo holowniki, <b>tuż nad przyciskami maszyny</b> (w prawym dolnym rogu mapy) pojawiają się rzędy: ster dziobowy, holownik dziobowy i holownik rufowy. Każdy rząd to lewo, wartość i prawo: dotknięcie zmienia nastawę o 25 %, przytrzymanie dociąga, a środkowy przycisk zeruje. Rzędy są tylko dla tych urządzeń, które statek ma.</li>
     </ul>
     <h4>Mapa świata i porty</h4>
     <ul>
@@ -748,6 +802,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <h4>Misje</h4>
     <ul>
       <li>Na ekranie startowym i w zakładce <b>Misje</b> mapy świata masz <b>4 losowe misje</b> do wyboru. Losują się spośród statków i manewrów, które masz już odblokowane, więc trudniejsze porty i statki pojawiają się dopiero przy odpowiednio dużym prestiżu. Przycisk <b>Losuj nowe</b> wymienia całą czwórkę.</li>
+      <li>Na misji pasek u góry pokazuje zamiast list <b>zwykłą etykietę statku</b> i dwie ikony: <b>ikona statku</b> mówi o załadowaniu (cała zamalowana z ładunkiem na pokładzie: załadowany; sam kontur: balast, bez ładunku), a <b>ikona misji</b> o rodzaju manewru. Strzałka od symbolu portu (kotwicy) to wyjście z portu, strzałka do niego to dokowanie (wejście i dobicie), a strzałka między dwoma brzegami to przejście toru. Najechanie albo przytrzymanie pokazuje opis. W treningu (bez misji) zostają zwykłe listy.</li>
       <li>Misja to jeden manewr (wejście do portu, wyjście z portu albo przejście toru) opatrzony trasą <b>z–do</b>: co statek wiezie, ile i za ile. Rozgrywasz tylko manewr w porcie na mapie, a reszta trasy jest opisem. Zapłata zależy od ilości ładunku, odległości i rodzaju statku; rejs w balaście płaci tylko za podstawienie (20% stawki).</li>
       <li>Motorówka i barka rzeczna pływają wyłącznie z portu do portu na rzece: rzeka musi mieć w grze mapę portu (Hamburg, Rotterdam, Nowy Jork, Gdańsk), a drugi koniec trasy, rzeczny port, leży gdziekolwiek wzdłuż niej. Małe statki morskie (kutry, holownik) pływają między portem a sąsiednimi przystaniami. Kabotażowiec i feeder mają ograniczony zasięg, duże statki płyną gdziekolwiek, także przez Sueski i Panamski.</li>
       <li>Po zaliczeniu misji dostajesz kasę (stawka razy od połowy do całości, zależnie od czystości). <b>Kasa na razie niczego nie kupi</b>: liczą się tylko punkty prestiżu. Cofnięcie czasu i zmiana wiatru unieważniają wypłatę i punkty, a misja zostaje na liście.</li>
@@ -1711,8 +1766,35 @@ function touchNu(dir) {
     setNu(next);
   };
 }
+// Pomoc boczna (ster dziobowy, holownik dziobowy i rufowy): rząd lewo / zerowanie z wartością / prawo, tylko dla urządzeń, które statek ma.
+// Dotknięcie zmienia nastawę o 25 % (jak klawisze Z X N M Q E), przytrzymanie dociąga co 5–10 %; środek zeruje.
+const ASSIST = [
+  { k: 'thr', row: '#tgThr', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: 'Ster dziobowy', has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v) },
+  { k: 'bow', row: '#tgBow', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: 'Holownik dziobowy', has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v) },
+  { k: 'stern', row: '#tgStern', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: 'Holownik rufowy', has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v) },
+];
+const assistStep = (n) => (n === 0 ? 0.25 : n === 1 ? 0.05 : 0.1);
+function touchAssist(a, dir) { return (n) => a.set(Math.round((a.get() + dir * assistStep(n)) * 100) / 100); }
+function syncAssist() {
+  const sh = app.ship; if (!sh || !$('#tugs')) return;
+  const g = tugGroups(sh); let any = false, changed = false;
+  for (const a of ASSIST) {
+    const on = a.has(sh, g), row = $(a.row); any = any || on;
+    if (row.hidden === on) { row.hidden = !on; changed = true; }
+    if (!on) continue;
+    const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? 'L' : 'P') + Math.abs(v);
+    $(a.V).textContent = txt;
+    $(a.L).setAttribute('aria-label', a.name + ' w lewo (teraz ' + txt + ' %)'); $(a.R).setAttribute('aria-label', a.name + ' w prawo (teraz ' + txt + ' %)');
+    $(a.M).setAttribute('aria-label', a.name + ': zeruj (teraz ' + (v === 0 ? '0' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v)) + ' %)');
+    $(a.M).title = a.name + ': ' + (v === 0 ? 'wyłączony' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v) + ' %') + '. Kliknij, aby wyzerować';
+    $(a.L).title = a.name + ': w lewo (dotknięcie 25 %, przytrzymanie dociąga)'; $(a.R).title = a.name + ': w prawo (dotknięcie 25 %, przytrzymanie dociąga)';
+  }
+  const tg = $('#tugs'); if (tg.hidden === any) { tg.hidden = !any; changed = true; }
+  if (changed) layoutTiles();      // wysokość bloku przycisków się zmieniła
+}
 function syncTouch() {
   if (!$('#tRud') || !app.ship) return;
+  syncAssist();
   const cur = steerCur(), rot = steerRot(), kn = app.nu * app.ship.vD / KN;
   $('#tRud').textContent = cur === 0 ? '0°' : (cur < 0 ? 'L ' : 'P ') + (Number.isInteger(cur) ? f0 : f1).format(Math.abs(cur)) + (rot ? '' : '°');
   $('#tSpd').textContent = (kn < 0 ? '−' : '') + (Math.abs(kn) < 9.95 ? f1 : f0).format(Math.abs(kn));
@@ -1727,11 +1809,10 @@ function setTouch(v, remember = true) {
   if (remember) { try { localStorage.setItem('kap.touch', v ? 'on' : 'off'); } catch (e) { /* bez zapamiętania */ } }
   layoutTiles(); syncTouch();
 }
-// Maksimum mapy: po włączeniu trybu panel znika, chyba że statek ma ster dziobowy albo holowniki, których nie ma w przyciskach
+// Maksimum mapy: po włączeniu trybu panel znika (ster dziobowy i holowniki mają własne rzędy przycisków nad maszyną)
 function touchPanel() {
   if (!app.ship) return;
-  const g = tugGroups(app.ship);
-  setPanel(app.ship.thrusterF > 0 || g.nF + g.nA > 0 ? 'compact' : 'hidden');
+  setPanel('hidden');
 }
 let touchAuto = false;                                     // tryb włączył się sam (pierwsze wejście na telefonie): panel ustawia boot() po załadowaniu statku
 function toggleTouch() {
@@ -1744,6 +1825,10 @@ function initTouch() {
   holdRepeat($('#tMid'), (n) => { if (!n) setRudder(0); });
   holdRepeat($('#tAstern'), touchNu(-1)); holdRepeat($('#tAhead'), touchNu(1));
   holdRepeat($('#tStop'), (n) => { if (!n) setNu(0); });
+  for (const a of ASSIST) {
+    holdRepeat($(a.L), touchAssist(a, -1), { every: 110 }); holdRepeat($(a.R), touchAssist(a, 1), { every: 110 });
+    holdRepeat($(a.M), (n) => { if (!n) a.set(0); });
+  }
   $('#btnTouch').onclick = toggleTouch;
   let tm = null; try { tm = localStorage.getItem('kap.touch'); } catch (e) { /* pamięć niedostępna */ }
   const phone = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) && Math.min(window.innerWidth, window.innerHeight) < 600;   // na telefonie domyślnie włączone
@@ -1786,11 +1871,16 @@ function layoutTiles() {
   let top = hb;
   if (small && !min) for (const e of (portrait ? [hud, $('#compass'), $('.mapctl')] : [hud])) if (e && e.offsetParent !== null) top = Math.max(top, Math.ceil(e.getBoundingClientRect().bottom) + 6);
   let side = 0;                                   // kolumna kompasu i przycisków mapy przy prawej krawędzi (poza pionowym telefonem, gdzie stoją po lewej)
-  if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
+  if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl'), $('#zoomctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
   R.style.setProperty('--ctl-w', side + 'px');
   // przyciski dotykowe stoją przy dolnej krawędzi, więc wszystko, co jest u dołu (panel, predykcja, karta dobijania, skala, kamera), leży nad nimi
-  const tp = $('#touch'), touchB = R.dataset.touch === 'on' && tp ? Math.max(0, Math.ceil(vh - tp.getBoundingClientRect().top) + 6) : 0;
+  // (wysokość bierzemy z samych bloków ster / maszyna, bez rzędów pomocy bocznej, które stoją nad maszyną po prawej)
+  const pads = R.dataset.touch === 'on' ? [...document.querySelectorAll('#touch .tpad')] : [];
+  const touchB = pads.length ? Math.max(0, Math.ceil(vh - Math.min(...pads.map((e) => e.getBoundingClientRect().top))) + 6) : 0;
   R.style.setProperty('--touch-b', touchB + 'px');
+  const tg = $('#tugs'), tgOn = pads.length > 0 && !!tg && !tg.hidden, tgr = tgOn ? tg.getBoundingClientRect() : null;
+  const tugB = tgOn ? Math.max(touchB, Math.ceil(vh - tgr.top) + 6) : touchB;     // dolna krawędź wolnego miejsca nad rzędami pomocy bocznej
+  R.style.setProperty('--panel-b', tugB + 'px');
   let dockR = 0, dockB = 0;
   if (!min && R.dataset.panel !== 'hidden') {
     const pr = panel.getBoundingClientRect();
@@ -1799,11 +1889,14 @@ function layoutTiles() {
   // krótki ekran poziomo z przyciskami dotykowymi: karta dobijania stoi w rzędzie przycisków, między lewym a prawym blokiem, a nie nad nimi (nie ma na to wysokości)
   const bd = $('#berth'), bv = !min && small && bd && !bd.hidden, beside = bv && touchB > 0 && vh < 520 && vw >= 640;
   if (beside) {
-    const l = $('#touch .tpad:first-child').getBoundingClientRect(), r = $('#touch .tpad:last-child').getBoundingClientRect();
+    const l = pads[0].getBoundingClientRect(), r = pads[pads.length - 1].getBoundingClientRect();
     R.style.setProperty('--tpl', Math.ceil(l.right + 8) + 'px'); R.style.setProperty('--tpr', Math.ceil(vw - r.left + 8) + 'px');
   }
   R.dataset.tb = beside ? 'beside' : 'above';
-  const bh = !bv ? 0 : beside ? 0 : Math.ceil(bd.getBoundingClientRect().height) + 8;
+  // karta dobijania (prawy dolny róg) wchodzi na rzędy pomocy bocznej, gdy leży nad nimi poziomo: wtedy stoi nad nimi (--berth-x)
+  const bx = bv && !beside && tgOn && vw - dockR - 8 > tgr.left ? Math.max(0, tugB - Math.max(dockB, touchB)) : 0;
+  R.style.setProperty('--berth-x', bx + 'px');
+  const bh = !bv ? 0 : beside ? 0 : Math.ceil(bd.getBoundingClientRect().height) + 8 + bx;
   R.style.setProperty('--berth-h', bh + 'px');   // skala stoi nad kartą dobijania
   dockB = Math.max(dockB, touchB);                 // panel dolny już stoi nad przyciskami (bottom: --touch-b), więc to nie sumuje się
   R.style.setProperty('--dock-r', dockR + 'px'); R.style.setProperty('--dock-b', dockB + 'px');
@@ -3213,8 +3306,33 @@ function applyLock() {
   document.documentElement.dataset.mission = on ? 'on' : 'off';
   for (const q of Object.keys(LOCKED)) { const e = $(q); if (e) { e.disabled = on; e.title = on ? 'Zablokowane na czas misji' : LOCKED[q]; } }
   const wl = $('#windLock'); if (wl) wl.hidden = !on;
+  if (on) renderGameHdr(); else { const cap = $('#capScen'); if (cap) cap.textContent = 'Scenariusz'; }
 }
 function abandonJob() { app.job = null; renderJobLine(); }
+/* ---- Nagłówek w rozgrywce: etykieta i ikony zamiast list (statek, załadowanie, rodzaj misji) ---- */
+// Statek z boku: załadowany = cały zamalowany (z kontenerami na pokładzie), w balaście = sam kontur (pusty pokład).
+const icoShip = (laden) => '<svg viewBox="0 0 44 24" aria-hidden="true">'
+  + (laden ? '<path fill="currentColor" d="M3 12H8V6H15V12H41L36 20H7Z"/><path fill="currentColor" d="M18 7h6v5h-6zM25 7h6v5h-6zM32 7h5v5h-5z"/>'
+           : '<path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M3 12H8V6H15V12H41L36 20H7Z"/>')
+  + '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M1.5 22.6q2-1.6 4 0t4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 3 0"/></svg>';
+// Symbol portu: kotwica (kółko 0–24 w poziomie, przesunięte o dx); strzałka jedzie zawsze w prawo.
+const icoAnchor = (dx) => '<g class="anch" transform="translate(' + dx + ' 0)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M7.5 11.5h9M4.5 14.5c.6 4 3.7 6.5 7.5 6.5s6.9-2.5 7.5-6.5"/></g>';
+const icoArrow = (x0, x1) => '<path d="M' + x0 + ' 12H' + x1 + 'M' + (x1 - 6) + ' 6.5L' + x1 + ' 12l-' + 6 + ' 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+const MAN_ICO = {
+  exit: '<svg viewBox="0 0 56 24" aria-hidden="true">' + icoAnchor(0) + icoArrow(26, 53) + '</svg>',      // strzałka odchodzi od symbolu portu
+  dock: '<svg viewBox="0 0 56 24" aria-hidden="true">' + icoArrow(3, 30) + icoAnchor(32) + '</svg>',      // strzałka dochodzi do symbolu portu
+  transit: '<svg viewBox="0 0 56 24" aria-hidden="true"><path d="M2 3.5h52v3H2zM2 17.5h52v3H2z" fill="currentColor" opacity=".55"/>' + icoArrow(5, 51) + '</svg>',   // tor między dwoma brzegami, strzałka przez niego
+};
+const MAN_TITLE = { dock: 'Dokowanie: wejście do portu i dobicie do nabrzeża', exit: 'Wyjście z portu', transit: 'Przejście toru (kanał, rzeka, wejście)' };
+function renderGameHdr() {
+  const j = app.job, e = j && CAT.get(j.key); if (!e) return;
+  const name = SHIP_NAMES[app.shipKey], laden = app.loading === 'laden', port = (PORT && PORT.name) || '';
+  const set = (q, html, label) => { const el = $(q); if (!el) return; if (html != null && el._h !== html) { el.innerHTML = html; el._h = html; } if (label != null) { el.title = label; el.setAttribute('aria-label', label); } };
+  $('#roShip').textContent = name; $('#roShip').title = 'Statek: ' + name;
+  set('#roLoad', icoShip(laden), laden ? 'Załadowany: pełny ładunek' : 'W balaście: bez ładunku');
+  set('#roScen', MAN_ICO[e.type] || '', (MAN_TITLE[e.type] || e.type) + (port ? ' · ' + port : ''));
+  const cap = $('#capScen'); if (cap) cap.textContent = 'Misja';
+}
 function renderJobLine() {
   const el = $('#jobLine'), j = app.job; if (!el) return;
   el.hidden = !j;

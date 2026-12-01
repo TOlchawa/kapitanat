@@ -187,11 +187,12 @@ const state = (page) => page.evaluate(() => { const a = window.__kap.app; return
   ok(/Zwrot/.test(await A(page, () => document.querySelector('#tRight').getAttribute('aria-label'))), 'barka: opis przycisku mówi o zwrocie');
   await click(page, '#tMid'); st = await state(page); ok(st.rot === 0, 'barka: „prosto” zeruje zwrot');
   await load(page, 'pctc', 'ham'); await page.waitForTimeout(300);
-  await page.keyboard.press('k'); await page.keyboard.press('k'); await page.waitForTimeout(300);   // wyłącz i włącz: statek z holownikami zostawia panel
+  await page.keyboard.press('k'); await page.keyboard.press('k'); await page.waitForTimeout(300);   // wyłącz i włącz: holowniki i ster dziobowy mają własne przyciski, więc panel też znika
   const ds = await A(page, () => ({ ...document.documentElement.dataset }));
-  ok(ds.touch === 'on' && ds.panel === 'compact', 'dotyk: statek z holownikami i sterem dziobowym zostawia kompaktowy panel (jest tam to, czego nie ma w przyciskach)', JSON.stringify(ds));
-  const pn = await rect(page, '.panel'), tb = await rect(page, '#tAhead');
-  ok(pn && tb && pn.b <= tb.y + 1, 'dotyk: panel stoi nad przyciskami (' + Math.round(pn.b) + ' ≤ ' + Math.round(tb.y) + ')');
+  ok(ds.touch === 'on' && ds.panel === 'hidden', 'dotyk: statek z holownikami i sterem dziobowym też chowa panel (mają własne rzędy przycisków nad maszyną, zob. assist-ui.mjs)', JSON.stringify(ds));
+  await page.keyboard.press('p'); await page.keyboard.press('p'); await page.waitForTimeout(500);   // ukryty → pełny → kompaktowy: panel ręcznie otwarty stoi nad przyciskami i rzędami pomocy bocznej
+  const pn = await rect(page, '.panel'), tb = await rect(page, '#tAhead'), tg = await rect(page, '#tugs');
+  ok(pn && tb && tg && pn.b <= tg.y + 1 && pn.b <= tb.y + 1, 'dotyk: panel otwarty ręcznie stoi nad rzędami pomocy bocznej (' + Math.round(pn.b) + ' ≤ ' + Math.round(tg.y) + ')');
   ok(logs.filter((l) => !noise(l)).length === 0, 'barka: brak błędów w konsoli', logs.filter((l) => !noise(l)).join(' | '));
   await browser.close();
 }

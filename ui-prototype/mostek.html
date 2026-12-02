@@ -4210,6 +4210,82 @@ function drawVessels(g) {
   }
 }
 
+/* Znacznik statku przy dużym oddaleniu i neutralne wektory ruchu (propozycje wyglądu A–D; wybór: __kap.setMark('A'…'D'|'off') albo ?znacznik=B).
+   Powód: z daleka kadłub ma kilka pikseli, a wypełniony niebieski grot wektora ruchu wygląda jak statek, więc gracz myli ich położenie.
+   Znacznik ma stały rozmiar na ekranie i pojawia się płynnie, gdy kadłub jest krótszy niż ok. 40 px (w pełni poniżej 24 px); wektory są cienkie, w kolorze tekstu, bez wypełnionego grotu. */
+const MARK_STYLES = {
+  A: { name: 'Sylwetka', head: 'tick', pred: 'neutral', r0: 9 },
+  B: { name: 'Pierścień', head: 'dot', pred: 'amber', r0: 13 },
+  C: { name: 'Kropka z kursem', head: 'comet', pred: 'amber', r0: 20 },
+  D: { name: 'Celownik', head: 'chev', pred: 'amber', r0: 15 },
+};
+let markKey = 'A';
+try { const q = new URLSearchParams(location.search).get('znacznik'); if (q && (MARK_STYLES[q] || q === 'off')) markKey = q; } catch (e) { /* bez adresu */ }
+function setMark(k) { if (MARK_STYLES[k] || k === 'off') markKey = k; }
+const markStyle = () => MARK_STYLES[markKey] || null;
+const isDarkSea = () => { const c = pal.sea; return (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000 < 110; };
+// 0 = kadłub jest duży i wystarcza, 1 = kadłub ma najwyżej 24 px i znacznik jest w pełni widoczny
+function markAmt(ship) { if (!markStyle()) return 0; const Lpx = ship.L / view.px; return Math.max(0, Math.min(1, (40 - Lpx) / 16)); }
+
+// Wektor ruchu: cienka linia w kolorze tekstu. Głowa zależy od propozycji, ale nigdy nie jest wypełnionym grotem.
+function vecDraw(g, x0, y0, x1, y1, w, al) {
+  const px = view.px, st = markStyle() || MARK_STYLES.A, col = pal.fg;
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < 1e-6) return;
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  if (st.head === 'comet') {            // ogon gaśnie ku końcowi, więc czubek nie przypomina statku
+    const N = 12;
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N;
+      g.lineStyle(px * w, col, al * Math.pow(1 - t0, 1.3));
+      g.lineBetween(x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1);
+    }
+    return;
+  }
+  g.lineStyle(px * w, col, al);
+  if (st.head === 'dot') {              // linia kropkowana i pusty kółeczek na końcu
+    dashLine(g, [{ x: x0, y: y0 }, { x: x1, y: y1 }], px * w * 1.1, px * w * 2.4);
+    g.lineStyle(px * 1.4, col, al); g.strokeCircle(x1, y1, px * 3);
+    return;
+  }
+  g.lineBetween(x0, y0, x1, y1);
+  if (st.head === 'tick') g.lineBetween(x1 + nx * px * 4.5, y1 + ny * px * 4.5, x1 - nx * px * 4.5, y1 - ny * px * 4.5);   // poprzeczka na końcu
+  else {                                // otwarty szewron (dwie kreski, bez wypełnienia)
+    const hl = px * 7, hw = px * 3.8;
+    g.lineBetween(x1, y1, x1 - ux * hl + nx * hw, y1 - uy * hl + ny * hw); g.lineBetween(x1, y1, x1 - ux * hl - nx * hw, y1 - uy * hl - ny * hw);
+  }
+}
+
+// Znacznik statku: stały rozmiar na ekranie (w pikselach CSS), nad kadłubem i wektorami.
+function drawMark(g, ship, s) {
+  const ma = markAmt(ship); if (ma < 0.02) return;
+  const px = view.px, dark = isDarkSea(), fill = dark ? 0xffffff : 0x0b1f2a, edge = dark ? 0x04121a : 0xffffff;
+  const P = (x, y) => bw(s, x * px, y * px), c = P(0, 0), pts = (a) => a.map(([x, y]) => P(x, y));
+  const seg = (a, b, w) => { const p = P(a[0], a[1]), q = P(b[0], b[1]); g.lineStyle(px * (w + 2.4), edge, 0.5 * ma); g.lineBetween(p.x, p.y, q.x, q.y); g.lineStyle(px * w, fill, ma); g.lineBetween(p.x, p.y, q.x, q.y); };
+  const chev = (k) => pts([[9 * k, 0], [-7 * k, 6.2 * k], [-3.4 * k, 0], [-7 * k, -6.2 * k]]);
+  const hullM = (k) => pts([[11 * k, 0], [2 * k, 5 * k], [-9 * k, 5 * k], [-9 * k, -5 * k], [2 * k, -5 * k]]);    // sylwetka statku: dziób szpic, rufa prosta
+  if (markKey === 'A') {                // powiększona sylwetka statku (dziób szpic), jasna z ciemnym obrysem
+    const h = hullM(1);
+    g.fillStyle(fill, ma); g.fillPoints(h, true, true); g.lineStyle(px * 1.8, edge, ma); g.strokePoints(h, true, true);
+  } else if (markKey === 'B') {         // pierścień wokół statku (kadłub widać w środku) i kreska kursu
+    g.lineStyle(px * 5.2, edge, 0.5 * ma); g.strokeCircle(c.x, c.y, px * 9);
+    g.lineStyle(px * 2, fill, ma); g.strokeCircle(c.x, c.y, px * 9);
+    seg([9, 0], [15, 0], 2.2);
+    g.fillStyle(fill, ma); g.fillCircle(c.x, c.y, px * 1.8);
+  } else if (markKey === 'C') {         // kropka pozycji ze strzałką kursu na obrzeżu (jak „moja lokalizacja” na mapach), w kolorze akcentu
+    g.fillStyle(pal.accent, 0.22 * ma); g.fillCircle(c.x, c.y, px * 13);
+    const t = pts([[17, 0], [8, -5.8], [8, 5.8]]);
+    g.fillStyle(pal.accent, ma); g.fillTriangle(t[0].x, t[0].y, t[1].x, t[1].y, t[2].x, t[2].y);
+    g.lineStyle(px * 1.6, 0xffffff, ma); g.strokePoints(t, true, true);
+    g.fillStyle(0xffffff, ma); g.fillCircle(c.x, c.y, px * 7);
+    g.fillStyle(pal.accent, ma); g.fillCircle(c.x, c.y, px * 5);
+  } else if (markKey === 'D') {         // celownik: cztery narożniki wokół małego szewronu, obrócone z kadłubem
+    const k = 11, a = 5.5;
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { seg([sx * k, sy * (k - a)], [sx * k, sy * k], 2.2); seg([sx * k, sy * k], [sx * (k - a), sy * k], 2.2); }
+    const h = hullM(0.62);
+    g.fillStyle(fill, ma); g.fillPoints(h, true, true); g.lineStyle(px * 1.2, edge, ma); g.strokePoints(h, true, true);
+  }
+}
+
 function drawShipBody(g, ship, s, ghost) {
   const hullPts = bodyPts(s, ship.outline);
   const a = ghost ? ghost.alpha : 1;
@@ -4229,17 +4305,18 @@ function drawShipBody(g, ship, s, ghost) {
       g.fillStyle(pal.deck, 0.75); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half), true, true);
     }
   }
-  // światła burtowe
-  const lp = bw(s, 0.3 * ship.L, -half * 0.9), ls = bw(s, 0.3 * ship.L, half * 0.9);
-  g.fillStyle(pal.port, 1); g.fillCircle(lp.x, lp.y, view.px * 3.4); g.fillStyle(pal.stbd, 1); g.fillCircle(ls.x, ls.y, view.px * 3.4);
+  // światła burtowe (przy znaczniku z daleka znikają, bo są większe niż kadłub i zasłaniają znacznik)
+  const lp = bw(s, 0.3 * ship.L, -half * 0.9), ls = bw(s, 0.3 * ship.L, half * 0.9), la = 1 - markAmt(ship);
+  if (la > 0.05) { g.fillStyle(pal.port, la); g.fillCircle(lp.x, lp.y, view.px * 3.4); g.fillStyle(pal.stbd, la); g.fillCircle(ls.x, ls.y, view.px * 3.4); }
   return hullPts;
 }
 
 function drawRudder(g, ship, s, ctlRud) {
-  const len = Math.max(9, ship.L * 0.045), x = -0.5 * ship.L;
+  const len = Math.max(9, ship.L * 0.045), x = -0.5 * ship.L, ra = 1 - markAmt(ship);
+  if (ra < 0.05) return;                 // z daleka niebieska kreska steru zlewa się z kadłubem i znacznikiem
   const blade = (d, alpha, w) => {
     const p0 = bw(s, x, 0), p1 = bw(s, x - len * Math.cos(d), -len * Math.sin(d));
-    g.lineStyle(view.px * w, pal.accent, alpha); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+    g.lineStyle(view.px * w, pal.accent, alpha * ra); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
   };
   blade(ctlRud * DEG, 0.45, 2);
   blade(s.rudder, 1, 4);
@@ -4293,6 +4370,7 @@ function drawLateral(g, ship, s) {
     const p0 = bw(s, bx, 0), p1 = bw(s, bx, Math.sign(vb));
     const dx = p1.x - p0.x, dy = p1.y - p0.y;
     const len = px * Math.min(120, Math.abs(vb) * 160);
+    if (markStyle()) { vecDraw(g, p0.x, p0.y, p0.x + dx * len, p0.y + dy * len, 1.4, 0.55 * (1 - markAmt(ship))); continue; }
     g.lineStyle(px * 2.4, pal.accent, 1); g.fillStyle(pal.accent, 1);
     arrow(g, p0.x, p0.y, p0.x + dx * len, p0.y + dy * len, px * 5, px * 9);
   }
@@ -4302,12 +4380,16 @@ function drawLateral(g, ship, s) {
 function drawMotion(g, ship, s) {
   const V = Math.hypot(s.u, s.v); if (V < 0.05) return;
   const astern = s.u < -0.05, px = view.px;
-  const lenPx = 18 + Math.min(70, V / KN * 5), lenM = lenPx * px;
-  const p0 = bw(s, 0, 0), p1 = bw(s, s.u / V * lenM, s.v / V * lenM);
-  g.lineStyle(px * 2.6, pal.accent, 0.95); g.fillStyle(pal.accent, 0.95);
-  arrow(g, p0.x, p0.y, p1.x, p1.y, px * 6, px * 12);
+  const lenPx = 18 + Math.min(70, V / KN * 5), lenM = lenPx * px, st = markStyle();
+  const r0 = st ? st.r0 * markAmt(app.ship) * px : 0;          // wektor zaczyna się tuż za znacznikiem, nie pod nim
+  const p0 = bw(s, s.u / V * r0, s.v / V * r0), p1 = bw(s, s.u / V * (r0 + lenM), s.v / V * (r0 + lenM));
+  if (st) vecDraw(g, p0.x, p0.y, p1.x, p1.y, 1.8, 0.85);
+  else {
+    g.lineStyle(px * 2.6, pal.accent, 0.95); g.fillStyle(pal.accent, 0.95);
+    arrow(g, p0.x, p0.y, p1.x, p1.y, px * 6, px * 12);
+  }
   if (astern) {
-    const tip = bw(s, s.u / V * (lenM + 16 * px), s.v / V * (lenM + 16 * px));
+    const tip = bw(s, s.u / V * (r0 + lenM + 16 * px), s.v / V * (r0 + lenM + 16 * px));
     putLabel('WSTECZ ' + f1.format(V / KN) + ' kn', tip.x, tip.y, 'ast', 0, 0);
   }
 }
@@ -4337,10 +4419,11 @@ function drawPrediction(g) {
   const P = app.pred, ship = app.ship; if (!P) return;
   const px = view.px;
   const path = P.path.map((p) => WX(p.x, p.y));
-  g.lineStyle(px * 1.6, pal.predict, 0.7);
+  const st = markStyle(), neutral = st && st.pred === 'neutral', pc = neutral ? pal.fg : pal.predict;     // tor: w propozycjach bardziej stonowany; kontury za 30/60/90 s zostają bursztynowe
+  g.lineStyle(px * (st ? 1.3 : 1.6), pc, st ? (neutral ? 0.42 : 0.55) : 0.7);
   dashLine(g, path, px * 8, px * 6);
   // znaczniki co 10 s
-  g.fillStyle(pal.predict, 0.8);
+  g.fillStyle(pc, st ? (neutral ? 0.5 : 0.65) : 0.8);
   P.path.forEach((p, i) => { if (p.t > 0 && p.t % 10 === 0 && p.t % 30 !== 0) { const q = WX(p.x, p.y); g.fillCircle(q.x, q.y, px * 2.2); } });
   const alphas = { 30: [0.14, 1], 60: [0.10, 0.72], 90: [0.06, 0.48] };
   for (const m of P.marks) {
@@ -4385,6 +4468,7 @@ function drawFrame() {
   drawLines(g, ship, s);
   drawLateral(g, ship, s);
   drawMotion(g, ship, s);
+  drawMark(g, ship, s);
   if (app.pir) drawPirates(g, ship, s);
   const bi = app.berthIdx;
   if (bi >= 0) {
@@ -5838,7 +5922,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { setMark, get markKey() { return markKey; }, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

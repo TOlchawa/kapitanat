@@ -31,9 +31,9 @@ const state = (page) => page.evaluate(() => { const a = window.__kap.app; return
   // --- zoom małego statku ---
   const zoomAt = (page) => A(page, () => window.__kap.view.zoom / Math.min(devicePixelRatio, 2));
   const z0 = await zoomAt(page);
-  ok(z0 > 10, 'zoom: motorówka (8,5 m) startuje z dużym przybliżeniem (' + z0.toFixed(1) + ' px/m)');
+  // od 2026-12-02 kadr startowy obejmuje port (defaults-ui.mjs), więc mała łódź nie startuje już z dużym przybliżeniem, ale nie mniejsza niż 4 px
   const lenPx = z0 * 8.5;
-  ok(lenPx > 90 && lenPx < 450, 'zoom: kadłub motorówki ma na ekranie ' + Math.round(lenPx) + ' px');
+  ok(lenPx >= 3.9 && lenPx < 450 && z0 <= 12, 'zoom: kadłub motorówki ma na ekranie ' + lenPx.toFixed(1) + ' px (' + z0.toFixed(2) + ' px/m), kadr startowy obejmuje port');
   for (let i = 0; i < 30; i++) await key(page, '+');
   const zMax = await zoomAt(page), mx = await A(page, () => window.__kap.maxZoomCss());
   ok(zMax >= 40 && near(zMax, mx, 0.01), 'zoom: motorówkę można przybliżyć do ' + zMax.toFixed(1) + ' px/m (limit ' + mx.toFixed(1) + ')');

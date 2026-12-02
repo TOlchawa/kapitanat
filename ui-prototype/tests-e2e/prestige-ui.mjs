@@ -51,7 +51,7 @@ const res1 = await K(() => {
   const k = window.__kap, d = k.Career.d, b = document.querySelector('#banner');
   return { prestige: d.prestige, runs: d.runs, best: Object.values(d.bests)[0], text: b.textContent.replace(/\s+/g, ' '), result: b.classList.contains('result'), tone: b.dataset.tone, server: JSON.parse(localStorage.getItem('kap.server.v1')), career: JSON.parse(localStorage.getItem('kap.career.v1')) };
 });
-ok(res1.result && res1.tone === 'ok' && /Dobicie udane/.test(res1.text), 'karta wyniku: „Dobicie udane”');
+ok(res1.result && res1.tone === 'ok' && /Dobicie udane|Zacumowano/.test(res1.text), 'karta wyniku: „Dobicie udane” albo „Zacumowano” (statek tuż przy celu zdąży podać cumy, zanim dotknie kei)');
 // wagi czystości (dokowanie: interakcje 2/3) i zerowania: w prologu były cztery zmiany nastaw prócz zer (maszyna naprzód, ster 5 i −5 w jednej serii), a ster na środek i maszyna stop są darmowe
 ok(/Wagi w czystości \(dokowanie\): czas 1\/6, interakcje 2\/3, końcówka 1\/6/.test(res1.text), 'karta wyniku dokowania podaje wagi: czas 1/6, interakcje 2/3, końcówka 1/6');
 ok(/Zerowania nastaw \(2\) nie liczyły się jako akcje/.test(res1.text), 'karta wyniku: zerowania nastaw (ster na środek, maszyna stop) nie liczą się jako akcje');

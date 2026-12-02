@@ -87,6 +87,8 @@ export const windMult = (U, P = PARAMS) => P.W_MIN + (P.W_MAX - P.W_MIN) * Math.
 // v: krzywa EAU 2012 „normal” (prędkość dobijania w funkcji nośności, 15 cm/s od 60 000 t w górę, 45 cm/s przy 2000 t, poniżej tej nośności ekstrapolacja
 // z tym samym nachyleniem), z ograniczeniem do DOCK_V_MAX. Kąt: 6° od 100 m długości, mniejsze statki więcej (6° · (100/L)^0,4, najwyżej 15°).
 // Zasięg: rzut linki rzutowej z wolnej burty (12 m/s pod 35° z oporem 0,7), z którego bierzemy część pewną: 3 m (poniżej 15 m długości), 5 (do 40 m), 8 (do 120 m), 10 m.
+// hold: ile sekund statek musi utrzymać się w limitach (zasięg cumy, prędkość do kei i wzdłuż niej, kąt), żeby cumy zostały podane i statek był zacumowany:
+// 4 s (poniżej 15 m), 6 s (do 40 m), 10 s (do 120 m), 15 s. Wartość robocza (czas podania lin przez załogę), bez źródła.
 const EAU = [[2000, 0.45], [8000, 0.34], [20000, 0.20], [40000, 0.1525], [60000, 0.15]];
 export function berthLimits(ind, P = PARAMS) {
   const dwt = ind.dispKt * 1000 * P.DWT_PER_DISP;
@@ -102,6 +104,7 @@ export function berthLimits(ind, P = PARAMS) {
     v: Math.min(P.DOCK_V_MAX, v),
     ang: L >= 100 ? P.DOCK_ANG : Math.min(P.DOCK_ANG_MAX, P.DOCK_ANG * Math.pow(100 / L, 0.4)),
     reach: L < 15 ? 3 : L < 40 ? 5 : L < 120 ? 8 : 10,
+    hold: L < 15 ? 4 : L < 40 ? 6 : L < 120 ? 10 : 15,
   };
 }
 

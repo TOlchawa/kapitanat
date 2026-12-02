@@ -74,9 +74,9 @@ const probe = (page) => page.evaluate(() => {
   await page.keyboard.press('v'); await waitHu(page, 0);
   r = await probe(page);
   ok(r.headUp === false && Math.abs(r.rot) < 1e-9, 'klawisz V wyłącza widok z mostka, północ znów u góry', JSON.stringify(r));
-  ok((await page.evaluate(() => localStorage.getItem('kap.headup'))) === 'off', 'wybór (wyłączony) zapamiętany w przeglądarce');
+  ok((await page.evaluate(() => localStorage.getItem('kap.headup2'))) === 'off', 'wybór (wyłączony) zapamiętany w przeglądarce');
   await page.keyboard.press('v'); await waitHu(page, 1);
-  ok((await page.evaluate(() => localStorage.getItem('kap.headup'))) === 'on' && (await probe(page)).headUp, 'klawisz V włącza widok z mostka, wybór zapamiętany');
+  ok((await page.evaluate(() => localStorage.getItem('kap.headup2'))) === 'on' && (await probe(page)).headUp, 'klawisz V włącza widok z mostka, wybór zapamiętany');
 
   // klawiatura na kompasie: Enter przełącza, spacja nie zatrzymuje gry
   await page.focus('#compass'); await page.keyboard.press('Enter'); await waitHu(page, 0);

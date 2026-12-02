@@ -1762,9 +1762,16 @@ function loadScenario() {
   startRun(); refreshLocks(); syncJob();
   if (app.pir) pirSpawn();                                // zdarzenie na morzu zaczyna się od początku przy każdym „Od nowa”
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
-  if (view) { view.snapNext = true; view.fitShip = true; }
+  setTimeScale(1);                                         // nowe zadanie zawsze zaczyna się w tempie ×1
+  setHeadUp(headUpPref(), false);                          // domyślnie widok z mostka (chyba że gracz świadomie wybrał północ u góry)
+  if (view) { view.snapNext = true; view.fitShip = true; view.hu = app.headUp ? 1 : 0; }   // bez płynnego obrotu: zadanie od razu ma swój widok
 }
 const markDirty = () => { app.predDirty = true; };
+// Tempo czasu (×1, ×2, ×5, ×10): przyciski w pasku; każde nowe zadanie (loadScenario) zaczyna od ×1.
+function setTimeScale(k) {
+  app.timeScale = k;
+  document.querySelectorAll('#segSpeed button').forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.k === k)));
+}
 
 /* ============================================================
    6. PANEL STEROWANIA (DOM)
@@ -1786,7 +1793,7 @@ function buildUI() {
   [1, 2, 5, 10].forEach((k) => {
     const b = document.createElement('button'); b.textContent = '×' + k; b.dataset.k = k; b.setAttribute('aria-pressed', k === 1 ? 'true' : 'false');
     b.title = 'Czas płynie ' + k + ' razy szybciej. Predykcja nadal liczy 30/60/90 s czasu statku.';
-    b.onclick = () => { app.timeScale = k; [...seg.children].forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.k === k))); };
+    b.onclick = () => setTimeScale(k);
     seg.appendChild(b);
   });
   $('#btnPause').onclick = togglePause;
@@ -1859,7 +1866,7 @@ function buildUI() {
   applyUi();
   initTouch();
   { const cp = $('#compass'); cp.onclick = () => setHeadUp(!app.headUp); cp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setHeadUp(!app.headUp); } };
-    let hm = null; try { hm = localStorage.getItem('kap.headup'); } catch (e) { /* pamięć niedostępna */ } setHeadUp(hm === 'on', false); }
+    setHeadUp(headUpPref(), false); }
   { const ro = new ResizeObserver(layoutTiles); ro.observe($('.hdr')); ro.observe($('.panel')); ro.observe($('#hud')); ro.observe($('#berth')); ro.observe($('#touch')); }
   window.addEventListener('resize', layoutTiles);
   // przyciski mapy
@@ -2362,16 +2369,20 @@ function maxZoomCss() { const L = app.ship ? app.ship.L : 100, [w, h] = freeSize
 function clampZoom(z) { const [w, h] = cssSize(); const min = Math.min(w, h) / 16000 * dpr * 1.4; return Math.max(min, Math.min(maxZoomCss() * dpr, z)); }
 function zoomBy(k) { view.zoom = clampZoom(view.zoom * k); }
 function setFollow(v) {
-  if (!v && app.headUp) setHeadUp(false);            // ręczne odsunięcie kamery kończy widok z mostka
+  if (!v && app.headUp) setHeadUp(false, false);     // ręczne odsunięcie kamery kończy widok z mostka (to nie jest wybór gracza, więc bez zapamiętania)
   app.follow = v; $('#btnFollow').setAttribute('aria-pressed', String(v));
 }
 // Widok „z mostka” (head-up): statek stoi w środku wolnego obszaru mapy, zawsze dziobem do góry ekranu, a świat się obraca.
 // Kamera Phasera dostaje obrót −kurs (bez zwłoki, żeby dziób nie odchodził od góry); przejście ze stałą północą jest płynne (view.hu 0 → 1).
+// Domyślnie każde zadanie startuje w widoku z mostka. Zapamiętuje się tylko świadomy wybór (kompas, klawisz V); odsunięcie kamery, H, minimapa
+// i „Cały port” kończą widok chwilowo, a następne zadanie znów zaczyna z mostka. Klucz `kap.headup2` zastąpił `kap.headup`, który zapisywał także te chwilowe wyjścia.
+const HEADUP_KEY = 'kap.headup2';
+function headUpPref() { try { const v = localStorage.getItem(HEADUP_KEY); if (v === 'on' || v === 'off') return v === 'on'; } catch (e) { /* pamięć niedostępna */ } return true; }
 function setHeadUp(v, remember = true) {
   app.headUp = !!v;
   $('#compass').setAttribute('aria-pressed', String(!!v));
   if (v) { app.follow = true; $('#btnFollow').setAttribute('aria-pressed', 'true'); if (view) view.snapNext = true; }
-  if (remember) { try { localStorage.setItem('kap.headup', v ? 'on' : 'off'); } catch (e) { /* bez zapamiętania */ } }
+  if (remember) { try { localStorage.setItem(HEADUP_KEY, v ? 'on' : 'off'); } catch (e) { /* bez zapamiętania */ } }
   syncCompass();
 }
 const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
@@ -2393,10 +2404,24 @@ function fitPort() {
   view.cx = (e0 + e1) / 2; view.cy = -(n0 + n1) / 2;
   view.zoom = clampZoom(Math.min(w / (e1 - e0), h / (n1 - n0)) * dpr * 0.94);
 }
+// Kadr startowy zadania (od 2026-12-02): oddalony tak, żeby było widać port. Statek stoi w środku wolnego obszaru (widok z mostka i śledzenie), więc
+// w kadrze ma się zmieścić koło o promieniu równym odległości od statku do najdalszego punktu celu: bramy wyjścia/przejścia albo obu końców nabrzeża dokowania.
+// Zadanie bez celu (basen ćwiczebny) obejmuje rogi kadru portu (PORT.focus). Koło, nie prostokąt, bo widok z mostka obraca kadr razem ze statkiem.
+const START_VIEW = { PAD: 22, MARGIN: 1.1, MIN_SHIP_PX: 4 };   // zapas przy brzegu kadru [px CSS], zapas na odległość celu, najmniejsza długość statku na ekranie [px CSS]
+function startRadius() {
+  const s = app.s, m = app.mission, pts = [];
+  if (m && m.type === 'gate') pts.push(...m.gate);
+  else if (m && m.type === 'berth' && PORT.berths[m.berth]) pts.push(PORT.berths[m.berth].a, PORT.berths[m.berth].b);
+  if (!pts.length) { const [n0, n1, e0, e1] = PORT.focus; pts.push([n0, e0], [n0, e1], [n1, e0], [n1, e1]); }
+  return Math.max(...pts.map(([n, e]) => Math.hypot(n - s.x, e - s.y)));
+}
 function fitShip() {
-  const [w, h] = freeSize();
-  const L = app.ship.L, f = 0.2 + 0.1 * Math.max(0, Math.min(1, (60 - L) / 50));   // mały statek zaczyna z większym przybliżeniem (do 30% wolnego obszaru)
-  view.zoom = clampZoom(Math.min(w, h) * f / L * dpr * (L > 300 ? 1.15 : 1));
+  const [w, h] = freeSize(), L = app.ship.L, half = Math.max(8, Math.min(w, h) / 2 - START_VIEW.PAD);
+  const f = 0.2 + 0.1 * Math.max(0, Math.min(1, (60 - L) / 50));                         // dawny kadr: statek zajmuje 20–30% wolnego obszaru (nigdy bliżej niż to)
+  const close = Math.min(w, h) * f / L * (L > 300 ? 1.15 : 1);
+  const port = half / (startRadius() * START_VIEW.MARGIN);                                // px CSS na metr, przy którym cel jest w kadrze
+  const floor = START_VIEW.MIN_SHIP_PX / L;                                               // statek nie mniejszy niż kilka pikseli (mały kuter przy odległym porcie)
+  view.zoom = clampZoom(Math.max(floor, Math.min(close, port)) * dpr); view.fitZoom = view.zoom; view.fitFree = [w, h];
   setFollow(true);
 }
 
@@ -3083,7 +3108,8 @@ function startPhaser() {
       const now = performance.now();
       if (app.contact) app.pred = null;               // po zetknięciu statek stoi, predykcja nie ma sensu
       else if (app.predDirty || now - app.predAt > 90) { app.pred = predict(); app.predDirty = false; app.predAt = now; }
-      if (view.fitShip) { fitShip(); view.fitShip = false; }
+      if (view.fitShip) { fitShip(); view.fitShip = false; view.fitT = now; }
+      else if (view.fitT && now - view.fitT < 900 && view.zoom === view.fitZoom && (freeSize()[0] !== view.fitFree[0] || freeSize()[1] !== view.fitFree[1])) fitShip();   // kafelki (karta dobijania, przyciski) układają się dopiero po pierwszej klatce: dopasuj kadr do ostatecznego wolnego obszaru, o ile gracz nie ruszył zoomu
       view.px = dpr / view.zoom;
       // kamera: środek między statkiem a najdalszym konturem, żeby cała predykcja mieściła się w kadrze
       let tx = app.s.y, ty = -app.s.x;
@@ -3449,7 +3475,7 @@ function startPort(id, si) {
   if (!P || !playable(id, P.scen[si].id, app.shipKey, app.loading)) return;      // zablokowany manewr
   $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
   setPort(id); app.scen = si; $('#selScen').value = String(si);
-  closeWorld(); loadScenario(); fitPort();
+  closeWorld(); loadScenario();                         // kadr startowy ustawia fitShip() w pierwszej klatce (widok z mostka, zoom na port)
 }
 function openWorld(tab) {                   // tab: 'jobs' albo 'ports'; bez argumentu wraca do ostatniej zakładki
   app.worldOpen = true; $('#world').hidden = false; sizeWorld(); requestWorldDraw();

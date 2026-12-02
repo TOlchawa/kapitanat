@@ -886,12 +886,13 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Bursztynowe kontury pokazują, gdzie statek znajdzie się za 30, 60 i 90 s, jeśli <b>nic już nie zmienisz</b>: ani telegrafu, ani steru, ani holowników, ani wiatru.</li>
       <li>To nie jest wzór ani wygładzona krzywa. Program kopiuje stan statku i uruchamia ten sam model fizyki 90 s do przodu, na kopii, bez wpływu na grę.</li>
       <li>Im dalszy kontur, tym bardziej blady: zakładasz, że przez ten czas zostawisz wszystko bez zmian, a to coraz mniej realne.</li>
-      <li>Kontur czerwony: przewidywane zetknięcie z lądem lub nabrzeżem (podany czas i prędkość do przeszkody). Zielony: dobicie w limicie statku (karta Dobijanie podaje go: duże statki 0,15 m/s i 6°, małe łodzie do 0,4 m/s i 15°).</li>
+      <li>Kontur czerwony: przewidywane zetknięcie z lądem lub nabrzeżem (podany czas i prędkość do przeszkody). Zielony: dobicie w limicie statku (karta Dobijanie podaje go: duże statki 0,15 m/s i 6°, małe łodzie do 0,4 m/s i 15°) albo zacumowanie, gdy statek zdąży utrzymać się w limitach przy kei, zanim ją dotknie.</li>
     </ul>
     <h4>Karta »Dobijanie«</h4>
     <ul>
       <li>Pojawia się, gdy statek jest bliżej nabrzeża niż 400 m. Pokazuje odległość burty od nabrzeża, prędkość zbliżania najszybszego punktu kadłuba, kąt do nabrzeża i to, czy statek mieści się w polu dobijania.</li>
       <li>Zacumować można, gdy burta jest w zasięgu rzutu cumy (motorówka 3 m, kuter 5 m, statki towarowe 8–10 m; wiatr od kei skraca go), prędkość zbliżania i kąt mieszczą się w limicie statku i statek mieści się w polu. Im mniejszy statek, tym większy dopuszczalny błąd: duże statki 0,15 m/s i 6°, motorówka 0,4 m/s i 15° (krzywa EAU dla prędkości dobijania). Karta wymienia, który warunek nie jest spełniony, i podaje prognozę z konturów.</li>
+      <li><b>Przy zadaniu »dobicie« nie musisz dotykać nabrzeża.</b> Gdy wszystkie warunki są spełnione (zasięg cumy, prędkość do nabrzeża <i>i wzdłuż niego</i> w limicie statku, kąt, środek statku w polu), załoga podaje cumy: karta odlicza kilka sekund (małe statki 4–6 s, większe 10–15 s). Jeśli przez ten czas utrzymasz statek w limitach, jest zacumowany i zadanie się kończy; wyjście poza limit zeruje odliczanie. Dotknięcie nabrzeża w limicie nadal kończy zadanie od razu.</li>
       <li>Suwak wiatru ustawia wiatr na morzu i działa tylko w treningu; na misji wiatr jest zadany i stały. Przy statku wieje tyle, ile zostanie po drodze nad lądem: wiatr od brzegu przy kei ma około połowy siły morskiej i narasta nad wodą z odległością od brzegu, wiatr od morza dociera prawie w całości. Kompas pokazuje wiatr przy statku („tu”). Kierunek się nie zmienia, porywów nie ma. Wiatr zmienia punkty: od ×0,75 bez wiatru do ×3,5 przy sztormie, liczone ze średniego wiatru przy statku w całej próbie.</li>
     </ul>
     <h4>Widok z mostka</h4>
@@ -929,7 +930,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <h4>Mapa świata i porty</h4>
     <ul>
       <li>Przycisk <b>Mapa świata</b> (albo <kbd>W</kbd>) otwiera mapę z portami. Wybierasz port, statek i zadanie: wejście do portu, wyjście z portu, w kanałach także przejście toru.</li>
-      <li>Zadanie ma cel: zielona linia na morzu (wyjście) lub na końcu kanału, albo wskazane nabrzeże (dobicie w limicie). Po osiągnięciu celu pojawia się komunikat z czasem.</li>
+      <li>Zadanie ma cel: zielona linia na morzu (wyjście) lub na końcu kanału, albo wskazane nabrzeże (dobicie w limicie albo zacumowanie w zasięgu cumy). Po osiągnięciu celu pojawia się komunikat z czasem.</li>
       <li>Układy portów to <b>szkice</b> oparte na położeniu i orientacyjnych wymiarach prawdziwych portów, a nie mapy z OpenStreetMap.</li>
       <li>W kanałach działa wpływ brzegów: blisko brzegu statek jest przyciągany do niego, a dziób odpychany, tym mocniej, im szybciej płyniesz.</li>
     </ul>
@@ -1207,6 +1208,7 @@ const app = {
   follow: true, headUp: false,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
   lines: [], lineMsg: null, pir: null,
+  moorT0: null, moorQ: -1,      // początek nieprzerwanego podawania lin (czas symulacji) i ostatnia ćwiartka sekundy, w której je sprawdzono
 };
 const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: (x, y) => [app.windFrom, app.windSpd * windFactor(x, y)], ext: (s, ship) => extForces(s, ship) };
 
@@ -1325,7 +1327,7 @@ function detectContact(ship, s) {
 // Dobijanie: czy statek mógłby teraz zacumować przy tym nabrzeżu? Limity zależą od statku (ship.lim z M.berthLimits, prestige.mjs):
 // prędkość do nabrzeża v⊥ (krzywa EAU „normal”: im mniejszy statek, tym większy dopuszczalny błąd, do 0,4 m/s), kąt (6° od 100 m długości, mała łódź do 15°)
 // i zasięg cumy (do tej odległości burty od nabrzeża da się podać linę: 3 m motorówka, 5 m kuter, 8–10 m statki towarowe).
-const LIM_DEFAULT = { v: 0.15, ang: 6, reach: 3 };
+const LIM_DEFAULT = { v: 0.15, ang: 6, reach: 3, hold: 6 };
 const limOf = (ship) => (ship && ship.lim) || LIM_DEFAULT;
 
 /* ============================================================
@@ -1385,7 +1387,15 @@ function berthMetrics(ship, s, bi) {
   }
   const tc = (s.x - b.a[0]) * b.t[0] + (s.y - b.a[1]) * b.t[1];      // położenie środka statku wzdłuż nabrzeża
   const ang = Math.asin(Math.min(1, Math.abs(c * b.w[0] + sn * b.w[1]))) / DEG;
-  return { gap, nearN, nearE, closing, ang, tc, near: tc > -250 && tc < b.len + 250, inBerth: tc >= 0 && tc <= b.len, w: b.w };
+  const cN = s.u * c - s.v * sn, cE = s.u * sn + s.v * c, along = cN * b.t[0] + cE * b.t[1];   // prędkość środka statku wzdłuż nabrzeża [m/s], znak wg osi nabrzeża
+  return { gap, nearN, nearE, closing, along, ang, tc, near: tc > -250 && tc < b.len + 250, inBerth: tc >= 0 && tc <= b.len, w: b.w };
+}
+// Warunki zacumowania (podania lin) w jednym miejscu: używa ich karta Dobijanie, kreska do nabrzeża, gra (moorTick) i predykcja, więc komunikat i działanie się zgadzają.
+// Burta w zasięgu cumy (reachEff), prędkość do nabrzeża i wzdłuż niego w limicie statku, kąt w limicie, środek statku w polu dobijania.
+function berthStatus(ship, s, m) {
+  const L = limOf(ship), reach = reachEff(ship, windPress(s, m.w));
+  const distOk = m.gap <= reach, spdOk = m.closing <= L.v, alongOk = Math.abs(m.along) <= L.v, angOk = m.ang <= L.ang;
+  return { L, reach, distOk, spdOk, alongOk, angOk, ok: distOk && spdOk && alongOk && angOk && m.inBerth };
 }
 function activeBerth(s) {                                   // nabrzeże docelowe zadania albo najbliższe
   if (app.mission && app.mission.type === 'berth') return app.mission.berth;
@@ -1395,29 +1405,35 @@ function activeBerth(s) {                                   // nabrzeże docelow
 }
 function berthHtml(m, P, name) {
   const chip = (cls, txt) => '<span class="chip ' + cls + '">' + txt + '</span>';
-  const L = limOf(app.ship), reach = reachEff(app.ship, windPress(app.s, m.w)), distOk = m.gap <= reach, spdOk = m.closing <= L.v, angOk = m.ang <= L.ang;
+  const S = berthStatus(app.ship, app.s, m), L = S.L, reach = S.reach, distOk = S.distOk, spdOk = S.spdOk, alongOk = S.alongOk, angOk = S.angOk;
+  const moors = !!(app.mission && app.mission.type === 'berth' && app.run && !app.run.done);   // przy zadaniu „dobicie” cumy podają się same po L.hold s w limitach
   const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? 'oddala się ' + f2.format(-m.closing) : '0,00 m/s');
   const why = [];
   if (!distOk) why.push('za daleko (' + f1.format(m.gap) + ' m)');
   if (!spdOk) why.push('za duża prędkość (' + f2.format(m.closing) + ' m/s)');
+  if (!alongOk) why.push('za duża prędkość wzdłuż nabrzeża (' + f2.format(Math.abs(m.along)) + ' m/s)');
   if (!angOk) why.push('za duży kąt (' + f0.format(m.ang) + '°)');
   if (!m.inBerth) why.push('poza polem dobijania');
   const all = why.length === 0;
   const tone = all ? 'ok' : (!spdOk || !angOk ? 'bad' : 'warn');
-  const verdict = all ? 'Można zacumować' : (tone === 'bad' ? 'Nie dobijaj teraz: ' : 'Jeszcze nie można zacumować: ') + why.join(', ');
+  const left = Math.max(0, L.hold - (app.moorT0 != null ? app.s.t - app.moorT0 : 0));       // ile jeszcze trwa podawanie lin
+  const verdict = all ? (moors ? 'Można zacumować: cumy za ' + f0.format(Math.max(1, Math.round(left))) + ' s' : 'Można zacumować') : (tone === 'bad' ? 'Nie dobijaj teraz: ' : 'Jeszcze nie można zacumować: ') + why.join(', ');
   let fc;
   if (P && P.contact && P.contact.hit.kind === 'quay') {
     const h = P.contact.hit;
-    fc = h.ok ? '<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
+    fc = h.moored ? '<p class="fc ok">Prognoza: <b>zacumowanie</b> za ' + P.contact.t + ' s (cumy podane, ' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
+      : h.ok ? '<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
       : '<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>';
   } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> ' + (P.contact.hit.kind === 'vessel' ? 'ze statkiem stojącym' : 'z brzegiem') + ' za ' + P.contact.t + ' s</p>';
   else fc = '<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>';
   return '<h3>Dobijanie' + (name ? ' · ' + name : '') + '</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
     '<tr><td>Odległość od nabrzeża</td><td class="v">' + f1.format(Math.max(m.gap, 0)) + ' m</td><td class="s">' + chip(distOk ? 'ok' : 'warn', distOk ? 'przy nabrzeżu' : 'za daleko') + '</td></tr>' +
     '<tr><td>Prędkość zbliżania</td><td class="v">' + closingTxt + '</td><td class="s">' + chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? 'oddala się' : 'w limicie') : 'za szybko') + '</td></tr>' +
+    '<tr><td>Prędkość wzdłuż nabrzeża</td><td class="v">' + f2.format(Math.abs(m.along)) + ' m/s</td><td class="s">' + chip(alongOk ? 'ok' : 'warn', alongOk ? 'w limicie' : 'za szybko') + '</td></tr>' +
     '<tr><td>Kąt do nabrzeża</td><td class="v">' + f0.format(m.ang) + '°</td><td class="s">' + chip(angOk ? 'ok' : 'bad', angOk ? 'w limicie' : 'za duży kąt') + '</td></tr>' +
     '<tr><td>Pole dobijania</td><td class="v">' + (m.inBerth ? 'w polu' : 'poza') + '</td><td class="s">' + chip(m.inBerth ? 'ok' : 'warn', m.inBerth ? 'OK' : 'przesuń się') + '</td></tr>' +
-    '</table>' + fc + '<p class="fc lim">Limity dla tego statku: ' + f2.format(L.v) + ' m/s, ' + f0.format(L.ang) + '°, odległość do ' + f1.format(reach) + ' m' + (reach < L.reach - 0.05 ? ' (wiatr od kei znosi linkę)' : '') + '.</p>';
+    '</table>' + fc + '<p class="fc lim">Limity dla tego statku: ' + f2.format(L.v) + ' m/s (do kei i wzdłuż niej), ' + f0.format(L.ang) + '°, odległość do ' + f1.format(reach) + ' m' + (reach < L.reach - 0.05 ? ' (wiatr od kei znosi linkę)' : '') +
+    (moors ? '. W limitach przez ' + f0.format(L.hold) + ' s cumy zostaną podane i zadanie się kończy, nie trzeba dotykać nabrzeża' : '') + '.</p>';
 }
 
 /* ============================================================
@@ -1503,18 +1519,21 @@ function attachLine(kind) {
   const reach = reachEff(ship, windPress(s, st.q.w));
   if (st.gap > reach) { say('Za daleko, żeby podać linię (' + f1.format(st.gap) + ' m, najwyżej ' + f1.format(reach) + ' m' + (reach < limOf(ship).reach - 0.05 ? ': wiatr od kei znosi linkę' : '') + ').'); return false; }
   if (Math.hypot(s.u, s.v) > 1.5) { say('Statek płynie za szybko, żeby podać linię.'); return false; }
-  const q = st.q, c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  app.lines = app.lines.filter((l) => l.kind !== kind);
+  app.lines.push(buildLine(kind, st, ship, LINE.along));
+  app.lineMsg = null; rec('lin', 1); markDirty();
+  return true;
+}
+// Lina od klucza na dziobie (bow) albo rufie do pachołka na nabrzeżu; along: o ile długości statku pachołek leży dalej wzdłuż kei (szpring 0,5, cuma zwykła 0,12).
+function buildLine(kind, st, ship, along) {
+  const s = app.s, q = st.q, c = Math.cos(s.psi), sn = Math.sin(s.psi);
   const ax = (kind === 'bow' ? 0.42 : -0.42) * ship.L, ay = st.ys * (ship.B / 2 - 0.3);
   const an = s.x + ax * c - ay * sn, ae = s.y + ax * sn + ay * c;
   const fwd = Math.sign(c * q.t[0] + sn * q.t[1]) || 1;                   // zwrot kursu względem osi nabrzeża
   const tA = (an - q.a[0]) * q.t[0] + (ae - q.a[1]) * q.t[1];
-  const tP = Math.max(0.5, Math.min(q.len - 0.5, tA + (kind === 'bow' ? -fwd : fwd) * LINE.along * ship.L));   // dziobowy biegnie do tyłu, rufowy do przodu
+  const tP = Math.max(0.5, Math.min(q.len - 0.5, tA + (kind === 'bow' ? -fwd : fwd) * along * ship.L));   // dziobowy biegnie do tyłu, rufowy do przodu
   const P = [q.a[0] + q.t[0] * tP, q.a[1] + q.t[1] * tP];
-  const L0 = Math.hypot(P[0] - an, P[1] - ae);
-  app.lines = app.lines.filter((l) => l.kind !== kind);
-  app.lines.push({ kind, A: [ax, ay], P, L0, mbl: lineMbl(ship) });
-  app.lineMsg = null; rec('lin', 1); markDirty();
-  return true;
+  return { kind, A: [ax, ay], P, L0: Math.hypot(P[0] - an, P[1] - ae), mbl: lineMbl(ship) };
 }
 function releaseLine(kind) {
   const n = app.lines.length;
@@ -1653,8 +1672,15 @@ const snap = (s) => ({ x: s.x, y: s.y, psi: s.psi, u: s.u, v: s.v, r: s.r });
 function predict() {
   const ship = app.ship, ctl = makeCtl(), s = cloneState(app.s);
   const out = { marks: [], path: [{ x: s.x, y: s.y, psi: s.psi, t: 0 }], contact: null };
+  const ms = app.mission, mb = ms && ms.type === 'berth' && app.run && !app.run.done ? ms.berth : -1;
+  let mT0 = app.moorT0;                                          // podawanie lin trwa już tyle, ile pokazuje karta; dalej liczymy próbkami co 0,25 s, jak w grze (moorTick)
   for (let i = 1; i <= 90 * 60; i++) {
     step(s, ship, ctl, env, DT);
+    if (mb >= 0 && i % 15 === 0) {
+      const bm = berthMetrics(ship, s, mb), st = berthStatus(ship, s, bm);
+      if (!st.ok) mT0 = null;
+      else { if (mT0 == null) mT0 = s.t; if (s.t - mT0 >= st.L.hold - 1e-9) { out.contact = { t: Math.max(1, Math.round(i / 60)), hit: moorHit(bm), st: snap(s) }; break; } }
+    }
     if (i % 60 === 0) {
       const t = i / 60;
       out.path.push({ x: s.x, y: s.y, psi: s.psi, t });
@@ -1668,10 +1694,31 @@ function predict() {
 
 function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s), lines: app.lines.map((l) => ({ ...l })) }); if (app.history.length > 240) app.history.shift(); }
 
+// Zacumowanie bez dotknięcia nabrzeża (zadanie „dobicie”): burta w zasięgu cumy, prędkość do kei i wzdłuż niej oraz kąt w limicie statku (berthStatus)
+// przez ciągłe `ship.lim.hold` s czasu symulacji (podanie lin) = statek zacumowany, jak po dobiciu w limicie. Do tej pory samo „Można zacumować” niczego nie kończyło:
+// trzeba było fizycznie dotknąć kei, a statek stojący 1 m od niej (albo dryfujący 1 cm/s) mógł czekać bez końca. Sprawdzane co 0,25 s symulacji, niezależnie od przyspieszenia czasu.
+function moorHit(m) {
+  return { kind: 'quay', ok: true, moored: true, vin: Math.max(0, m.closing), angle: m.ang, gap: Math.max(0, m.gap), berth: app.mission.berth, n: m.nearN, e: m.nearE, nn: m.w, deep: 0, pen: 0, q: [m.nearN, m.nearE] };
+}
+function moorTick() {
+  const ms = app.mission;
+  if (!ms || ms.type !== 'berth' || !app.run || app.run.done) return null;
+  const s = app.s, m = berthMetrics(app.ship, s, ms.berth), st = berthStatus(app.ship, s, m);
+  if (!st.ok) { app.moorT0 = null; return null; }
+  if (app.moorT0 == null) app.moorT0 = s.t;
+  return s.t - app.moorT0 >= st.L.hold - 1e-9 ? moorHit(m) : null;
+}
+// Liny na rysunku po zacumowaniu: dziobowa i rufowa od kluczy do pachołków na nabrzeżu (tylko obraz, nie dziennik próby: nie liczą się jako akcje).
+function moorLines() {
+  const st = quayState(app.s, app.ship); if (!st) return;
+  app.lines = ['bow', 'stern'].map((k) => buildLine(k, st, app.ship, 0.12));
+}
+
 function onContact(hit) {
   const s = app.s;
   s.u = 0; s.v = 0; s.r = 0; s.nu = 0;
   app.contact = hit;
+  if (hit.moored) moorLines();
   const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   if (hit.kind === 'quay' && hit.ok && mb >= 0 && hit.berth === mb && app.run && !app.run.done) showResult(completeRun({ v: hit.vin, ang: hit.angle }), hit);   // dobicie zaliczone: ocena próby
   else showBanner(hit);
@@ -1682,18 +1729,20 @@ function advance(dt) {
   const px = app.s.x, py = app.s.y;
   app.acc += dt * app.timeScale;
   const ctl = makeCtl();
-  let n = 0;
+  let n = 0, moored = null;
   while (app.acc >= DT && n < 480) {
     step(app.s, app.ship, ctl, env, DT);
     if (app.pir && !app.pir.done) pirStep(DT);
     app.acc -= DT; n++;
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
+    const q4 = Math.floor(app.s.t * 4);
+    if (q4 !== app.moorQ) { app.moorQ = q4; moored = moorTick(); if (moored) break; }
   }
   if (app.acc >= DT) app.acc = 0;
   const rn = app.run;
   if (rn && !rn.done && n > 0) { rn.wInt += app.windSpd * windFactor(app.s.x, app.s.y) * n * DT; rn.tInt += n * DT; }   // średni wiatr przy statku → mnożnik punktów
   const hit = detectContact(app.ship, app.s);
-  if (hit && contactHard(hit)) onContact(hit); else { trackRun(); checkMission(px, py); }
+  if (hit && contactHard(hit)) onContact(hit); else if (moored) onContact(moored); else { trackRun(); checkMission(px, py); }
 }
 
 // Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
@@ -1722,7 +1771,7 @@ function rewind(seconds) {
   app.lines = (app.history[idx].lines || []).map((l) => ({ ...l }));
   app.history.length = idx + 1;
   app.lastHist = app.s.t;
-  app.contact = null; app.acc = 0; app.missionDone = false; setPaused(false);
+  app.contact = null; app.acc = 0; app.missionDone = false; app.moorT0 = null; setPaused(false);
   hideBanner(); markDirty(); syncControls();
 }
 
@@ -1756,7 +1805,7 @@ function loadScenario() {
   const nu = app.nu;
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
-  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.lines = []; app.lineMsg = null; setPaused(false);
+  app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.lines = []; app.lineMsg = null; app.moorT0 = null; app.moorQ = -1; setPaused(false);
   app.berthIdx = activeBerth(app.s);
   pushHist();
   startRun(); refreshLocks(); syncJob();
@@ -2311,6 +2360,7 @@ function showBanner(hit) {
     if (hit.ok) {
       tone = 'ok';
       if (mb >= 0 && hit.berth !== mb) { title = 'Dobicie udane, ale przy innym nabrzeżu'; tone = 'warn'; text = 'Celem było: ' + PORT.berths[mb].name + '. Prędkość do nabrzeża ' + v + ' m/s, kąt ' + a + '°.'; }
+      else if (hit.moored) { title = 'Cel osiągnięty: zacumowano'; text = PORT.berths[mb].name + '. Cumy podane z ' + f1.format(hit.gap) + ' m (zasięg do ' + f1.format(reachEff(app.ship, windPress(app.s, hit.nn))) + ' m), prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°).'; }
       else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Odbojnice przyjmą taką energię.'; }
     }
     else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + '), kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > L.v ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
@@ -2769,7 +2819,7 @@ function drawPrediction(g) {
     const c = P.contact, tone = c.hit.ok ? pal.stbd : pal.danger;
     drawShipBody(g, ship, c.st, { color: tone, fill: 0.2, alpha: 1, px, lw: 2.4 });
     const tip = bw(c.st, 0.5 * ship.L + 10, 0);
-    const txt = (c.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + c.t + ' s · ' + f2.format(c.hit.vin) + ' m/s';
+    const txt = c.hit.moored ? '✓ zacumowanie za ' + c.t + ' s' : (c.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + c.t + ' s · ' + f2.format(c.hit.vin) + ' m/s';
     putLabel(txt, tip.x, tip.y, c.hit.ok ? 'okc' : 'warn', 0, -16);
   }
 }
@@ -2808,7 +2858,7 @@ function drawFrame() {
   if (bi >= 0) {
     const b = PORT.berths[bi], bm = berthMetrics(ship, s, bi);
     if (!app.contact && bm.near && bm.gap > 0.5 && bm.gap < 400) {
-      const a = WX(bm.nearN, bm.nearE), c = WX(bm.nearN - b.w[0] * bm.gap, bm.nearE - b.w[1] * bm.gap), ok = bm.gap <= reachEff(ship, windPress(s, b.w)) && bm.closing <= limOf(ship).v && bm.ang <= limOf(ship).ang && bm.inBerth;
+      const a = WX(bm.nearN, bm.nearE), c = WX(bm.nearN - b.w[0] * bm.gap, bm.nearE - b.w[1] * bm.gap), ok = berthStatus(ship, s, bm).ok;
       g.lineStyle(view.px * 1.6, ok ? pal.stbd : pal.accent, 0.95); dashLine(g, [a, c], view.px * 6, view.px * 4);
       g.fillStyle(ok ? pal.stbd : pal.accent, 0.95); g.fillCircle(a.x, a.y, view.px * 2.8);
       putLabel(f1.format(bm.gap) + ' m', (a.x + c.x) / 2, (a.y + c.y) / 2, 'gap', 28, 0);
@@ -3015,12 +3065,12 @@ function renderPred() {
   const rows = HORIZONS.map((h) => {
     const m = P.marks.find((x) => x.t === h);
     const al = { 30: 1, 60: 0.72, 90: 0.48 }[h];
-    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.ok ? 'po dobiciu' : 'po kontakcie') : '') + '</td></tr>';
+    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.moored ? 'po zacumowaniu' : P.contact.hit.ok ? 'po dobiciu' : 'po kontakcie') : '') + '</td></tr>';
     const d = Math.hypot(m.st.x - s.x, m.st.y - s.y);
     return '<tr><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td>' + String(Math.round(wrap360(m.st.psi / DEG)) % 360).padStart(3, '0') + '°</td><td>' + (m.st.u < -0.05 ? '−' : '') + f1.format(Math.hypot(m.st.u, m.st.v) / KN) + ' kn</td><td>' + f0.format(d) + ' m</td></tr>';
   });
   let extra = '';
-  if (P.contact) extra = '<tr class="' + (P.contact.hit.ok ? 'okc' : 'warn') + '"><td colspan="4">' + (P.contact.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + P.contact.t + ' s, ' + f2.format(P.contact.hit.vin) + ' m/s, kąt ' + f0.format(P.contact.hit.angle) + '°</td></tr>';
+  if (P.contact) extra = '<tr class="' + (P.contact.hit.ok ? 'okc' : 'warn') + '"><td colspan="4">' + (P.contact.hit.moored ? '✓ zacumowanie za ' : P.contact.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + P.contact.t + ' s, ' + f2.format(P.contact.hit.vin) + ' m/s, kąt ' + f0.format(P.contact.hit.angle) + '°</td></tr>';
   const html = '<table><thead><tr><th>Za</th><th>Kurs</th><th>Prędk.</th><th>Droga</th></tr></thead><tbody>' + rows.join('') + extra + '</tbody></table>';
   if (box._h !== html) { box.innerHTML = html; box._h = html; }
 }
@@ -4036,7 +4086,7 @@ function showResult(res, hit) {
     return;
   }
   const e = res.ent, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
-  const title = { dock: 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
+  const title = { dock: hit && hit.moored ? 'Zacumowano' : 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
   const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
   const wTxt = (w) => (Math.abs(w - 2 / 3) < 1e-9 ? '2/3' : Math.abs(w - 1 / 6) < 1e-9 ? '1/6' : f0.format(w * 100) + ' %');
   const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : 'odstęp od brzegu ' + (res.fin.dmin > 9 * res.fin.B ? 'duży' : f0.format(res.fin.dmin) + ' m');
@@ -4256,7 +4306,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

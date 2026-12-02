@@ -66,6 +66,8 @@ t('limity dobicia zależne od statku: małe statki mają większy margines, duż
   for (const k of ['ulcv', 'vlcc', 'ulcc', 'carrier', 'panamax']) { near(L[k].v, 0.15, 0.002, k + ': 0,15 m/s jak dotąd'); near(L[k].ang, 6, 1e-9); assert.strictEqual(L[k].reach, 10); }
   for (const k of ['motorowka', 'kuterek', 'kuter', 'holownik']) { near(L[k].v, 0.4, 1e-9, k + ': ograniczone do 0,4 m/s'); assert.ok(L[k].ang > 9 && L[k].ang <= 15, k + ' kąt ' + L[k].ang); }
   near(L.motorowka.ang, 15, 1e-9); assert.strictEqual(L.motorowka.reach, 3); assert.strictEqual(L.kuter.reach, 5); assert.strictEqual(L.barka.reach, 8);
+  assert.strictEqual(L.motorowka.hold, 4); assert.strictEqual(L.holownik.hold, 6); assert.strictEqual(L.kuter.hold, 6); assert.strictEqual(L.barka.hold, 10); assert.strictEqual(L.ulcc.hold, 15);   // czas podania lin rośnie ze statkiem
+  for (const k of Object.keys(L)) assert.ok(L[k].hold >= 4 && L[k].hold <= 15, k + ': czas podania lin ' + L[k].hold);
   const order = ['ulcc', 'pctc', 'feeder', 'coaster', 'kuter']; for (let i = 1; i < order.length; i++) assert.ok(L[order[i]].v >= L[order[i - 1]].v - 1e-12, 'limit rośnie ku mniejszym statkom: ' + order[i]);
   assert.ok(L.feeder.v > 0.15 && L.feeder.v < 0.3 && L.pctc.v > 0.15 && L.pctc.v < L.feeder.v, 'feeder i PCTC pośrednio: ' + L.feeder.v + ', ' + L.pctc.v);
   for (const k of Object.keys(L)) assert.ok(L[k].v >= 0.15 && L[k].v <= 0.4 && L[k].ang >= 6 && L[k].ang <= 15, k);

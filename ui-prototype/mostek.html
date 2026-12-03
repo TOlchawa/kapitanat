@@ -232,6 +232,7 @@ details.why li::marker{color:var(--accent)}
 .zoomctl{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}   /* + i − w prawym górnym rogu mapy */
 .mapctl .btn,.zoomctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+#btnTraffic .tw{opacity:.28}#btnTraffic[data-lv="1"] .tw1,#btnTraffic[data-lv="2"] .tw1,#btnTraffic[data-lv="2"] .tw2,#btnTraffic[data-lv="3"] .tw{opacity:1}   /* poziom ruchu na wodzie: ile fal śladu świeci */
 .scale{bottom:calc(var(--dock-b,0px) + var(--berth-h,0px) + 14px);left:max(8px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
 .scale div{height:6px;border:2px solid var(--fg);border-top:0;margin-bottom:2px}
 .banner{left:calc((100% - var(--dock-r,0px)) / 2);top:calc(var(--hdr-h,0px) + 14%);transform:translateX(-50%);width:min(440px,calc(100% - var(--dock-r,0px) - 32px));padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--danger);pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.28)}
@@ -476,7 +477,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .hdr select,.hdr .btn,.hdr .seg button,.panel .tele-row,.panel .presets button,.panel .zero,.panel .status,.panel select{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
 .hdr .btn[aria-pressed="true"],.hdr .seg button[aria-pressed="true"],.panel .tele-row[aria-pressed="true"],.panel .presets button[aria-pressed="true"],.panel .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
 :root[data-top="off"] .hdr,:root[data-hud="off"] .hud,:root[data-hud="off"] .pred{display:none}
-:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] .minimap,:root[data-ui="min"] #btnMini,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
+:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] .minimap,:root[data-ui="min"] #btnMini,:root[data-ui="min"] #btnTraffic,:root[data-ui="min"] #btnTrafficLook,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
 #btnReset .ico{display:none}
 .compass{display:flex;flex-direction:column;align-items:center;width:max-content}
 .compass .wt{white-space:nowrap}
@@ -510,7 +511,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .compass svg{width:56px;height:56px}
   .compass .wt{font-size:10px;padding:0 3px}
   .compass .wdir{display:none}
-  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 8 przycisków: 3 kolumny × 3 rzędy (+ i − stoją osobno w prawym górnym rogu) */
+  .mapctl{top:var(--hud-b,var(--oy));left:calc(max(8px,env(safe-area-inset-left,0px)) + 74px);right:auto;grid-template-columns:repeat(3,34px);gap:4px}   /* 10 przycisków: 3 kolumny × 4 rzędy (+ i − stoją osobno w prawym górnym rogu) */
   .zoomctl{gap:4px}
   /* kompaktowy panel po prawej zabiera całą prawą kolumnę, a przyrządy lewą: zoom stoi wtedy pod przyrządami przy panelu, a kompas i przyciski mapy o rząd niżej */
   :root[data-panel="compact"] .zoomctl{top:var(--hud-b,var(--oy))}
@@ -686,6 +687,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn" id="btnHud" aria-pressed="true" aria-label="Przyrządy i predykcja: pokaż lub ukryj" title="Przyrządy (prędkość, kurs, zwrot) i tabela predykcji: pokaż lub ukryj (Y)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13a6.5 6.5 0 1 1 13 0"/><path d="M9 13l3-4.5"/><circle cx="9" cy="13" r="1"/></svg></button>
         <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: pełny, kompaktowy albo ukryty" title="Panel sterowania: pełny → kompaktowy → ukryty (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
         <button class="btn" id="btnMini" aria-pressed="true" aria-label="Minimapa: pokaż lub ukryj" title="Minimapa portu (statek, predykcja, kadr mapy): pokaż lub ukryj (O)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M5 12 L8 8 L10 10 L13 6"/><rect x="9.5" y="9.5" width="4.5" height="3.5" rx=".6" fill="currentColor" stroke="none"/></svg></button>
+        <button class="btn" id="btnTraffic" aria-pressed="true" data-lv="2" aria-label="Ruch na wodzie: inne jednostki i ich ślady" title="Ruch na wodzie: średni (J)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 1.8 L14.3 6.8 L13.6 10.2 H9.4 L8.7 6.8 Z"/><path class="tw tw1" d="M9.2 12.2c1-.9 2-.9 3 0s2 .9 3 0"/><path class="tw tw2" d="M4.2 14.2c1-.9 2-.9 3 0s2 .9 3 0s2-.9 3 0"/><path class="tw tw3" d="M1.5 16.4c1-.9 2-.9 3 0s2 .9 3 0s2-.9 3 0s2 .9 3 0"/></svg></button>
+        <button class="btn" id="btnTrafficLook" aria-pressed="false" aria-label="Wygląd jednostek ruchu: normalny albo uproszczony" title="Wygląd jednostek ruchu: normalny (L). Kliknij, żeby przełączyć"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 2.6 L5.8 7.6 L5.1 11.4 H1.3 L0.6 7.6 Z" fill="currentColor" stroke="none" transform="translate(0.9 1.8)"/><path d="M12.2 2.4 L15 7.4 L14.3 11.2 H10 L9.3 7.4 Z"/><path d="M11.3 7.2h2.6M11.3 9.2h2.6"/><circle cx="3.6" cy="15" r=".9" fill="currentColor" stroke="none"/><circle cx="12.6" cy="15" r=".9" fill="currentColor" stroke="none"/></svg></button>
         <button class="btn" id="btnFollow" aria-pressed="true" aria-label="Kamera za statkiem" title="Kamera podąża za statkiem (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="4.5"/><path d="M9 1v3M9 14v3M1 9h3M14 9h3"/></svg></button>
         <button class="btn" id="btnTouch" aria-pressed="false" aria-label="Sterowanie dotykiem: przyciski nad mapą" title="Sterowanie dotykiem: półprzezroczyste przyciski steru i maszyny nad mapą (K)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h4v5h5v4h-5v5H7v-5H2V7h5z"/></svg></button>
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
@@ -912,6 +915,14 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li><b>Dotknij albo przeciągnij</b> po minimapie, żeby przesunąć główną mapę w to miejsce (kończy śledzenie statku i widok z mostka; <kbd>F</kbd> wraca do statku).</li>
       <li><b>Chowanie:</b> × w rogu kafelka, przycisk z mapką przy mapie albo <kbd>O</kbd>. Tryb samej mapy (<kbd>I</kbd>) chowa ją razem z resztą kafelków. Wybór jest zapamiętany w przeglądarce. Na niskim telefonie z wysoką kartą odbijania minimapa chowa się sama, gdy brakuje miejsca.</li>
     </ul>
+    <h4>Ruch na wodzie i ślady</h4>
+    <ul>
+      <li>Po porcie i zatokach pływają inne jednostki: statki handlowe, holowniki, kutry, motorówki i jachty (typy i rozmiary z danych portu). Wyglądają jak statki stojące, ale mają światła burtowe i topowe. Pojawiają się poza kadrem, a gdy ich nie widzisz, znikają.</li>
+      <li>Omijają Twój statek: zwalniają, ustępują w prawo, a gdy trzeba, stają. Nie są przeszkodą z założenia, ale <b>zderzenie jest możliwe</b> i kończy próbę tak samo jak statek stojący (cofnij o 15 s klawiszem <kbd>B</kbd>). Ruch nie zmienia punktów.</li>
+      <li>Przycisk z falami przy mapie albo <kbd>J</kbd> zmienia ilość ruchu: wyłączony, mały (3 jednostki naraz), średni (5), duży (8). Wybór jest zapamiętany w przeglądarce. Na minimapie jednostek nie ma.</li>
+      <li>Drugi przycisk (kadłub z kreskami) albo <kbd>L</kbd> przełącza wygląd jednostek: <b>normalny</b> (jak statki stojące: nadbudówki, kontenery, pasy pokładu) albo <b>uproszczony</b> (jednolite sylwetki w kolorze tekstu i światła burtowe; mniej szczegółów, mniej rysowania). Ślady są w obu wyglądach. Wygląd statku gracza i statków stojących się nie zmienia.</li>
+      <li>Za każdą płynącą jednostką, także Twoją, zostaje <b>ślad piany</b>, który zanika po kilkunastu sekundach (u dużych statków do kilkudziesięciu). Ślad widać tylko z bliska: w pełni, gdy kadłub ma na ekranie co najmniej 36 px długości, i znika całkiem poniżej 12 px. Małe łodzie tracą ślad wcześniej niż duże statki, a z dużego oddalenia śladów nie ma wcale.</li>
+    </ul>
     <h4>Karta »Odbijanie od nabrzeża«</h4>
     <ul>
       <li>Pojawia się przy nabrzeżu (nie w zadaniu dobijania). Gdy wiatr dociska statek do kei, sama maszyna i ster nie wystarczą: dziób się nie odsunie, a rufa zahaczy o nabrzeże. Załogi robią wtedy tak jak w rzeczywistości: <b>szpring dziobowy</b>.</li>
@@ -965,7 +976,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li><kbd>←</kbd> <kbd>→</kbd> ster o 5° w lewo / w prawo, <kbd>C</kbd> ster na środek</li>
       <li><kbd>Q</kbd> <kbd>E</kbd> ster dziobowy, <kbd>Z</kbd> <kbd>X</kbd> holownik dziobowy, <kbd>N</kbd> <kbd>M</kbd> holownik rufowy (po 25 %)</li>
       <li><kbd>P</kbd> przełącza panel sterowania: pełny, kompaktowy (te same kontrolki, bez opisów) i ukryty; <kbd>T</kbd> pasek u góry, <kbd>Y</kbd> przyrządy, <kbd>I</kbd> sama mapa; w tym trybie kliknięcie ikony przy suwaku zeruje ster dziobowy lub holownik</li>
-      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port, <kbd>V</kbd> widok z mostka, <kbd>O</kbd> minimapa</li>
+      <li><kbd>Spacja</kbd> pauza, <kbd>B</kbd> cofnij 15 s, <kbd>R</kbd> od nowa, <kbd>F</kbd> kamera za statkiem, <kbd>H</kbd> cały port, <kbd>V</kbd> widok z mostka, <kbd>O</kbd> minimapa, <kbd>J</kbd> ilość ruchu na wodzie, <kbd>L</kbd> wygląd jednostek ruchu</li>
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
     <h4>Czego tu jeszcze nie ma</h4>
@@ -3252,7 +3263,7 @@ function vesselInHull(ship, s) {
 // kinematycznie (kurs z ograniczeniem prędkości zwrotu, prędkość z przyspieszeniem i hamowaniem), po trasach z A* na zgrubnej siatce wody (36 m) z marginesem od brzegu
 // zależnym od rozmiaru jednostki. Nie wpływają na punkty ani na „serwer” (przejście bez kolizji punktuje tak samo jak bez NPC), a kolizja z NPC jest twarda jak ze statkiem stojącym.
 // Stan NPC trafia do historii (cofanie czasu) razem z generatorem losowym; zegar to czas symulacji gracza (app.s.t), więc tempo ×1…×10 i pauza działają bez dodatkowego kodu.
-const NPC = { on: true, manual: false, density: 2, style: 'A', stat: { spawn: 0, gone: 0, replan: 0, stuck: 0, fail: 0 }, list: [], nextId: 1, rng: 0x1234abcd | 0, tNext: 0, pc: 0, pop: false, pt0: 0 };
+const NPC = { on: true, manual: false, density: 2, simple: false, stat: { spawn: 0, gone: 0, replan: 0, stuck: 0, fail: 0 }, list: [], nextId: 1, rng: 0x1234abcd | 0, tNext: 0, pc: 0, pop: false, pt0: 0 };
 const NPC_MAX = [0, 3, 5, 8];                // ile jednostek naraz w bańce wokół gracza przy ustawieniu ruchu: wył., mały, średni, duży
 const NPC_RB = 2500, NPC_RKEEP = 3600, NPC_RMIN = 420;   // promień bańki, promień znikania i najmniejsza odległość nowej jednostki od gracza [m]
 const NV_K = 3, NV_CL = [24, 48, 84, 130];     // zgrubna siatka = 3 komórki siatki kontaktu (36 m); progi prześwitu klas jednostek [m]
@@ -3454,6 +3465,11 @@ function npcSpawn(opts) {
   const path = nvAstar(nav, node, dest, cl, av); if (!path || path.length < 4) return null;
   const route = nvRoute(nav, path, cl, pick.g === 'ship');
   if (route.length < 3) return null;
+  { const sx = route[0][0], sy = route[0][1], ex = route[1][0], ey = route[1][1], dl = Math.hypot(ex - sx, ey - sy) || 1, k = Math.min(1, 150 / dl), fx = sx + (ex - sx) * k, fy = sy + (ey - sy) * k;
+    for (const o of NPC.list) {                              // nie wpływamy na inną jednostkę ani na jej drogę tuż przed dziobem
+      const m = 0.5 * (o.L + pick.L) + 60;
+      if (Math.hypot(o.x - sx, o.y - sy) < m || Math.hypot(o.x - fx, o.y - fy) < m) return null;
+    } }
   const q = npcMake(P, { ...pick, x: route[0][0], y: route[0][1], psi: Math.atan2(route[1][1] - route[0][1], route[1][0] - route[0][0]), route, cl, u0: 0 });
   q.u = q.vc * 0.8; NPC.stat.spawn++;
   NPC.list.push(q);
@@ -3600,19 +3616,19 @@ function npcHit(ship, s) {
 
 /* --- ślady na wodzie (kilwater) --- */
 // Każda jednostka (też statek gracza) ma emiter: ciąg próbek na linii rufy co kilka metrów drogi (czas symulacji, położenie, kurs, siła). Ślad rysuje się z próbek i wieku
-// (A pianka, B kilwater w kształcie V, C wstęga, D pełny: fala dziobowa + wstęga). Widoczność zależy od zoomu: ślad jest w pełni widoczny, gdy kadłub ma na ekranie
+// (wybrany styl „pianka”: miękkie, zanikające obłoczki; odrzucone warianty są w docs/npc-i-slady.md). Widoczność zależy od zoomu: ślad jest w pełni widoczny, gdy kadłub ma na ekranie
 // co najmniej WAKE.near px długości, i znika całkiem poniżej WAKE.far px, więc z daleka (i małe łódki wcześniej niż statki) nie ma go wcale i nie kosztuje rysowania.
-const WAKE = { style: 'C', all: new Set(), near: 36, far: 12, cap: 160 };
+const WAKE = { on: true, all: new Set(), near: 36, far: 12, cap: 160 };
 function wakeNew(L, B) { return { pts: [], L, B, life: Math.min(80, 13 + 0.2 * L), acc: 0, ln: NaN, le: NaN, dead: false }; }
 function wakeEmit(w, x, y, psi, spd, T) {
   if (w.ln !== w.ln) { w.ln = x; w.le = y; }
   w.acc += Math.hypot(x - w.ln, y - w.le); w.ln = x; w.le = y;
   const sp = Math.max(1.6, Math.min(9, 0.22 * w.B + 0.6));
   while (w.pts.length && T - w.pts[0].t > w.life) w.pts.shift();
-  if (spd < 0.7 || w.acc < sp || WAKE.style === 'off') return;
+  if (spd < 0.7 || w.acc < sp || !WAKE.on) return;
   w.acc = 0;
   const c = Math.cos(psi), sn = Math.sin(psi);
-  w.pts.push({ t: T, x: x - 0.46 * w.L * c, y: y - 0.46 * w.L * sn, bx: x + 0.42 * w.L * c, by: y + 0.42 * w.L * sn, c, sn, I: Math.max(0.2, Math.min(1, (spd - 0.7) / 3.6)), v: spd });
+  w.pts.push({ t: T, x: x - 0.46 * w.L * c, y: y - 0.46 * w.L * sn, c, sn, I: Math.max(0.2, Math.min(1, (spd - 0.7) / 3.6)), v: spd });
   if (w.pts.length > WAKE.cap) w.pts.shift();
 }
 function wakeTrim(T) { for (const w of WAKE.all) { while (w.pts.length && w.pts[w.pts.length - 1].t > T) w.pts.pop(); } }
@@ -3879,8 +3895,10 @@ function buildUI() {
   $('#btnAll').onclick = () => { UI.min = !UI.min; applyUi(); };
   $('#btnTop').onclick = () => { UI.top = !UI.top; applyUi(); };
   $('#btnHud').onclick = () => { UI.hud = !UI.hud; applyUi(); };
+  $('#btnTraffic').onclick = cycleTraffic; $('#btnTrafficLook').onclick = toggleTrafficLook;
   $('#btnMini').onclick = () => { UI.mini = !UI.mini; applyUi(); }; $('#mmClose').onclick = () => { UI.mini = false; applyUi(); };
   initMinimap();
+  { let tr = null; try { tr = localStorage.getItem('kap.traffic'); } catch (e) { /* pamięć przeglądarki niedostępna */ } setTraffic(tr == null ? NPC.density : +tr, false); let tl = null; try { tl = localStorage.getItem('kap.trafficLook'); } catch (e) { /* jw. */ } setTrafficLook(tl === 'simple', false); }
   let pm = null; try { pm = localStorage.getItem('kap.panel'); const u = JSON.parse(localStorage.getItem('kap.ui') || 'null'); if (u) { UI.top = u.top !== false; UI.hud = u.hud !== false; UI.min = !!u.min; UI.mini = u.mini !== false; } } catch (e) { /* pamięć przeglądarki niedostępna */ }
   // domyślnie: komputer ma pełny panel, telefon w pionie kompaktowy (tyle zostaje mapy)
   setPanel(pm === 'full' || pm === 'compact' || pm === 'hidden' ? pm : (Math.min(window.innerWidth, window.innerHeight) < 520 ? 'compact' : 'full'));
@@ -4062,6 +4080,24 @@ function applyUi() {
   try { localStorage.setItem('kap.ui', JSON.stringify(UI)); } catch (e) { /* bez zapamiętania */ }
   layoutTiles();
 }
+// Ruch na wodzie (NPC i ich ślady): wyłączony, mały (3 jednostki naraz), średni (5), duży (8). Przycisk przy mapie i klawisz J; wybór jest zapamiętany w przeglądarce.
+const TRAFFIC = ['wyłączony', 'mały', 'średni', 'duży'];
+function setTraffic(n, save = true) {
+  n = Math.max(0, Math.min(3, Math.round(+n) || 0)); NPC.density = n;
+  if (n === 0) for (const q of NPC.list) q.fo = true;          // wyłączenie: jednostki znikają płynnie, ślady wygasają same
+  const b = $('#btnTraffic');
+  if (b) { b.dataset.lv = String(n); b.setAttribute('aria-pressed', String(n > 0)); b.title = 'Ruch na wodzie: ' + TRAFFIC[n] + ' (J). Kliknij, żeby zmienić: wyłączony, mały, średni, duży'; }
+  if (save) try { localStorage.setItem('kap.traffic', String(n)); } catch (e) { /* bez zapamiętania */ }
+}
+const cycleTraffic = () => setTraffic((NPC.density + 1) % 4);
+// Wygląd jednostek ruchu: normalny (jak statki stojące, z nadbudówkami i kontenerami) albo uproszczony (same sylwetki i światła, mniej rysowania). Przycisk i klawisz L.
+function setTrafficLook(simple, save = true) {
+  NPC.simple = !!simple;
+  const b = $('#btnTrafficLook');
+  if (b) { b.setAttribute('aria-pressed', String(NPC.simple)); b.title = 'Wygląd jednostek ruchu: ' + (NPC.simple ? 'uproszczony (same sylwetki i światła)' : 'normalny') + ' (L). Kliknij, żeby przełączyć'; }
+  if (save) try { localStorage.setItem('kap.trafficLook', NPC.simple ? 'simple' : 'normal'); } catch (e) { /* bez zapamiętania */ }
+}
+const toggleTrafficLook = () => setTrafficLook(!NPC.simple);
 // Mapa jest pod kafelkami na całą stronę, więc kamera wyśrodkowuje statek w wolnym obszarze: ile miejsca zabierają pasek u góry i panel
 // (po prawej albo, na wąskim ekranie, na dole). Wartości trafiają też do CSS (--hdr-h, --dock-r, --dock-b), żeby przyrządy ustępowały panelowi.
 function layoutTiles() {
@@ -4242,6 +4278,8 @@ function onKey(e) {
   else if (k === 't') { UI.top = !UI.top; applyUi(); }
   else if (k === 'y') { UI.hud = !UI.hud; applyUi(); }
   else if (k === 'o') { UI.mini = !UI.mini; applyUi(); }
+  else if (k === 'j') cycleTraffic();
+  else if (k === 'l') toggleTrafficLook();
   else if (e.key === '+' || e.key === '=') zoomBy(1.3);
   else if (e.key === '-') zoomBy(1 / 1.3);
   else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); used = false; }
@@ -4676,7 +4714,7 @@ function drawVessels(g) {
   }
 }
 
-/* --- NPC i ślady: rysowanie (trzy style kadłubów NPC, cztery style śladu; wariant wybiera użytkownik, reszta jest opisana w docs/npc-i-slady.md) --- */
+/* --- NPC i ślady: rysowanie (wybrano: kadłuby jak statki stojące i ślad „pianka”; odrzucone warianty opisuje docs/npc-i-slady.md) --- */
 const hash1 = (x) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const smooth01 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mixc = (a, b, t) => { const r = (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t, g = (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t, bl = (a & 255) + ((b & 255) - (a & 255)) * t; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
@@ -4697,72 +4735,37 @@ function wkPuffs(g, w, T, am, pw, px, V) {
     }
   }
 }
-function wkArms(g, w, T, am, pw, px, V, o) {
-  const P = w.pts, ex = V.r + 4 * w.L;
-  for (const side of [1, -1]) {
-    let pv = null;
-    for (let i = 0; i < P.length; i++) {
-      const p = P[i], age = T - p.t, f = 1 - age / (w.life * o.lf); if (f <= 0) { pv = null; continue; }
-      const off = o.w0 * w.B + 0.354 * p.v * age, bx = o.bow ? p.by : p.y, by = o.bow ? -p.bx : -p.x, X = bx + p.c * side * off, Y = by + p.sn * side * off;
-      const cur = { X, Y, a: am * o.al * p.I * Math.pow(f, 1.2) };
-      if (pv && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) { g.lineStyle(Math.max(px * o.px, o.bw * w.B), pw.line, (cur.a + pv.a) / 2); g.lineBetween(pv.X, pv.Y, X, Y); }
-      pv = cur;
-    }
-  }
-}
-function wkRibbon(g, w, T, am, pw, px, V, o) {
-  const P = w.pts, ex = V.r + 3 * w.L; let pv = null;
-  for (let i = 0; i < P.length; i++) {
-    const p = P[i], age = T - p.t, f = 1 - age / w.life; if (f <= 0) { pv = null; continue; }
-    const hw = Math.min(1.5 * w.B, o.w0 * w.B + o.k * age * (0.55 + 0.45 * Math.min(1, p.v / 6))) + px * 0.6, X = p.y, Y = -p.x, a = am * o.al * p.I * Math.pow(f, 1.5);
-    const cur = { X, Y, lx: X + p.c * hw, ly: Y + p.sn * hw, rx: X - p.c * hw, ry: Y - p.sn * hw, a };
-    if (pv && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) {
-      g.fillStyle(pw.foam, (cur.a + pv.a) / 2); g.fillPoints([{ x: pv.lx, y: pv.ly }, { x: cur.lx, y: cur.ly }, { x: cur.rx, y: cur.ry }, { x: pv.rx, y: pv.ry }], true, true);
-      if (o.edge) { g.lineStyle(px * 1.2, pw.line, 0.8 * (cur.a + pv.a) / 2 / o.al); g.lineBetween(pv.lx, pv.ly, cur.lx, cur.ly); g.lineBetween(pv.rx, pv.ry, cur.rx, cur.ry); }
-    }
-    if (o.dots && i % 2 === 0 && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) {           // bąbelki piany rozsiane po wstędze
-      for (let k = 0; k < 2; k++) { const lat = (hash1(p.t * 7.1 + k) * 2 - 1) * hw * 0.85, rr = Math.max(px * 0.9, (0.04 + 0.06 * hash1(p.t * 3.3 + k)) * w.B); g.fillStyle(pw.foam, Math.min(0.9, a * 1.3)); g.fillCircle(X + p.c * lat, Y + p.sn * lat, rr); }
-    }
-    pv = cur;
-  }
-}
-const WAKE_STYLES = {
-  A: (g, w, T, am, pw, px, V) => wkPuffs(g, w, T, am, pw, px, V),
-  B: (g, w, T, am, pw, px, V) => { wkArms(g, w, T, am, pw, px, V, { lf: 1, w0: 0.45, al: 0.95, px: 1.5, bw: 0.08 }); wkRibbon(g, w, T, am, pw, px, V, { w0: 0.16, k: 0.1, al: 0.5, edge: false, dots: false }); },
-  C: (g, w, T, am, pw, px, V) => wkRibbon(g, w, T, am, pw, px, V, { w0: 0.32, k: 0.42, al: 0.9, edge: true, dots: true }),
-  D: (g, w, T, am, pw, px, V) => { wkRibbon(g, w, T, am, pw, px, V, { w0: 0.3, k: 0.3, al: 0.6, edge: false, dots: true }); wkArms(g, w, T, am, pw, px, V, { lf: 0.8, w0: 0.5, al: 0.6, px: 1.2, bw: 0.06 }); wkArms(g, w, T, am, pw, px, V, { lf: 0.5, w0: 0.55, al: 0.7, px: 1.3, bw: 0.07, bow: true }); },
-};
 function drawWakes(g, T) {
   g.clear();
-  if (WAKE.style === 'off' || !WAKE.all.size) return;
-  const [ccx, ccy] = camCenter(), V = { cx: ccx, cy: ccy, r: Math.hypot(game.scale.width, game.scale.height) / 2 / view.zoom }, pw = wakePal(), px = view.px, fn = WAKE_STYLES[WAKE.style];
-  if (!fn) return;
+  if (!WAKE.on || !WAKE.all.size) return;
+  const [ccx, ccy] = camCenter(), V = { cx: ccx, cy: ccy, r: Math.hypot(game.scale.width, game.scale.height) / 2 / view.zoom }, pw = wakePal(), px = view.px;
   for (const w of WAKE.all) {
     const am = wakeAmt(w); if (am < 0.03 || w.pts.length < 2) continue;
-    fn(g, w, T, pw.dark ? am * 0.65 : am, pw, px, V);        // na ciemnym morzu piana błyszczy mocniej, więc słabsza
+    wkPuffs(g, w, T, pw.dark ? am * 0.65 : am, pw, px, V);        // na ciemnym morzu piana błyszczy mocniej, więc słabsza
   }
 }
 
-function npcColors(q, st, vp) {
-  const dark = isDarkSea(), soft = (c) => dark ? mixc(c, pal.sea, 0.25) : c;
-  if (st === 'C') { const c = mixc(pal.sea, pal.fg, 0.6); return { hull: c, edge: mixc(pal.sea, pal.fg, 0.8), deck: c, bridge: c, flat: true }; }
-  if (st === 'B') {
-    const P = {
-      ship: { hull: soft(0x3b4651), deck: soft(0x6a7782), bridge: soft(0xf1f4f6) }, tug: { hull: soft(0xc4553a), deck: soft(0xe8c9b8), bridge: soft(0xf4eee6) },
-      fish: { hull: soft(0x2f7d73), deck: soft(0xbfd8cf), bridge: soft(0xf3f1e6) }, boat: { hull: soft(0xf3f6f7), deck: soft(0x9fb5c0), bridge: soft(0x2c607a) }, sail: { hull: soft(0xf1efe6), deck: soft(0x9b7c55), bridge: soft(0xc9c5b6) },
-    }[q.g];
-    return { hull: P.hull, edge: mixc(P.hull, dark ? 0x04121a : 0x14262f, 0.55), deck: P.deck, bridge: P.bridge, conts: q.g === 'ship' && VCLS[q.cls].cont };
-  }
-  return { hull: mixc(pal.sea, pal.hull, 0.58 + 0.06 * (q.variant & 3)), edge: vp.edge, deck: vp.deck, bridge: vp.bridge, conts: VCLS[q.cls].cont, lights: true };
+// Wygląd NPC jak statków stojących (wybór użytkownika 2026-12-03, wariant A); w ciemnym motywie lekko wtopione w morze
+// Wygląd uproszczony (przełącznik L): jednolita sylwetka w kolorze tekstu wtopiona w morze i światła, bez nadbudówek, kontenerów i pasów pokładu
+function npcColors(q, vp) {
+  if (NPC.simple) { const k = isDarkSea() ? 0.45 : 0.6, c = mixc(pal.sea, pal.fg, k); return { hull: c, edge: mixc(pal.sea, pal.fg, k + 0.2), flat: true }; }
+  return { hull: mixc(pal.sea, pal.hull, 0.58 + 0.06 * (q.variant & 3)), edge: vp.edge, deck: vp.deck, bridge: vp.bridge, conts: VCLS[q.cls].cont };
+}
+// Światła burtowe i topowe: widać, że jednostka płynie (w uproszczonym wyglądzie pokazują się od mniejszego rozmiaru, bo to jedyny szczegół)
+function npcLights(g, q, sz, al, px) {
+  if (sz < (NPC.simple ? 12 : 24)) return;
+  const lr = Math.max(px * (NPC.simple ? 2.4 : 1.6), (NPC.simple ? 0.09 : 0.05) * q.B), a = bw(q, 0.30 * q.L, -0.42 * q.B), b = bw(q, 0.30 * q.L, 0.42 * q.B), m = bw(q, 0.05 * q.L, 0);
+  if (NPC.simple) { g.fillStyle(pal.port, 0.22 * al); g.fillCircle(a.x, a.y, lr * 2.2); g.fillStyle(pal.stbd, 0.22 * al); g.fillCircle(b.x, b.y, lr * 2.2); g.fillStyle(0xffffff, 0.2 * al); g.fillCircle(m.x, m.y, lr * 2); }     // łagodna poświata: światła są jedynym szczegółem
+  g.fillStyle(pal.port, al); g.fillCircle(a.x, a.y, lr); g.fillStyle(pal.stbd, al); g.fillCircle(b.x, b.y, lr); g.fillStyle(0xffffff, al); g.fillCircle(m.x, m.y, lr * 0.9);
 }
 function drawNpcs(g) {
   g.clear();
   if (!NPC.list.length) return;
-  const z = view.zoom, gw = game.scale.width, gh = game.scale.height, [ccx, ccy] = camCenter(), rr = Math.hypot(gw, gh) / 2 / z, ppm = z / dpr, vp = vesselPal(), px = view.px, st = NPC.style;
+  const z = view.zoom, gw = game.scale.width, gh = game.scale.height, [ccx, ccy] = camCenter(), rr = Math.hypot(gw, gh) / 2 / z, ppm = z / dpr, vp = vesselPal(), px = view.px;
   for (const q of NPC.list) {
     const dx = q.y - ccx, dy = -q.x - ccy, rv = rr + q.R; if (dx * dx + dy * dy > rv * rv || q.a < 0.02) continue;
     const sz = q.L * ppm; if (sz < 1.2) continue;
-    const co = npcColors(q, st, vp), al = q.a;
+    const co = npcColors(q, vp), al = q.a;
     g.fillStyle(co.hull, al);
     if (sz < 9) {
       const c = Math.cos(q.psi), s = Math.sin(q.psi), tri = [q.x + 0.5 * q.L * c, q.y + 0.5 * q.L * s, q.x - 0.5 * q.L * c + 0.46 * q.B * s, q.y - 0.5 * q.L * s - 0.46 * q.B * c, q.x - 0.5 * q.L * c - 0.46 * q.B * s, q.y - 0.5 * q.L * s + 0.46 * q.B * c];
@@ -4770,7 +4773,7 @@ function drawNpcs(g) {
     }
     const pts = bodyPts(q, q.ol);
     g.fillPoints(pts, true, true); g.lineStyle(px * 1.2, co.edge, al); g.strokePoints(pts, true, true);
-    if (sz < 18 || co.flat) continue;
+    if (sz < 18 || co.flat) { if (co.flat) npcLights(g, q, sz, al, px); continue; }
     const half = q.B / 2, dec = q.dc || (q.dc = vesselDecor(q.key));
     for (let k = 0; k < dec.length; k++) {
       const d = dec[k], w = d.kind === 'line' ? d.w * half * (d.w < 0.1 ? 0.25 : 1) : d.w * half;
@@ -4779,14 +4782,9 @@ function drawNpcs(g) {
       else if (d.kind === 'line') { g.fillStyle(co.deck, 0.9 * al); g.fillPoints(p, true, true); }
       else { g.fillStyle(co.conts ? vp.conts[((q.variant >> 2) + k * 5) % 6][(q.variant + k) % 6] : co.deck, (co.conts ? 0.95 : 0.8) * al); g.fillPoints(p, true, true); }
     }
-    if (co.lights && sz >= 24) {                                                   // światła burtowe i topowe: widać, że jednostka płynie
-      const lr = Math.max(px * 1.6, 0.05 * q.B), a = bw(q, 0.30 * q.L, -0.42 * q.B), b = bw(q, 0.30 * q.L, 0.42 * q.B), m = bw(q, 0.05 * q.L, 0);
-      g.fillStyle(pal.port, al); g.fillCircle(a.x, a.y, lr); g.fillStyle(pal.stbd, al); g.fillCircle(b.x, b.y, lr); g.fillStyle(0xffffff, al); g.fillCircle(m.x, m.y, lr * 0.9);
-    }
+    npcLights(g, q, sz, al, px);
   }
 }
-function setNpcStyle(s) { NPC.style = s; }
-function setWakeStyle(s) { WAKE.style = s; }
 
 /* Znacznik statku przy dużym oddaleniu: „celownik” z czterech narożników wokół małej sylwetki (wybrany 2026-12-02 spośród czterech propozycji).
    Powód: z daleka kadłub ma kilka pikseli, a wypełniony niebieski grot wektora ruchu wyglądał jak statek, więc gracz mylił ich położenie.
@@ -6457,7 +6455,7 @@ function boot() {
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcNav, npcManage, npcStep, setNpcStyle, setWakeStyle, wakeEmit, wakeNew };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

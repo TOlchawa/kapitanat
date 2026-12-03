@@ -7,6 +7,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 | Dokument | Treść |
 |---|---|
 | [znacznik-statku.md](znacznik-statku.md) | Znacznik statku przy dużym oddaleniu i neutralne wektory ruchu (2026-12-02): problem, zasady wspólne, cztery propozycje A–D z kodem i zrzutami, wybór D |
+| [npc-i-slady.md](npc-i-slady.md) | Ruch na wodzie (NPC) i ślady piany (2026-12-03): zasady, silnik, widoczność śladu w pikselach, przełączniki J i L, wybrany wariant (A, pianka, średnio), odrzucone warianty z kodem i zrzutami, testy, słabości |
 | [`../ui-prototype/README.md`](../ui-prototype/README.md) | Opis prototypu UI mostka: pliki, build, model prestiżu, misje, rejsy, testy |
 | [`../ui-prototype/tests-e2e/README.md`](../ui-prototype/tests-e2e/README.md) | Testy przeglądarkowe (Playwright) i ich uruchamianie |
 
@@ -16,6 +17,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 - Symulator fizyki statków, projekt (parametry, środowisko, holowniki, trudne akweny): https://claude.ai/artifact/3DJEaJ4DbM1xGFMEBdhoqP
 - Prototyp UI mostka (ostatnio zaktualizowany do wersji 24): https://claude.ai/artifact/4N3EHK6e4mt99m7QXSPb5H
 - Prestiż i ranking, projekt modelu: https://claude.ai/artifact/G1jGBrX5bHLNmpfrpEz1Sg
+- NPC i ślady na wodzie, slajdy z wariantami (wybór: A, pianka, średnio): https://claude.ai/artifact/8KjYmEzoNRLEW6f21sgBq2
 - Cztery znaczniki statku z daleka (strona porównawcza ze zrzutami): https://claude.ai/artifact/SYRzjYaRDmCsaaJ5UmQhQy
 
 ## Zasada

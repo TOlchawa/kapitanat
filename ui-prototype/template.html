@@ -1660,6 +1660,381 @@ function vesselInHull(ship, s) {
 }
 
 /* ============================================================
+   4d. RUCH NA WODZIE (NPC): statki, holowniki, kutry i motorówki pływające po porcie
+   ============================================================ */
+// Jednostki NPC to urozmaicenie, nie przeszkody: pływają po wodzie portu i zatok, same omijają gracza, brzeg, statki stojące i siebie nawzajem, a gdy gracz ich nie widzi,
+// pojawiają się i znikają (tuż poza kadrem; tylko w „bańce” 2,5 km wokół statku gracza, więc kosztuje to tyle samo w każdym porcie). Nie mają fizyki statku: poruszają się
+// kinematycznie (kurs z ograniczeniem prędkości zwrotu, prędkość z przyspieszeniem i hamowaniem), po trasach z A* na zgrubnej siatce wody (36 m) z marginesem od brzegu
+// zależnym od rozmiaru jednostki. Nie wpływają na punkty ani na „serwer” (przejście bez kolizji punktuje tak samo jak bez NPC), a kolizja z NPC jest twarda jak ze statkiem stojącym.
+// Stan NPC trafia do historii (cofanie czasu) razem z generatorem losowym; zegar to czas symulacji gracza (app.s.t), więc tempo ×1…×10 i pauza działają bez dodatkowego kodu.
+const NPC = { on: true, manual: false, density: 2, style: 'A', stat: { spawn: 0, gone: 0, replan: 0, stuck: 0, fail: 0 }, list: [], nextId: 1, rng: 0x1234abcd | 0, tNext: 0, pc: 0, pop: false, pt0: 0 };
+const NPC_MAX = [0, 3, 5, 8];                // ile jednostek naraz w bańce wokół gracza przy ustawieniu ruchu: wył., mały, średni, duży
+const NPC_RB = 2500, NPC_RKEEP = 3600, NPC_RMIN = 420;   // promień bańki, promień znikania i najmniejsza odległość nowej jednostki od gracza [m]
+const NV_K = 3, NV_CL = [24, 48, 84, 130];     // zgrubna siatka = 3 komórki siatki kontaktu (36 m); progi prześwitu klas jednostek [m]
+function npcRnd() { let t = (NPC.rng = (NPC.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const npcRange = (a, b) => a + (b - a) * npcRnd();
+const npcOffPort = () => !PORT || PORT.id === 'sea' || PORT.id === 'cw' || !PORT.grid;   // brak ruchu w basenie ćwiczebnym i na otwartym morzu (tam są piraci)
+
+// Grupy jednostek: prędkości w porcie [m/s], przyspieszanie i hamowanie [m/s²], największa prędkość zwrotu [rad/s]
+const NPC_G = {
+  ship: { v: [3.2, 5.8], acc: 0.05, dec: 0.2, rmax: 0.028, tr: 6, kr: 0.08 },
+  tug: { v: [3.6, 5.6], acc: 0.35, dec: 0.9, rmax: 0.26, tr: 1.2, kr: 0.8 },
+  fish: { v: [2.6, 4.4], acc: 0.3, dec: 0.8, rmax: 0.3, tr: 1.2, kr: 0.9 },
+  boat: { v: [4.5, 11], acc: 0.8, dec: 1.4, rmax: 0.6, tr: 0.8, kr: 1.4 },
+  sail: { v: [2.2, 3.8], acc: 0.25, dec: 0.7, rmax: 0.3, tr: 1.5, kr: 0.9 },
+};
+// Rodzaje małych jednostek (klasa rysunku z VCLS, długość, stosunek B/L, grupa)
+const NPC_SMALL = [
+  { cls: 'motorowka', g: 'boat', L: [6, 13], bl: 0.31, w: 0.30 }, { cls: 'jacht', g: 'sail', L: [8, 17], bl: 0.30, w: 0.15 },
+  { cls: 'kuterek', g: 'fish', L: [7, 11], bl: 0.33, w: 0.08 }, { cls: 'kuter', g: 'fish', L: [14, 24], bl: 0.28, w: 0.10 },
+  { cls: 'holownik', g: 'tug', L: [25, 32], bl: 0.33, w: 0.12 },
+];
+
+/* --- zgrubna siatka wody i prześwity (raz na port) --- */
+function npcNav(P) {
+  if (P.nav) return P.nav;
+  const g = P.grid, K = NV_K, cg = g.cs * K, cn = Math.floor(g.nn / K), ce = Math.floor(g.ne / K), N = cn * ce, d = new Float32Array(N), INF = 1e6, SQ = Math.SQRT2;
+  for (let i = 0; i < cn; i++) for (let j = 0; j < ce; j++) {
+    let b = false;
+    for (let a = 0; a < K && !b; a++) { const o = (i * K + a) * g.ne + j * K; for (let c = 0; c < K; c++) if (g.cells[o + c]) { b = true; break; } }   // komórka zgrubna jest zajęta, gdy choć jedna z 3×3 nie jest czystą wodą
+    d[i * ce + j] = b ? 0 : INF;
+  }
+  for (let i = 0; i < cn; i++) for (let j = 0; j < ce; j++) {            // odległość od najbliższej zajętej komórki (chamfer, dwa przebiegi)
+    const k = i * ce + j; let v = d[k]; if (!v) continue;
+    if (i > 0) { v = Math.min(v, d[k - ce] + 1); if (j > 0) v = Math.min(v, d[k - ce - 1] + SQ); if (j < ce - 1) v = Math.min(v, d[k - ce + 1] + SQ); }
+    if (j > 0) v = Math.min(v, d[k - 1] + 1);
+    d[k] = v;
+  }
+  for (let i = cn - 1; i >= 0; i--) for (let j = ce - 1; j >= 0; j--) {
+    const k = i * ce + j; let v = d[k]; if (!v) continue;
+    if (i < cn - 1) { v = Math.min(v, d[k + ce] + 1); if (j > 0) v = Math.min(v, d[k + ce - 1] + SQ); if (j < ce - 1) v = Math.min(v, d[k + ce + 1] + SQ); }
+    if (j < ce - 1) v = Math.min(v, d[k + 1] + 1);
+    d[k] = v;
+  }
+  const clr = new Float32Array(N);
+  for (let k = 0; k < N; k++) clr[k] = d[k] ? Math.min(900, d[k] * cg - cg / 2) : -1;     // prześwit od środka komórki do najbliższej zajętej [m]; −1 = zajęta
+  const lists = NV_CL.map((th) => { let c = 0; for (let k = 0; k < N; k++) if (clr[k] >= th) c++; const a = new Int32Array(c); c = 0; for (let k = 0; k < N; k++) if (clr[k] >= th) a[c++] = k; return a; });
+  return (P.nav = { cn, ce, N, cg, n0: g.n0, e0: g.e0, clr, lists, comp: [], gs: new Float32Array(N), par: new Int32Array(N), seen: new Int32Array(N), done: new Int32Array(N), stamp: 0 });
+}
+// Spójne obszary wody dla klasy (4-sąsiedztwo, liczone przy pierwszym użyciu): trasa ma sens tylko wewnątrz jednego obszaru, a A* w obszarze nieosiągalnym przeszukiwałby całą mapę
+function nvComp(nav, cl) {
+  if (nav.comp[cl]) return nav.comp[cl];
+  const th = NV_CL[cl], { ce, cn, N, clr } = nav, lab = new Int32Array(N), q = new Int32Array(N), size = [0];
+  let id = 0;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (lab[s0] || clr[s0] < th) continue;
+    id++; let qh = 0, qt = 0; q[qt++] = s0; lab[s0] = id;
+    while (qh < qt) {
+      const k = q[qh++], i = (k / ce) | 0, j = k % ce;
+      if (i > 0 && !lab[k - ce] && clr[k - ce] >= th) { lab[k - ce] = id; q[qt++] = k - ce; }
+      if (i < cn - 1 && !lab[k + ce] && clr[k + ce] >= th) { lab[k + ce] = id; q[qt++] = k + ce; }
+      if (j > 0 && !lab[k - 1] && clr[k - 1] >= th) { lab[k - 1] = id; q[qt++] = k - 1; }
+      if (j < ce - 1 && !lab[k + 1] && clr[k + 1] >= th) { lab[k + 1] = id; q[qt++] = k + 1; }
+    }
+    size[id] = qt;
+  }
+  return (nav.comp[cl] = { lab, size });
+}
+const nvN = (nav, k) => nav.n0 + (Math.floor(k / nav.ce) * NV_K + NV_K / 2) * (nav.cg / NV_K);
+const nvE = (nav, k) => nav.e0 + ((k % nav.ce) * NV_K + NV_K / 2) * (nav.cg / NV_K);
+function nvAt(nav, n, e) { const i = Math.floor((n - nav.n0) / nav.cg), j = Math.floor((e - nav.e0) / nav.cg); return i < 0 || j < 0 || i >= nav.cn || j >= nav.ce ? -1 : i * nav.ce + j; }
+// Najbliższy węzeł z prześwitem klasy cl w promieniu rmax [m] (przeszukiwanie pierścieniami)
+function nvNearest(nav, n, e, cl, rmax) {
+  const th = NV_CL[cl], i0 = Math.floor((n - nav.n0) / nav.cg), j0 = Math.floor((e - nav.e0) / nav.cg), R = Math.ceil(rmax / nav.cg);
+  let best = -1, bd = 1e18;
+  for (let r = 0; r <= R; r++) {
+    for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) {
+      if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r || i < 0 || j < 0 || i >= nav.cn || j >= nav.ce) continue;
+      const k = i * nav.ce + j; if (nav.clr[k] < th) continue;
+      const dd = (nvN(nav, k) - n) ** 2 + (nvE(nav, k) - e) ** 2; if (dd < bd) { bd = dd; best = k; }
+    }
+    if (best >= 0 && r >= 1) break;
+  }
+  return best;
+}
+// A* po węzłach o prześwicie ≥ progu klasy cl; koszt rośnie przy brzegu (trasa trzyma się środka toru); avoid: [[n, e, r]] to koła, których trasa nie przecina (poza początkiem)
+function nvAstar(nav, s, t, cl, avoid) {
+  const th = NV_CL[cl], { ce, clr, gs, par, seen, done } = nav, st = ++nav.stamp, tn = t / ce | 0, tj = t % ce, cg = nav.cg;
+  const heap = [], push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const sn = s / ce | 0, sj = s % ce, av = (avoid || []).map(([n, e, r]) => [n, e, r * r]);
+  const blockedAv = (k) => { if (!av.length) return false; const kn = nvN(nav, k), ke = nvE(nav, k); if (Math.abs(((k / ce) | 0) - sn) + Math.abs((k % ce) - sj) < 3) return false; for (const a of av) if ((kn - a[0]) ** 2 + (ke - a[1]) ** 2 < a[2]) return true; return false; };
+  gs[s] = 0; seen[s] = st; par[s] = -1; push(Math.hypot(sn - tn, sj - tj), s);
+  let exp = 0;
+  const D = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [1, 1, Math.SQRT2]];
+  while (heap.length && exp < 20000) {
+    const [, k] = pop(); if (done[k] === st) continue; done[k] = st; exp++;
+    if (k === t) { const out = []; for (let q = t; q >= 0; q = par[q]) out.push(q); return out.reverse(); }
+    const ki = k / ce | 0, kj = k % ce;
+    for (const [di, dj, w] of D) {
+      const i = ki + di, j = kj + dj; if (i < 0 || j < 0 || i >= nav.cn || j >= ce) continue;
+      const q = i * ce + j; if (clr[q] < th || done[q] === st) continue;
+      if (di && dj && (clr[ki * ce + j] < th || clr[i * ce + kj] < th)) continue;       // bez ścinania narożników
+      if (blockedAv(q)) continue;
+      const c = gs[k] + w * (1 + 1.4 * Math.max(0, 1 - clr[q] / (th * 3)));
+      if (seen[q] !== st || c < gs[q]) { seen[q] = st; gs[q] = c; par[q] = k; push(c + Math.hypot(i - tn, j - tj), q); }
+    }
+  }
+  return null;
+}
+// Wygładzenie trasy (prosta, jeśli cały odcinek ma prześwit), potem zagęszczenie i zaokrąglenie narożników (Chaikin) dla wolno skręcających statków
+function nvRoute(nav, nodes, cl, smooth) {
+  const th = NV_CL[cl] * 0.92, pts = nodes.map((k) => [nvN(nav, k), nvE(nav, k)]);
+  const clrAt = (n, e) => { const k = nvAt(nav, n, e); return k < 0 ? -1 : nav.clr[k]; };
+  const ok = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / (nav.cg * 0.4))); for (let i = 1; i < m; i++) if (clrAt(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m) < th) return false; return true; };
+  const out = [pts[0]]; let i = 0;
+  while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !ok(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
+  let r = out;
+  if (smooth) for (let it = 0; it < 2; it++) { const q = [r[0]]; for (let a = 0; a < r.length - 1; a++) { const p0 = r[a], p1 = r[a + 1]; q.push([0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]], [0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]]); } q.push(r[r.length - 1]); r = q; }
+  const dense = [r[0]];                                    // punkty co najwyżej 45 m
+  for (let a = 0; a < r.length - 1; a++) { const p0 = r[a], p1 = r[a + 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), m = Math.max(1, Math.ceil(L / 45)); for (let q = 1; q <= m; q++) dense.push([p0[0] + (p1[0] - p0[0]) * q / m, p0[1] + (p1[1] - p0[1]) * q / m]); }
+  return dense;
+}
+const npcClassOf = (L, B) => { const need = B / 2 + 0.15 * L + 12; for (let k = 0; k < NV_CL.length; k++) if (NV_CL[k] >= need) return k; return NV_CL.length - 1; };
+
+/* --- tworzenie jednostek --- */
+function npcShipRec(P) {                                  // statek handlowy o wymiarach z danych portu (klasy stojące przy nabrzeżach i na kotwicy)
+  const recs = VESSELS[P.id]; if (!recs || !recs.length) return null;
+  const pool = P.npcPool || (P.npcPool = recs.filter((r) => r[7] !== 1 && r[4] >= 55 && VCLS[r[0]] && r[0] !== 'holownik'));
+  return pool.length ? pool[Math.floor(npcRnd() * pool.length)] : null;
+}
+function npcMake(P, spec) {
+  const c = VCLS[spec.cls], gz = NPC_G[spec.g], L = spec.L, B = spec.B;
+  let ol = makeOutline(L, B, c.Cb, c.hull);
+  const dec = L < 20 ? 3 : L < 100 ? 2 : 1; if (dec > 1) ol = ol.filter((_, k) => k % dec === 0);
+  const q = {
+    id: NPC.nextId++, g: spec.g, cls: spec.cls, key: c.key, L, B, x: spec.x, y: spec.y, psi: spec.psi, u: spec.u0 == null ? 0 : spec.u0, r: 0, vc: spec.vc || npcRange(gz.v[0], gz.v[1]),
+    acc: gz.acc, dec: gz.dec, rmax: gz.rmax, tr: gz.tr, kr: gz.kr, route: spec.route, ri: 0, la: Math.max(35, 0.75 * L + (spec.g === 'ship' ? 40 : 0)),
+    cl: spec.cl == null ? npcClassOf(L, B) : spec.cl, ol, R: Math.hypot(L, B) / 2 + 1, variant: spec.variant == null ? Math.floor(npcRnd() * 16) : spec.variant, dc: null,
+    a: spec.a == null ? 0 : spec.a, fo: false, done: false, vcap: 1e9, off: 0, stuckT: 0, blockT: 0, tri: null, wk: null,
+  };
+  q.wk = wakeNew(L, B); WAKE.all.add(q.wk);
+  return q;
+}
+// Wybiera rodzaj jednostki zgodnie z wagami (porty z dużą liczbą łódek w marinach mają ich więcej)
+function npcPick(P) {
+  const nm = (P.vCount && P.vCount[1]) || 0, wShip = nm > 40 ? 0.30 : 0.45, r = npcRnd();
+  if (r < wShip) { const rec = npcShipRec(P); if (rec) return { cls: rec[0], g: 'ship', L: rec[4] * npcRange(0.97, 1.03), B: rec[5] }; }
+  let tot = 0; for (const k of NPC_SMALL) tot += k.w;
+  let u = npcRnd() * tot, k = NPC_SMALL[0]; for (const q of NPC_SMALL) { u -= q.w; if (u <= 0) { k = q; break; } }
+  const L = Math.round(npcRange(k.L[0], k.L[1])); return { cls: k.cls, g: k.g, L, B: Math.max(2.2, L * k.bl) };
+}
+function npcAvoid() {                                      // koła, których nowa trasa nie przecina: okolice gracza i cel zadania (stanowisko dobijania, brama)
+  const out = [], s = app.s, sh = app.ship;
+  if (s && sh) out.push([s.x, s.y, Math.max(200, sh.L * 0.5 + 170)]);
+  const m = app.mission;
+  if (m && m.type === 'berth' && PORT.berths[m.berth]) { const b = PORT.berths[m.berth]; out.push([b.mid[0] + b.w[0] * 70, b.mid[1] + b.w[1] * 70, 170]); }
+  if (m && m.type === 'gate') out.push([(m.gate[0][0] + m.gate[1][0]) / 2, (m.gate[0][1] + m.gate[1][1]) / 2, 140]);
+  return out;
+}
+const npcSeen = (x, y, L) => {                             // czy jednostka mogłaby być teraz widoczna w kadrze (okrąg opisany na ekranie, obrót kamery nie ma znaczenia)
+  if (!view || !game || !view.fitT) return false;
+  if (L / view.px < 3) return false;                       // poniżej 3 px i tak jej nie widać
+  const [ccx, ccy] = camCenter(), rr = Math.hypot(game.scale.width, game.scale.height) / 2 / view.zoom + L * 0.6 + 25, dx = y - ccx, dy = -x - ccy;
+  return dx * dx + dy * dy < rr * rr;
+};
+// Trasa statku handlowego: wzdłuż osi toru, w stronę portu albo morza
+function npcLaneAxis() { return ((PORT.scen[app.scen] || {}).axis || PORT.axis).map(([n, e]) => [n, e]); }
+function npcSpawn(opts) {
+  const P = PORT, nav = npcNav(P), s = app.s, pick = npcPick(P);
+  const cl = npcClassOf(pick.L, pick.B), list = nav.lists[cl]; if (!list.length) return null;
+  const av = npcAvoid(), cp = nvComp(nav, cl);
+  let node = -1, dest = -1;
+  if (pick.g === 'ship') {
+    const ax = npcLaneAxis(), i0 = Math.floor(npcRnd() * ax.length), tries = ax.length;
+    for (let t = 0; t < tries && node < 0; t++) {
+      const p = ax[(i0 + t) % ax.length], d = Math.hypot(p[0] - s.x, p[1] - s.y);
+      if (d < NPC_RMIN || d > NPC_RB || npcSeen(p[0], p[1], pick.L)) continue;
+      node = nvNearest(nav, p[0], p[1], cl, 120);
+      if (node >= 0 && cp.size[cp.lab[node]] < 400) node = -1;
+    }
+    if (node < 0) return null;
+    const towardPort = npcRnd() < 0.5, ends = towardPort ? [ax[ax.length - 1], ax[ax.length - 2], ax[Math.floor(ax.length * 0.85)]] : [ax[0], ax[1]];
+    for (const p of ends) { dest = nvNearest(nav, p[0], p[1], cl, 250); if (dest >= 0 && cp.lab[dest] === cp.lab[node]) break; dest = -1; }
+    if (dest < 0) return null;
+  } else {
+    for (let t = 0; t < 40 && node < 0; t++) {
+      const k = list[Math.floor(npcRnd() * list.length)], n = nvN(nav, k), e = nvE(nav, k), d = Math.hypot(n - s.x, e - s.y);
+      if (d < NPC_RMIN || d > NPC_RB || npcSeen(n, e, pick.L) || cp.size[cp.lab[k]] < 400) continue;
+      node = k;
+    }
+    if (node < 0) return null;
+    const n0 = nvN(nav, node), e0 = nvE(nav, node);
+    for (let t = 0; t < 30 && dest < 0; t++) {
+      const k = list[Math.floor(npcRnd() * list.length)], d = Math.hypot(nvN(nav, k) - n0, nvE(nav, k) - e0);
+      if (d > 700 && d < 3500 && cp.lab[k] === cp.lab[node]) dest = k;
+    }
+    if (dest < 0) return null;
+  }
+  const path = nvAstar(nav, node, dest, cl, av); if (!path || path.length < 4) return null;
+  const route = nvRoute(nav, path, cl, pick.g === 'ship');
+  if (route.length < 3) return null;
+  const q = npcMake(P, { ...pick, x: route[0][0], y: route[0][1], psi: Math.atan2(route[1][1] - route[0][1], route[1][0] - route[0][0]), route, cl, u0: 0 });
+  q.u = q.vc * 0.8; NPC.stat.spawn++;
+  NPC.list.push(q);
+  return q;
+}
+// Zlecenie z góry (testy, podgląd wariantów): jednostka na zadanej trasie
+function npcSpawnAt(spec) {
+  const route = spec.route || [[spec.x, spec.y], [spec.x + 4000 * Math.cos(spec.psi), spec.y + 4000 * Math.sin(spec.psi)]];
+  const dens = []; for (let i = 0; i < route.length - 1; i++) { const a = route[i], b = route[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 45)); for (let k = 0; k < m; k++) dens.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); }
+  dens.push(route[route.length - 1]);
+  const first = dens[0], psi = spec.psi != null ? spec.psi : Math.atan2(dens[1][1] - first[1], dens[1][0] - first[0]);
+  const q = npcMake(PORT, { ...spec, x: spec.x != null ? spec.x : first[0], y: spec.y != null ? spec.y : first[1], psi, route: dens, a: 1, u0: spec.u0 != null ? spec.u0 : spec.vc || 4 });
+  NPC.list.push(q);
+  return q;
+}
+function npcReplan(q) {                                    // nowa trasa od bieżącego położenia (zastój, koniec trasy małej jednostki)
+  const nav = npcNav(PORT), cl = q.cl, list = nav.lists[cl]; if (!list.length) return false;
+  const from = nvNearest(nav, q.x, q.y, cl, 200); if (from < 0) return false;
+  const cp = nvComp(nav, cl);
+  for (let t = 0; t < 16; t++) {
+    const k = list[Math.floor(npcRnd() * list.length)], d = Math.hypot(nvN(nav, k) - q.x, nvE(nav, k) - q.y); if (d < 700 || d > 3500 || cp.lab[k] !== cp.lab[from]) continue;
+    const path = nvAstar(nav, from, k, cl, npcAvoid()); if (!path || path.length < 4) continue;
+    const route = nvRoute(nav, path, cl, q.g === 'ship'); route.unshift([q.x, q.y]);
+    q.route = route; q.ri = 1; q.done = false; q.stuckT = 0; q.blockT = 0; NPC.stat.replan++; return true;
+  }
+  return false;
+}
+
+/* --- percepcja (5 razy na sekundę czasu symulacji): omijanie gracza i innych, brzeg przed dziobem --- */
+function npcOthers() {
+  const out = [], s = app.s, sh = app.ship;
+  if (s && sh) { const c = Math.cos(s.psi), sn = Math.sin(s.psi), mov = !app.contact; out.push({ id: 0, x: s.x, y: s.y, vn: mov ? s.u * c - s.v * sn : 0, ve: mov ? s.u * sn + s.v * c : 0, L: sh.L, pl: true }); }
+  for (const q of NPC.list) if (q.a > 0.2) out.push({ id: q.id, x: q.x, y: q.y, vn: q.u * Math.cos(q.psi), ve: q.u * Math.sin(q.psi), L: q.L, pl: false });
+  return out;
+}
+function npcPerceive(q, others) {
+  const cn = Math.cos(q.psi), sn = Math.sin(q.psi), vn = q.u * cn, ve = q.u * sn, th = q.g === 'ship' ? 90 : 45, offMax = (q.g === 'ship' ? 18 : 42) * DEG;
+  let cap = 1e9, off = 0;
+  for (const o of others) {
+    if (o.id === q.id) continue;
+    const pn = o.x - q.x, pe = o.y - q.y, rng = Math.hypot(pn, pe), half = 0.5 * (q.L + o.L), dsafe = half + (o.pl ? 45 + 0.25 * q.L : 18), dstop = half + (o.pl ? 14 : 7);
+    const rvn = o.vn - vn, rve = o.ve - ve, vv = rvn * rvn + rve * rve;
+    if (rng > dsafe + th * (Math.abs(q.u) + Math.hypot(o.vn, o.ve)) + 60) continue;
+    const closing = -(pn * rvn + pe * rve) / (rng || 1);
+    let tcpa = vv > 1e-6 ? -(pn * rvn + pe * rve) / vv : 0; if (tcpa < 0) tcpa = 0; if (tcpa > th) tcpa = th;
+    const dcpa = Math.hypot(pn + rvn * tcpa, pe + rve * tcpa);
+    if (dcpa >= dsafe || (rng < dsafe && closing <= 0.05)) continue;          // minie się na bezpieczną odległość albo już się oddalają
+    const brg = wrapPi(Math.atan2(pe, pn) - q.psi);
+    if (Math.abs(brg) > 1.75) continue;                                      // za rufą (ok. 100°): to tamten ustępuje
+    cap = Math.min(cap, Math.sqrt(2 * q.dec * 0.6 * Math.max(0, rng - dstop)));   // obwiednia hamowania: z tej prędkości zdążę stanąć przed odstępem dstop
+    off = Math.max(off, offMax * Math.min(1, 0.3 + (dsafe - dcpa) / dsafe));       // ustępuję w prawo
+  }
+  // brzeg i statki stojące przed dziobem: sprawdzenie punktów na kursie (z uchyleniem, jeśli jest) i na wprost
+  const D = Math.max(0.6 * q.L + 12, q.u * 5), probe = (a, d) => landKind(q.x + Math.cos(q.psi + a) * d, q.y + Math.sin(q.psi + a) * d) !== 0;
+  if (off > 0 && (probe(off, D) || probe(off * 0.5, D * 0.6))) off = 0;
+  if (probe(0, D) || probe(0, D * 0.5) || probe(0, 0.5 * q.L + 8)) { cap = Math.min(cap, 0); q.blockT += 0.2; } else q.blockT = Math.max(0, q.blockT - 0.4);
+  q.vcap = cap; q.off = off;
+}
+
+/* --- ruch (60 Hz) --- */
+function npcMove(q, dt, T) {
+  const R = q.route;
+  while (q.ri < R.length - 1 && Math.hypot(R[q.ri][0] - q.x, R[q.ri][1] - q.y) < q.la) q.ri++;
+  const tg = R[q.ri], dEnd = q.ri === R.length - 1 ? Math.hypot(tg[0] - q.x, tg[1] - q.y) : 1e9;
+  if (dEnd < Math.max(25, 0.5 * q.L)) q.done = true;
+  const des = Math.atan2(tg[1] - q.y, tg[0] - q.x) + q.off, err = wrapPi(des - q.psi);
+  const rt = Math.max(-q.rmax, Math.min(q.rmax, err * q.kr));
+  q.r += (rt - q.r) * Math.min(1, dt / q.tr); q.psi += q.r * dt; if (q.psi > Math.PI) q.psi -= 2 * Math.PI; else if (q.psi < -Math.PI) q.psi += 2 * Math.PI;
+  let vt = Math.min(q.vc, q.vcap);
+  const ae = Math.abs(err); if (ae > 0.45) vt *= Math.max(0.3, 1 - (ae - 0.45) / 1.6);          // ostry zakręt: zwolnij
+  if (q.done || q.fo) vt = 0;
+  else if (q.ri === R.length - 1) vt = Math.min(vt, Math.sqrt(2 * q.dec * 0.5 * Math.max(0, dEnd)) + 0.3);   // koniec trasy: wyhamuj
+  const hard = q.vcap <= 0 && q.blockT > 0;                                                       // brzeg tuż przed dziobem: hamuj mocniej
+  q.u += Math.max(-q.dec * (hard ? 2.5 : 1) * dt, Math.min(q.acc * dt, vt - q.u));
+  if (q.u < 0) q.u = 0;
+  q.x += q.u * Math.cos(q.psi) * dt; q.y += q.u * Math.sin(q.psi) * dt;
+  if (q.a < 1 && !q.fo) q.a = Math.min(1, q.a + dt / 2.5); else if (q.fo) q.a = Math.max(0, q.a - dt / 4);
+  q.stuckT = q.u < 0.2 && q.vcap < 0.4 ? q.stuckT + dt : Math.max(0, q.stuckT - dt);
+  wakeEmit(q.wk, q.x, q.y, q.psi, q.u, T);
+}
+function npcStep(dt, T) {
+  const list = NPC.list; if (!list.length) return;
+  NPC.pc -= dt;
+  if (NPC.pc <= 0) { NPC.pc += 0.2; const o = npcOthers(); for (const q of list) npcPerceive(q, o); }
+  for (const q of list) npcMove(q, dt, T);
+}
+// Raz na klatkę: znikanie poza kadrem i pojawianie się nowych (też populacja początkowa po ustaleniu kadru)
+function npcManage() {
+  if (!NPC.on || NPC.manual || npcOffPort() || !app.s) return;     // manual: testy i podgląd ustawiają jednostki ręcznie
+  const s = app.s, T = s.t, now = performance.now(), nmax = NPC_MAX[NPC.density] || 0;
+  for (let i = NPC.list.length - 1; i >= 0; i--) {
+    const q = NPC.list[i], d = Math.hypot(q.x - s.x, q.y - s.y), seen = npcSeen(q.x, q.y, q.L);
+    let rm = false;
+    if (q.fo && q.a <= 0) rm = true;
+    else if ((d > NPC_RKEEP || NPC.density === 0) && !seen) rm = true;
+    else if (q.done) { if (!seen) rm = true; else if (q.g === 'ship') q.fo = true; else if (!npcReplan(q)) q.fo = true; }
+    else if (q.stuckT > 25 || q.blockT > 12) { NPC.stat.stuck++; if (!seen && q.stuckT > 40) rm = true; else if (!npcReplan(q) && !seen) rm = true; }
+    if (rm) { q.wk.dead = true; NPC.list.splice(i, 1); NPC.stat.gone++; }
+  }
+  if (nmax === 0) return;
+  if (!NPC.pop) { if ((view && view.fitT && now - view.fitT > 1100) || T > 6) { NPC.pop = true; NPC.tNext = T; } else return; }
+  if (T < NPC.tNext) return;
+  let n = 0; for (const q of NPC.list) if (!q.fo) n++;
+  if (n < nmax) { const k = n < nmax / 2 ? 3 : 1; for (let t = 0; t < k && npcSpawn(); t++) { /* kilka naraz, gdy bańka jest pusta */ } NPC.tNext = T + (n < nmax / 2 ? 1.5 : 5) + npcRnd() * 8; }
+  else NPC.tNext = T + 3;
+}
+function npcReset() {
+  for (const q of NPC.list) q.wk.dead = true;
+  NPC.list = []; NPC.pop = false; NPC.pc = 0; NPC.tNext = 0;
+  NPC.rng = (Math.floor(Date.now() / 1000) ^ Math.floor(performance.now() * 1000)) | 0;
+}
+// Migawki do cofania czasu: kopie płytkie (trasa i emiter śladu są współdzielone; ślad przycina wakeTrim)
+const npcSnap = () => ({ list: NPC.list.map((q) => ({ ...q })), rng: NPC.rng, nextId: NPC.nextId, tNext: NPC.tNext, pop: NPC.pop });
+function npcRestore(sn, T) {
+  if (!sn) { for (const q of NPC.list) q.wk.dead = true; NPC.list = []; wakeTrim(T); return; }
+  const keep = new Set(sn.list.map((q) => q.wk));
+  for (const q of NPC.list) if (!keep.has(q.wk)) q.wk.dead = true;
+  NPC.list = sn.list.map((q) => { const c = { ...q }; c.wk.dead = false; WAKE.all.add(c.wk); return c; });
+  NPC.rng = sn.rng; NPC.nextId = sn.nextId; NPC.tNext = sn.tNext; NPC.pop = sn.pop; wakeTrim(T);
+}
+// Zderzenie statku gracza z jednostką NPC: punkty kontaktu gracza w jej kadłubie albo jej wierzchołki i środki krawędzi w kadłubie gracza (wynik jak z vesselInHull)
+function npcHit(ship, s) {
+  if (!NPC.list.length) return null;
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi), r = ship.L / 2 + ship.B;
+  for (const q of NPC.list) {
+    if (q.a < 0.3 || Math.hypot(q.x - s.x, q.y - s.y) > r + q.R) continue;
+    const cq = Math.cos(q.psi), sq = Math.sin(q.psi), res = (pn, pe) => {
+      const cn = q.x - s.x, ce = q.y - s.y, d = Math.hypot(cn, ce) || 1, vN = s.u * c - s.v * sn, vE = s.u * sn + s.v * c, vin = Math.max(0, ((vN - q.u * cq) * cn + (vE - q.u * sq) * ce) / d), nn = [-cn / d, -ce / d];
+      return { kd: K_VESSEL, vin, nn, n: pn, e: pe, pen: 1, q: [pn, pe], deep: 1, kind: 'vessel', mover: true, berth: -1, ok: false, angle: Math.asin(Math.min(1, Math.abs(c * nn[0] + sn * nn[1]))) / DEG };
+    };
+    for (const p of ship.contactPts) {
+      const n = s.x + p[0] * c - p[1] * sn, e = s.y + p[0] * sn + p[1] * c, a = n - q.x, b = e - q.y, bx = a * cq + b * sq, by = -a * sq + b * cq;
+      if (Math.abs(bx) <= q.L / 2 + 0.5 && Math.abs(by) <= q.B / 2 + 0.5 && pip(bx, by, q.ol)) return res(n, e);
+    }
+    const m = q.ol.length, so = ship.outline;
+    for (let k = 0; k < 2 * m; k++) {
+      const A = q.ol[k >> 1], Bq = q.ol[((k >> 1) + 1) % m], bx0 = k & 1 ? (A[0] + Bq[0]) / 2 : A[0], by0 = k & 1 ? (A[1] + Bq[1]) / 2 : A[1];
+      const n = q.x + bx0 * cq - by0 * sq, e = q.y + bx0 * sq + by0 * cq, dn = n - s.x, de = e - s.y, bx = dn * c + de * sn, by = -dn * sn + de * c;
+      if (Math.abs(bx) <= ship.L / 2 + 1 && Math.abs(by) <= ship.B / 2 + 1 && pip(bx, by, so)) return res(n, e);
+    }
+  }
+  return null;
+}
+
+/* --- ślady na wodzie (kilwater) --- */
+// Każda jednostka (też statek gracza) ma emiter: ciąg próbek na linii rufy co kilka metrów drogi (czas symulacji, położenie, kurs, siła). Ślad rysuje się z próbek i wieku
+// (A pianka, B kilwater w kształcie V, C wstęga, D pełny: fala dziobowa + wstęga). Widoczność zależy od zoomu: ślad jest w pełni widoczny, gdy kadłub ma na ekranie
+// co najmniej WAKE.near px długości, i znika całkiem poniżej WAKE.far px, więc z daleka (i małe łódki wcześniej niż statki) nie ma go wcale i nie kosztuje rysowania.
+const WAKE = { style: 'C', all: new Set(), near: 36, far: 12, cap: 160 };
+function wakeNew(L, B) { return { pts: [], L, B, life: Math.min(80, 13 + 0.2 * L), acc: 0, ln: NaN, le: NaN, dead: false }; }
+function wakeEmit(w, x, y, psi, spd, T) {
+  if (w.ln !== w.ln) { w.ln = x; w.le = y; }
+  w.acc += Math.hypot(x - w.ln, y - w.le); w.ln = x; w.le = y;
+  const sp = Math.max(1.6, Math.min(9, 0.22 * w.B + 0.6));
+  while (w.pts.length && T - w.pts[0].t > w.life) w.pts.shift();
+  if (spd < 0.7 || w.acc < sp || WAKE.style === 'off') return;
+  w.acc = 0;
+  const c = Math.cos(psi), sn = Math.sin(psi);
+  w.pts.push({ t: T, x: x - 0.46 * w.L * c, y: y - 0.46 * w.L * sn, bx: x + 0.42 * w.L * c, by: y + 0.42 * w.L * sn, c, sn, I: Math.max(0.2, Math.min(1, (spd - 0.7) / 3.6)), v: spd });
+  if (w.pts.length > WAKE.cap) w.pts.shift();
+}
+function wakeTrim(T) { for (const w of WAKE.all) { while (w.pts.length && w.pts[w.pts.length - 1].t > T) w.pts.pop(); } }
+function wakeGc(T) { for (const w of WAKE.all) { while (w.pts.length && T - w.pts[0].t > w.life) w.pts.shift(); if (w.dead && !w.pts.length) WAKE.all.delete(w); } }
+function wakeReset() { WAKE.all.clear(); }
+
+/* ============================================================
    5. STEROWANIE, PREDYKTOR, PĘTLA SYMULACJI
    ============================================================ */
 function makeCtl() {
@@ -1697,7 +2072,7 @@ function predict() {
   return out;
 }
 
-function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s), lines: app.lines.map((l) => ({ ...l })) }); if (app.history.length > 240) app.history.shift(); }
+function pushHist() { app.history.push({ t: app.s.t, s: cloneState(app.s), lines: app.lines.map((l) => ({ ...l })), npc: npcSnap() }); if (app.history.length > 240) app.history.shift(); }
 
 // Zacumowanie bez dotknięcia nabrzeża (zadanie „dobicie”): burta w zasięgu cumy, prędkość do kei i wzdłuż niej oraz kąt w limicie statku (berthStatus)
 // przez ciągłe `ship.lim.hold` s czasu symulacji (podanie lin) = statek zacumowany, jak po dobiciu w limicie. Do tej pory samo „Można zacumować” niczego nie kończyło:
@@ -1738,15 +2113,19 @@ function advance(dt) {
   while (app.acc >= DT && n < 480) {
     step(app.s, app.ship, ctl, env, DT);
     if (app.pir && !app.pir.done) pirStep(DT);
+    if (NPC.list.length) npcStep(DT, app.s.t);
+    if (app.wk) wakeEmit(app.wk, app.s.x, app.s.y, app.s.psi, Math.hypot(app.s.u, app.s.v), app.s.t);
     app.acc -= DT; n++;
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
     const q4 = Math.floor(app.s.t * 4);
     if (q4 !== app.moorQ) { app.moorQ = q4; moored = moorTick(); if (moored) break; }
   }
   if (app.acc >= DT) app.acc = 0;
+  npcManage();
   const rn = app.run;
   if (rn && !rn.done && n > 0) { rn.wInt += app.windSpd * windFactor(app.s.x, app.s.y) * n * DT; rn.tInt += n * DT; }   // średni wiatr przy statku → mnożnik punktów
-  const hit = detectContact(app.ship, app.s);
+  let hit = detectContact(app.ship, app.s);
+  if (!hit || !contactHard(hit)) { const nh = npcHit(app.ship, app.s); if (nh) hit = nh; }     // jednostka NPC w kadłubie gracza: twarda kolizja jak ze statkiem stojącym
   if (hit && contactHard(hit)) onContact(hit); else if (moored) onContact(moored); else { trackRun(); checkMission(px, py); }
 }
 
@@ -1774,6 +2153,7 @@ function rewind(seconds) {
   if (app.run) app.run.rewound = true;                 // cofnięcie czasu = trening, bez punktów
   app.s = cloneState(app.history[idx].s);
   app.lines = (app.history[idx].lines || []).map((l) => ({ ...l }));
+  npcRestore(app.history[idx].npc, app.s.t);
   app.history.length = idx + 1;
   app.lastHist = app.s.t;
   app.contact = null; app.acc = 0; app.missionDone = false; app.moorT0 = null; setPaused(false);
@@ -1811,6 +2191,8 @@ function loadScenario() {
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
   app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.lines = []; app.lineMsg = null; app.moorT0 = null; app.moorQ = -1; setPaused(false);
+  npcReset(); wakeReset(); app.wk = wakeNew(ship.L, ship.B); WAKE.all.add(app.wk);
+  if (!npcOffPort()) npcNav(PORT);                          // siatka wody NPC liczy się tu (kilkanaście ms), a nie przy pierwszym pojawieniu się jednostki      // ruch na wodzie zaczyna się od nowa; ślad statku gracza też
   app.berthIdx = activeBerth(app.s);
   pushHist();
   startRun(); refreshLocks(); syncJob();
@@ -2376,7 +2758,8 @@ function showBanner(hit) {
       else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Odbojnice przyjmą taką energię.'; }
     }
     else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + '), kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > L.v ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
-  } else if (hit.kind === 'vessel') { title = 'Kolizja ze statkiem stojącym'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  } else if (hit.kind === 'vessel' && hit.mover) { title = 'Kolizja z inną jednostką'; text = 'Prędkość zbliżania ' + v + ' m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą. Cofnij o 15 s i zmień nastawy wcześniej.'; }
+  else if (hit.kind === 'vessel') { title = 'Kolizja ze statkiem stojącym'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.'; }
   else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
   b.dataset.tone = tone;
   b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
@@ -2707,6 +3090,118 @@ function drawVessels(g) {
     }
   }
 }
+
+/* --- NPC i ślady: rysowanie (trzy style kadłubów NPC, cztery style śladu; wariant wybiera użytkownik, reszta jest opisana w docs/npc-i-slady.md) --- */
+const hash1 = (x) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const smooth01 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mixc = (a, b, t) => { const r = (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t, g = (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t, bl = (a & 255) + ((b & 255) - (a & 255)) * t; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); };
+function wakePal() { return isDarkSea() ? { foam: 0xe6f2f9, line: 0xd5e9f4, edge: 0x9ccbe3, dark: true } : { foam: 0xffffff, line: 0x6f9db8, edge: 0x7fabc4, dark: false }; }
+const wakeAmt = (w) => smooth01(WAKE.far, WAKE.near, w.L / view.px);
+
+function wkPuffs(g, w, T, am, pw, px, V) {
+  const P = w.pts, ex = V.r + 2 * w.B;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], age = T - p.t, f = 1 - age / w.life; if (f <= 0) continue;
+    const X = p.y, Y = -p.x; if ((X - V.cx) ** 2 + (Y - V.cy) ** 2 > ex * ex) continue;
+    const r0 = Math.min(1.1 * w.B, 0.26 * w.B + 0.3 * age * (0.5 + 0.5 * Math.min(1, p.v / 6))) + px * 0.8, a = am * 0.5 * p.I * Math.pow(f, 1.4);
+    for (let k = 0; k < 3; k++) {
+      const lat = k === 0 ? 0 : (k === 1 ? 1 : -1) * (0.26 * w.B + 0.12 * age), r = r0 * (k ? 0.72 : 1), jx = (hash1(p.t * 3.1 + k) - 0.5) * 0.6 * r, jy = (hash1(p.t * 5.7 + k) - 0.5) * 0.6 * r;
+      const cx = X + p.c * lat + jx, cy = Y + p.sn * lat + jy, poly = [];
+      for (let q = 0; q < 12; q++) { const an = q * Math.PI / 6 + hash1(p.t + q) * 0.25, rr = r * (0.88 + 0.24 * hash1(p.t * 2.3 + q + k)); poly.push({ x: cx + Math.cos(an) * rr, y: cy + Math.sin(an) * rr }); }
+      g.fillStyle(pw.foam, a * (k ? 0.75 : 1)); g.fillPoints(poly, true, true);
+    }
+  }
+}
+function wkArms(g, w, T, am, pw, px, V, o) {
+  const P = w.pts, ex = V.r + 4 * w.L;
+  for (const side of [1, -1]) {
+    let pv = null;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], age = T - p.t, f = 1 - age / (w.life * o.lf); if (f <= 0) { pv = null; continue; }
+      const off = o.w0 * w.B + 0.354 * p.v * age, bx = o.bow ? p.by : p.y, by = o.bow ? -p.bx : -p.x, X = bx + p.c * side * off, Y = by + p.sn * side * off;
+      const cur = { X, Y, a: am * o.al * p.I * Math.pow(f, 1.2) };
+      if (pv && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) { g.lineStyle(Math.max(px * o.px, o.bw * w.B), pw.line, (cur.a + pv.a) / 2); g.lineBetween(pv.X, pv.Y, X, Y); }
+      pv = cur;
+    }
+  }
+}
+function wkRibbon(g, w, T, am, pw, px, V, o) {
+  const P = w.pts, ex = V.r + 3 * w.L; let pv = null;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], age = T - p.t, f = 1 - age / w.life; if (f <= 0) { pv = null; continue; }
+    const hw = Math.min(1.5 * w.B, o.w0 * w.B + o.k * age * (0.55 + 0.45 * Math.min(1, p.v / 6))) + px * 0.6, X = p.y, Y = -p.x, a = am * o.al * p.I * Math.pow(f, 1.5);
+    const cur = { X, Y, lx: X + p.c * hw, ly: Y + p.sn * hw, rx: X - p.c * hw, ry: Y - p.sn * hw, a };
+    if (pv && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) {
+      g.fillStyle(pw.foam, (cur.a + pv.a) / 2); g.fillPoints([{ x: pv.lx, y: pv.ly }, { x: cur.lx, y: cur.ly }, { x: cur.rx, y: cur.ry }, { x: pv.rx, y: pv.ry }], true, true);
+      if (o.edge) { g.lineStyle(px * 1.2, pw.line, 0.8 * (cur.a + pv.a) / 2 / o.al); g.lineBetween(pv.lx, pv.ly, cur.lx, cur.ly); g.lineBetween(pv.rx, pv.ry, cur.rx, cur.ry); }
+    }
+    if (o.dots && i % 2 === 0 && (X - V.cx) ** 2 + (Y - V.cy) ** 2 < ex * ex) {           // bąbelki piany rozsiane po wstędze
+      for (let k = 0; k < 2; k++) { const lat = (hash1(p.t * 7.1 + k) * 2 - 1) * hw * 0.85, rr = Math.max(px * 0.9, (0.04 + 0.06 * hash1(p.t * 3.3 + k)) * w.B); g.fillStyle(pw.foam, Math.min(0.9, a * 1.3)); g.fillCircle(X + p.c * lat, Y + p.sn * lat, rr); }
+    }
+    pv = cur;
+  }
+}
+const WAKE_STYLES = {
+  A: (g, w, T, am, pw, px, V) => wkPuffs(g, w, T, am, pw, px, V),
+  B: (g, w, T, am, pw, px, V) => { wkArms(g, w, T, am, pw, px, V, { lf: 1, w0: 0.45, al: 0.95, px: 1.5, bw: 0.08 }); wkRibbon(g, w, T, am, pw, px, V, { w0: 0.16, k: 0.1, al: 0.5, edge: false, dots: false }); },
+  C: (g, w, T, am, pw, px, V) => wkRibbon(g, w, T, am, pw, px, V, { w0: 0.32, k: 0.42, al: 0.9, edge: true, dots: true }),
+  D: (g, w, T, am, pw, px, V) => { wkRibbon(g, w, T, am, pw, px, V, { w0: 0.3, k: 0.3, al: 0.6, edge: false, dots: true }); wkArms(g, w, T, am, pw, px, V, { lf: 0.8, w0: 0.5, al: 0.6, px: 1.2, bw: 0.06 }); wkArms(g, w, T, am, pw, px, V, { lf: 0.5, w0: 0.55, al: 0.7, px: 1.3, bw: 0.07, bow: true }); },
+};
+function drawWakes(g, T) {
+  g.clear();
+  if (WAKE.style === 'off' || !WAKE.all.size) return;
+  const [ccx, ccy] = camCenter(), V = { cx: ccx, cy: ccy, r: Math.hypot(game.scale.width, game.scale.height) / 2 / view.zoom }, pw = wakePal(), px = view.px, fn = WAKE_STYLES[WAKE.style];
+  if (!fn) return;
+  for (const w of WAKE.all) {
+    const am = wakeAmt(w); if (am < 0.03 || w.pts.length < 2) continue;
+    fn(g, w, T, pw.dark ? am * 0.65 : am, pw, px, V);        // na ciemnym morzu piana błyszczy mocniej, więc słabsza
+  }
+}
+
+function npcColors(q, st, vp) {
+  const dark = isDarkSea(), soft = (c) => dark ? mixc(c, pal.sea, 0.25) : c;
+  if (st === 'C') { const c = mixc(pal.sea, pal.fg, 0.6); return { hull: c, edge: mixc(pal.sea, pal.fg, 0.8), deck: c, bridge: c, flat: true }; }
+  if (st === 'B') {
+    const P = {
+      ship: { hull: soft(0x3b4651), deck: soft(0x6a7782), bridge: soft(0xf1f4f6) }, tug: { hull: soft(0xc4553a), deck: soft(0xe8c9b8), bridge: soft(0xf4eee6) },
+      fish: { hull: soft(0x2f7d73), deck: soft(0xbfd8cf), bridge: soft(0xf3f1e6) }, boat: { hull: soft(0xf3f6f7), deck: soft(0x9fb5c0), bridge: soft(0x2c607a) }, sail: { hull: soft(0xf1efe6), deck: soft(0x9b7c55), bridge: soft(0xc9c5b6) },
+    }[q.g];
+    return { hull: P.hull, edge: mixc(P.hull, dark ? 0x04121a : 0x14262f, 0.55), deck: P.deck, bridge: P.bridge, conts: q.g === 'ship' && VCLS[q.cls].cont };
+  }
+  return { hull: mixc(pal.sea, pal.hull, 0.58 + 0.06 * (q.variant & 3)), edge: vp.edge, deck: vp.deck, bridge: vp.bridge, conts: VCLS[q.cls].cont, lights: true };
+}
+function drawNpcs(g) {
+  g.clear();
+  if (!NPC.list.length) return;
+  const z = view.zoom, gw = game.scale.width, gh = game.scale.height, [ccx, ccy] = camCenter(), rr = Math.hypot(gw, gh) / 2 / z, ppm = z / dpr, vp = vesselPal(), px = view.px, st = NPC.style;
+  for (const q of NPC.list) {
+    const dx = q.y - ccx, dy = -q.x - ccy, rv = rr + q.R; if (dx * dx + dy * dy > rv * rv || q.a < 0.02) continue;
+    const sz = q.L * ppm; if (sz < 1.2) continue;
+    const co = npcColors(q, st, vp), al = q.a;
+    g.fillStyle(co.hull, al);
+    if (sz < 9) {
+      const c = Math.cos(q.psi), s = Math.sin(q.psi), tri = [q.x + 0.5 * q.L * c, q.y + 0.5 * q.L * s, q.x - 0.5 * q.L * c + 0.46 * q.B * s, q.y - 0.5 * q.L * s - 0.46 * q.B * c, q.x - 0.5 * q.L * c - 0.46 * q.B * s, q.y - 0.5 * q.L * s + 0.46 * q.B * c];
+      g.fillTriangle(tri[1], -tri[0], tri[3], -tri[2], tri[5], -tri[4]); continue;
+    }
+    const pts = bodyPts(q, q.ol);
+    g.fillPoints(pts, true, true); g.lineStyle(px * 1.2, co.edge, al); g.strokePoints(pts, true, true);
+    if (sz < 18 || co.flat) continue;
+    const half = q.B / 2, dec = q.dc || (q.dc = vesselDecor(q.key));
+    for (let k = 0; k < dec.length; k++) {
+      const d = dec[k], w = d.kind === 'line' ? d.w * half * (d.w < 0.1 ? 0.25 : 1) : d.w * half;
+      const y0 = d.kind === 'bridge' && d.y0 != null ? d.y0 * half : -w, y1 = d.kind === 'bridge' && d.y1 != null ? d.y1 * half : w, p = rectBody(q, d.x0 * q.L, d.x1 * q.L, y0, y1);
+      if (d.kind === 'bridge') { g.fillStyle(co.bridge, al); g.fillPoints(p, true, true); g.lineStyle(px, co.edge, 0.9 * al); g.strokePoints(p, true, true); }
+      else if (d.kind === 'line') { g.fillStyle(co.deck, 0.9 * al); g.fillPoints(p, true, true); }
+      else { g.fillStyle(co.conts ? vp.conts[((q.variant >> 2) + k * 5) % 6][(q.variant + k) % 6] : co.deck, (co.conts ? 0.95 : 0.8) * al); g.fillPoints(p, true, true); }
+    }
+    if (co.lights && sz >= 24) {                                                   // światła burtowe i topowe: widać, że jednostka płynie
+      const lr = Math.max(px * 1.6, 0.05 * q.B), a = bw(q, 0.30 * q.L, -0.42 * q.B), b = bw(q, 0.30 * q.L, 0.42 * q.B), m = bw(q, 0.05 * q.L, 0);
+      g.fillStyle(pal.port, al); g.fillCircle(a.x, a.y, lr); g.fillStyle(pal.stbd, al); g.fillCircle(b.x, b.y, lr); g.fillStyle(0xffffff, al); g.fillCircle(m.x, m.y, lr * 0.9);
+    }
+  }
+}
+function setNpcStyle(s) { NPC.style = s; }
+function setWakeStyle(s) { WAKE.style = s; }
 
 /* Znacznik statku przy dużym oddaleniu: „celownik” z czterech narożników wokół małej sylwetki (wybrany 2026-12-02 spośród czterech propozycji).
    Powód: z daleka kadłub ma kilka pikseli, a wypełniony niebieski grot wektora ruchu wyglądał jak statek, więc gracz mylił ich położenie.
@@ -3156,7 +3651,9 @@ function startPhaser() {
       scene = this;
       this.gStatic = this.add.graphics().setDepth(0);
       this.gGrid = this.add.graphics().setDepth(1);
+      this.gWake = this.add.graphics().setDepth(1.2);       // ślady na wodzie (statek gracza i NPC): nad siatką, pod statkami
       this.gVes = this.add.graphics().setDepth(1.5);        // statki stojące: nad siatką, pod statkiem gracza i predykcją
+      this.gNpc = this.add.graphics().setDepth(1.6);        // jednostki NPC w ruchu: nad statkami stojącymi
       this.gDyn = this.add.graphics().setDepth(2);
       this.cameras.main.setBackgroundColor(pal.sea);
       drawStatic(this.gStatic);
@@ -3219,7 +3716,9 @@ function startPhaser() {
       cam.setZoom(view.zoom); cam.setRotation(view.rot); cam.centerOn(cc[0], cc[1]);
       app.berthIdx = activeBerth(app.s);
       drawGrid(this.gGrid);
+      wakeGc(app.s.t); drawWakes(this.gWake, app.s.t);
       drawVessels(this.gVes);
+      drawNpcs(this.gNpc);
       drawFrame();
       updateScale();
       updateHud(now);
@@ -4373,7 +4872,7 @@ function boot() {
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcNav, npcManage, npcStep, setNpcStyle, setWakeStyle, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

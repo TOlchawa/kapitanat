@@ -611,6 +611,49 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .ul-foot{margin-top:auto;padding-top:10px}
   .ul-go{height:34px;font-size:15px}
 }
+
+/* ---- powtórka manewru w 3D (nakładka na cały ekran; kafelki jak w grze) ---- */
+#rp{position:fixed;inset:0;z-index:85;background:#0b1a22;color:var(--fg);touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:contain}
+#rp[hidden]{display:none}
+#rpCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#rpCv.drag{cursor:grabbing}
+.rp-t{position:absolute;z-index:2;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rp-top{top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.rp-ttl{display:flex;flex-direction:column;min-width:0;margin-right:auto}
+.rp-ttl strong{font-family:var(--font-cond);font-size:17px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-ttl .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-tools{display:flex;gap:8px;align-items:center}
+.rp-read{left:max(8px,env(safe-area-inset-left,0px));top:calc(var(--rp-top-h,52px) + max(8px,env(safe-area-inset-top,0px)) + 8px);font-size:12.5px;line-height:1.35;pointer-events:none;min-width:150px}
+.rp-read b{font-weight:600}
+.rp-cam{right:max(8px,env(safe-area-inset-right,0px));top:calc(var(--rp-top-h,52px) + max(8px,env(safe-area-inset-top,0px)) + 8px);display:grid;grid-template-columns:34px;gap:6px;padding:6px}
+.rp-cam .btn{width:34px;height:34px;padding:0}
+.rp-cam hr{border:0;border-top:1px solid var(--line);margin:1px 0;width:100%}
+.rp-bar{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-bar .btn{height:34px;min-width:34px}
+#rpSeek{flex:1 1 220px;min-width:120px;accent-color:var(--accent);height:24px}
+#rpTime{font-size:12.5px;min-width:86px;text-align:center;color:var(--muted);white-space:nowrap}
+.rp-msg{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(440px,calc(100% - 32px));padding:14px 16px;border-radius:8px;background:var(--panel);border:2px solid var(--accent);text-align:center;font-size:14px}
+.rp-msg[data-tone="bad"]{border-color:var(--danger)}
+.rp-msg[hidden]{display:none}
+#rp .seg button{height:34px;min-width:34px}
+@media (max-width:640px){
+  .rp-ttl strong{font-size:15px}
+  .rp-top{gap:6px 8px}
+  #rp .seg button{min-width:0}
+  #rpLooks button{padding:0 6px;font-size:11px}
+  .rp-bar{gap:6px}
+  #rpSeek{flex:1 1 calc(100% - 104px);min-width:0;order:-2}      /* telefon: pierwszy wiersz to oś czasu i czas, drugi to przyciski (większe pola dotyku) */
+  #rpTime{order:-1;flex:0 0 98px;white-space:nowrap}
+  #rpSpeed{flex:1 1 0}
+  #rpSpeed button{flex:1 1 0;padding:0}
+  .rp-read{min-width:0}
+}
+@media (max-height:520px){
+  #rp .rp-ttl .sub{display:none}
+  .rp-cam{grid-template-columns:repeat(3,34px)}
+  .rp-cam hr{display:none}
+  .rp-read{display:none}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
@@ -861,6 +904,40 @@ select:disabled{opacity:.6;cursor:not-allowed}
   </div>
 </div>
 
+
+<div id="rp" hidden role="dialog" aria-modal="true" aria-label="Powtórka manewru w 3D" tabindex="-1">
+  <canvas id="rpCv" tabindex="0" aria-label="Widok 3D powtórki. Przeciągnij, żeby obracać kamerę; kółko myszy albo szczypanie przybliża; strzałki obracają, plus i minus przybliżają."></canvas>
+  <div class="rp-t rp-top" id="rpTop">
+    <div class="rp-ttl"><strong id="rpTitle">Powtórka manewru</strong><span class="sub" id="rpSub"></span></div>
+    <div class="rp-tools">
+      <div class="seg" id="rpLooks" role="group" aria-label="Wygląd sceny 3D">
+        <button type="button" data-look="maket" aria-pressed="true" title="Makieta: płaskie kolory z palety gry">Makieta</button><button type="button" data-look="real" aria-pressed="false" title="Realistyczny: słońce, cienie, mgła">Realistyczny</button><button type="button" data-look="tech" aria-pressed="false" title="Techniczny: biały rysunek z konturami">Techniczny</button>
+      </div>
+      <button class="btn" id="rpClose" type="button" aria-label="Zamknij powtórkę" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    </div>
+  </div>
+  <div class="rp-t rp-read num" id="rpRead" aria-live="off"></div>
+  <div class="rp-t rp-cam" id="rpCam" role="group" aria-label="Kamera">
+    <button class="btn" id="rpZin" type="button" aria-label="Przybliż" title="Przybliż (+)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg></button>
+    <button class="btn" id="rpZout" type="button" aria-label="Oddal" title="Oddal (−)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8h12"/></svg></button>
+    <hr>
+    <button class="btn" id="rpTop2" type="button" aria-label="Widok z góry" title="Widok z góry (1)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="1.5"/><path d="M9 5l2.4 6H6.6z" fill="currentColor"/></svg></button>
+    <button class="btn" id="rpObl" type="button" aria-label="Widok ukośny" title="Widok ukośny (2)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6-3.5L15 7v5l-6 3.5L3 12z"/><path d="M3 7l6 3.5L15 7M9 10.5v5"/></svg></button>
+    <button class="btn" id="rpLow" type="button" aria-label="Widok z niskiej kamery" title="Niska kamera (3)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12.5h15M4 12.5l1.5-3.5h7l1.5 3.5"/><path d="M2 6h14" stroke-dasharray="2 2"/></svg></button>
+    <hr>
+    <button class="btn" id="rpChase" type="button" aria-pressed="false" aria-label="Kamera obraca się razem ze statkiem" title="Kamera obraca się razem ze statkiem (C)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 11-1.6-3.9"/><path d="M13.5 2v3.4H10"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/></svg></button>
+    <button class="btn" id="rpCenter" type="button" aria-label="Wyśrodkuj kamerę na statku" title="Wyśrodkuj na statku (Home)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="4"/><path d="M9 1.5v3M9 13.5v3M1.5 9h3M13.5 9h3"/></svg></button>
+  </div>
+  <div class="rp-t rp-bar" id="rpBar">
+    <input type="range" id="rpSeek" min="0" max="1000" step="1" value="0" aria-label="Położenie w powtórce">
+    <button class="btn" id="rpRestart" type="button" aria-label="Od początku" title="Od początku (Home)"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2" y="2.5" width="2" height="11" rx=".5"/><path d="M13.5 2.8v10.4L5.8 8z"/></svg></button>
+    <button class="btn" id="rpPlay" type="button" aria-label="Odtwórz" title="Odtwórz / pauza (spacja)"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="rpPlayIc" d="M3.5 2.2v11.6L13 8z"/></svg></button>
+    <span class="num" id="rpTime">00:00 / 00:00</span>
+    <div class="seg" id="rpSpeed" role="group" aria-label="Tempo odtwarzania"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="true">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+  </div>
+  <div class="rp-msg" id="rpMsg" hidden role="status"></div>
+</div>
+
 <div id="unlock" hidden>
   <div class="ul-card" id="ulCard" role="dialog" aria-modal="true" aria-labelledby="ulTitle" aria-describedby="ulText" tabindex="-1">
     <div class="ul-art" id="ulArt"></div>
@@ -998,6 +1075,8 @@ const J = /*@@MISSIONS@@*/;   // misje: losowanie 4, trasa z–do, ładunek i za
 const VY = /*@@VOYAGES@@*/;   // rejsy (zadania złożone): etapy, trasy, kanały, zdarzenia z piratami (voyages.mjs)
 const ART = /*@@ART@@*/;       // ilustracje SVG: statki, porty, plakaty (art.mjs)
 const UL = /*@@UNLOCKS@@*/;   // odblokowania i okno gratulacji: katalog, kolejka, rangi (unlocks.mjs)
+const RP = /*@@REPLAY@@*/;       // powtórka manewru: zapis przebiegu i interpolacja (replay.mjs)
+const RP3 = /*@@REPLAY3D@@*/;     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
 </script>
 
 <script>
@@ -1224,6 +1303,7 @@ const app = {
   follow: true, headUp: false,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
   lines: [], lineMsg: null, pir: null,
+  rec: null, replayOpen: false,   // zapis przebiegu do powtórki 3D (replay.mjs) i znacznik otwartej nakładki
   moorT0: null, moorQ: -1,      // początek nieprzerwanego podawania lin (czas symulacji) i ostatnia ćwiartka sekundy, w której je sprawdzono
 };
 const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: (x, y) => [app.windFrom, app.windSpd * windFactor(x, y)], ext: (s, ship) => extForces(s, ship) };
@@ -2121,7 +2201,7 @@ function onContact(hit) {
 }
 
 function advance(dt) {
-  if (app.paused || app.contact || app.worldOpen) return;
+  if (app.paused || app.contact || app.worldOpen || app.replayOpen) return;
   const px = app.s.x, py = app.s.y;
   app.acc += dt * app.timeScale;
   const ctl = makeCtl();
@@ -2131,6 +2211,7 @@ function advance(dt) {
     if (app.pir && !app.pir.done) pirStep(DT);
     if (NPC.list.length) npcStep(DT, app.s.t);
     if (app.wk) wakeEmit(app.wk, app.s.x, app.s.y, app.s.psi, Math.hypot(app.s.u, app.s.v), app.s.t);
+    if (app.rec) rpTick();
     app.acc -= DT; n++;
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
     const q4 = Math.floor(app.s.t * 4);
@@ -2168,6 +2249,7 @@ function rewind(seconds) {
   if (!app.history.length) return;
   if (app.run) app.run.rewound = true;                 // cofnięcie czasu = trening, bez punktów
   app.s = cloneState(app.history[idx].s);
+  if (app.rec) RP.recTrunc(app.rec, app.s.t);            // powtórka: zapis do chwili, do której cofnięto
   app.lines = (app.history[idx].lines || []).map((l) => ({ ...l }));
   npcRestore(app.history[idx].npc, app.s.t);
   app.history.length = idx + 1;
@@ -2211,7 +2293,7 @@ function loadScenario() {
   if (!npcOffPort()) npcNav(PORT);                          // siatka wody NPC liczy się tu (kilkanaście ms), a nie przy pierwszym pojawieniu się jednostki      // ruch na wodzie zaczyna się od nowa; ślad statku gracza też
   app.berthIdx = activeBerth(app.s);
   pushHist();
-  startRun(); refreshLocks(); syncJob();
+  startRun(); rpStart(); refreshLocks(); syncJob();
   if (app.pir) pirSpawn();                                // zdarzenie na morzu zaczyna się od początku przy każdym „Od nowa”
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
   setTimeScale(1);                                         // nowe zadanie zawsze zaczyna się w tempie ×1
@@ -2662,6 +2744,7 @@ function setTug(which, v) {
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (Unlocks.isOpen()) { Unlocks.key(e); return; }
+  if (RPL.open) { rpKey(e); return; }
   if (!$('#rank').hidden) { if (e.key === 'Escape') closeRank(); return; }
   if (app.worldOpen) { if (e.key === 'Escape') closeWorld(); return; }
   const t = e.target;
@@ -2800,14 +2883,17 @@ function showBanner(hit) {
   else if (hit.kind === 'vessel') { title = 'Kolizja ze statkiem stojącym'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.'; }
   else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
   b.dataset.tone = tone;
-  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
+  if (tone === 'ok') rpFinish(title);
+  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts">' + (tone === 'ok' ? rpBtnHtml() : '') + '<button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
   $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
   if ($('#bnWorld')) $('#bnWorld').onclick = openWorld;
+  rpBindBtn();
 }
 function showMissionOk(title, text) {
   const b = $('#banner'); b.hidden = false; setEnded(true); b.dataset.tone = 'ok';
-  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>';
-  $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld;
+  rpFinish(title);
+  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts">' + rpBtnHtml() + '<button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>';
+  $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld; rpBindBtn();
 }
 function hideBanner() { $('#banner').hidden = true; setEnded(false); }
 // While the result window is visible (mission done or failed), the ship and tug controls are hidden (CSS: data-ended, class ctl).
@@ -3684,7 +3770,7 @@ function startPhaser() {
     }
     update(time, delta) {
       const dt = Math.min(delta / 1000, 0.1);
-      if (app.worldOpen) return;                       // mapa świata zasłania mostek: nie licz predykcji
+      if (app.worldOpen || app.replayOpen) return;     // mapa świata albo powtórka 3D zasłania mostek: nie licz predykcji
       if (readPal().key !== pal.key) { pal = readPal(); this.cameras.main.setBackgroundColor(pal.sea); drawStatic(this.gStatic); }
       advance(dt);
       const now = performance.now();
@@ -4647,6 +4733,7 @@ function showResult(res, hit) {
   }
   const e = res.ent, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
   const title = { dock: hit && hit.moored ? 'Zacumowano' : 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
+  rpFinish(title);
   const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
   const wTxt = (w) => (Math.abs(w - 2 / 3) < 1e-9 ? '2/3' : Math.abs(w - 1 / 6) < 1e-9 ? '1/6' : f0.format(w * 100) + ' %');
   const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : 'odstęp od brzegu ' + (res.fin.dmin > 9 * res.fin.B ? 'duży' : f0.format(res.fin.dmin) + ' m');
@@ -4663,10 +4750,10 @@ function showResult(res, hit) {
     (res.jobKept ? '<p class="sub">' + (app.job && app.job.voy ? 'Etap rejsu' : 'Misja') + ' nie jest zaliczon' + (app.job && app.job.voy ? 'y' : 'a') + ': cofnięcie czasu albo zmiana wiatru unieważniają próbę. ' + (app.job && app.job.voy ? 'Rejs czeka na ten etap, spróbuj od nowa.' : 'Zostaje na liście, spróbuj od nowa.') + '</p>' : '') +
     (res.counts && e.m < 0 ? '<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>' : '') +
     (res.counts ? '<p class="sub" id="resRank">Ranking: zapisuję…</p>' : '') +
-    '<div class="acts">' + (res.voy && !res.voy.done ? '<button class="btn go" id="bnNext">' + voyNextLabel(res.voy) + '</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>' : '<button class="btn" id="bnReset">Od nowa</button>') + '<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
+    '<div class="acts">' + rpBtnHtml() + (res.voy && !res.voy.done ? '<button class="btn go" id="bnNext">' + voyNextLabel(res.voy) + '</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>' : '<button class="btn" id="bnReset">Od nowa</button>') + '<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
   if ($('#bnReset')) $('#bnReset').onclick = loadScenario;
   if ($('#bnNext')) { $('#bnNext').onclick = voyContinue; $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); loadScenario(); }; }
-  $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank;
+  $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank; rpBindBtn();
   if (res.server) $('#resRank').innerHTML = rankLine(res.server);
 }
 
@@ -4845,6 +4932,211 @@ const Unlocks = (() => {
   return { init, register, check, preview, next, skipAll, key, catalogue, all, isOpen: () => !!el.root && !el.root.hidden, get queue() { return queue; }, get current() { return cur; } };
 })();
 
+
+/* ============================================================
+   10d. POWTÓRKA MANEWRU
+   Zapis przebiegu (replay.mjs, `RP`) i uproszczony widok 3D z kamerą orbitalną (replay3d.mjs, `RP3`). Zapis powstaje przez całą próbę w `advance`: stan statku co 0,1 s
+   (położenie, kurs, prędkości, ster, obroty, nastawy holowników), jednostki ruchu (NPC) co 0,2 s i liny cumownicze. Cofnięcie czasu obcina zapis do chwili, do której cofnięto,
+   „Od nowa” zaczyna go od początku. Po udanym manewrze (karta wyniku, zacumowanie, wyjście, przejście toru) pojawia się przycisk „Powtórka 3D”. Three.js (ok. 2 MB, z jsDelivr)
+   ładuje się dopiero przy pierwszym otwarciu powtórki, na osobnym canvasie nad grą; gra pod spodem stoi. Opis wariantów wyglądu: docs/powtorka-3d.md.
+   ============================================================ */
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+const RPL = { open: false, three: null, loading: null, ctl: null, rec: null, t: 0, playing: false, speed: 5, raf: 0, last: 0, dirty: true, look: 'maket', chase: false, pts: new Map(), pd: 0, ro: 0, seekDrag: false, err: null };
+try { const l = localStorage.getItem('kap.rpLook'); if (l === 'maket' || l === 'real' || l === 'tech') RPL.look = l; const sp = +localStorage.getItem('kap.rpSpeed'); if ([1, 2, 5, 10, 30].includes(sp)) RPL.speed = sp; } catch (e) { /* pamięć przeglądarki niedostępna */ }
+
+const rpCmd = () => ({ tugBow: app.tugBow, tugStern: app.tugStern, thr: app.thr });
+function rpStart() {                                              // nowy zapis przy każdym załadowaniu scenariusza (też „Od nowa”)
+  if (!PORT || PORT.id === 'sea' || app.pir || !app.s) { app.rec = null; return; }
+  const m = app.mission || {};
+  app.rec = RP.newRec({ port: PORT.id, portName: PORT.name, scen: app.scen, shipKey: app.shipKey, loading: app.loading, shipName: SHIP_NAMES[app.shipKey], ship: app.ship,
+    mission: { type: m.type, berth: m.berth != null ? m.berth : -1, gate: m.gate || null }, wind: [app.windFrom, app.windSpd] });
+  RP.recSample(app.rec, app.s, rpCmd());
+}
+function rpTick() {                                               // po każdym kroku fizyki; zapisuje tylko co 0,1 s czasu symulacji
+  const r = app.rec; if (!r || r.done) return;
+  if (!RP.recSample(r, app.s, rpCmd())) return;
+  if (NPC.list.length) RP.recNpc(r, app.s.t, NPC.list);
+  RP.recLines(r, app.s.t, app.lines.map((l) => { const tn = lineTension(app.s, app.ship, l); return [l.A[0], l.A[1], l.P[0], l.P[1], Math.min(1, tn.T / (l.mbl || 1))]; }));
+}
+function rpFinish(title) {                                        // koniec udanego manewru: zamknij zapis i opisz wynik
+  const r = app.rec; if (!r || r.done) return;
+  RP.recLines(r, app.s.t, app.lines.map((l) => [l.A[0], l.A[1], l.P[0], l.P[1], 0]));
+  RP.recFinish(r, app.s, rpCmd(), { title }); r.meta.title = title;
+}
+const rpReady = () => !!(app.rec && app.rec.done && RP.recDur(app.rec) >= 3);
+const rpBtnHtml = () => (rpReady() ? '<button class="btn go" id="bnReplay" type="button">▶ Powtórka 3D</button>' : '');
+const rpBindBtn = () => { const b = $('#bnReplay'); if (b) b.onclick = openReplay; };
+
+// Opisy brył dla sceny 3D: te same obrysy i dekoracje co w 2D, zanurzenie ze specyfikacji (statki gracza i stojące) albo z proporcji długości.
+const rpDraft = (key, L) => { const s = SHIPS[key]; return s ? s.loading.laden.T * L / s.L : Math.max(0.4, 0.05 * L); };
+function rpVesselSpec(v) {
+  const c = VCLS[v.cls]; let ol = makeOutline(v.L, v.B, c.Cb, c.hull); const dec = v.L < 20 ? 3 : v.L < 100 ? 2 : 1; if (dec > 1) ol = ol.filter((_, k) => k % dec === 0);
+  const T = rpDraft(c.key, v.L); return { key: c.key, L: v.L, B: v.B, T, Tl: T, outline: ol, decor: vesselDecor(c.key), variant: v.variant };
+}
+const rpNpcSpec = (tr) => { const T = rpDraft(tr.key, tr.L); return { key: tr.key, L: tr.L, B: tr.B, T, Tl: T, outline: tr.ol, decor: vesselDecor(tr.key), variant: tr.variant }; };
+function rpTugSpec() { const s = SHIPS.holownik, T = s.loading.laden.T; return { key: 'holownik', L: s.L, B: s.B, T, Tl: T, outline: makeOutline(s.L, s.B, 0.55), decor: decorFor('holownik'), variant: 4 }; }
+const rpDark = () => { const th = document.documentElement.dataset.theme; return th === 'dark' || (th !== 'light' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
+function rpCss() {
+  const cs = getComputedStyle(document.documentElement), g = (n) => cs.getPropertyValue(n).trim();
+  return { sea: g('--sea'), land: g('--land'), stone: g('--stone'), hull: g('--hull'), deck: g('--deck'), bridge: g('--bridge'), accent: g('--accent') };
+}
+
+function rpMsg(txt, tone) { const m = $('#rpMsg'); m.hidden = !txt; if (txt) { m.textContent = txt; m.dataset.tone = tone || 'info'; } }
+function loadThree() {                                            // leniwie, raz: dynamiczny import modułu z CDN (w testach adres przechwytuje przeglądarka testowa)
+  if (!RPL.loading) RPL.loading = import(THREE_URL).then((m) => { RPL.three = m; return m; }).catch((e) => { RPL.loading = null; throw e; });
+  return RPL.loading;
+}
+async function openReplay() {
+  const rec = app.rec; if (!rec || !rec.done || RPL.open) return;
+  RPL.open = true; app.replayOpen = true; RPL.rec = rec; RPL.err = null;
+  const root = $('#rp'); root.hidden = false; root.focus({ preventScroll: true });
+  const m = rec.meta;
+  $('#rpTitle').textContent = 'Powtórka: ' + ((rec.result && rec.result.title) || 'manewr');
+  $('#rpSub').textContent = m.portName + ' · ' + m.shipName + ' · ' + (m.loading === 'laden' ? 'załadowany' : 'balast') + ' · ' + fmtT(RP.recDur(rec));
+  rpMsg('Ładuję widok 3D…');
+  rpSyncLooks(); rpSyncSpeed(); rpTopH();
+  try {
+    const THREE = await loadThree();
+    if (!RPL.open) return;
+    rpBuild(THREE);
+  } catch (err) {
+    RPL.err = err; console.error(err);
+    if (RPL.open) rpMsg(RPL.three ? 'Ta przeglądarka nie udostępnia WebGL, więc nie pokażę widoku 3D.' : 'Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i otwórz powtórkę ponownie.', 'bad');
+  }
+}
+function rpBuild(THREE) {
+  const rec = RPL.rec, m = rec.meta, P = preparePort(PORTS.find((q) => q.id === m.port) || PORTS[0]), ship = m.ship, root = $('#rp'), cv = rpFreshCanvas(), g = tugGroups(ship);
+  const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight;
+  RPL.ctl = RP3.createReplay3D(THREE, cv, {
+    R: RP, rec, port: P, kindAt: (n, e) => exactKind(P, n, e), KV: K_VESSEL,
+    ship: { key: m.shipKey, L: ship.L, B: ship.B, T: ship.T, Tl: ship.spec.loading.laden.T, outline: ship.outline, decor: ship.decor },
+    vesselSpec: rpVesselSpec, npcSpec: rpNpcSpec, tugSpec: rpTugSpec(), tugs: { nF: g.nF, nA: g.nA }, mission: m.mission,
+    look: RPL.look, css: rpCss(), dark: rpDark(), dpr: Math.min(dpr, 2), w, h,
+  });
+  RPL.ctl.setChase(RPL.chase); $('#rpChase').setAttribute('aria-pressed', String(RPL.chase));
+  RPL.t = RP.recStart(rec); RPL.playing = true; RPL.dirty = true; RPL.last = performance.now(); rpMsg('');
+  rpSyncPlay();
+  if (!RPL.raf) RPL.raf = requestAnimationFrame(rpLoop);
+}
+function closeReplay() {
+  if (!RPL.open) return;
+  RPL.open = false; app.replayOpen = false; RPL.playing = false;
+  if (RPL.raf) { cancelAnimationFrame(RPL.raf); RPL.raf = 0; }
+  if (RPL.ctl) { RPL.ctl.dispose(); RPL.ctl = null; }
+  RPL.pts.clear(); $('#rpCv').classList.remove('drag');
+  $('#rp').hidden = true; rpMsg('');
+  const b = $('#bnReplay'); if (b && b.offsetParent !== null) b.focus({ preventScroll: true });
+}
+function rpLoop(now) {
+  RPL.raf = 0;
+  if (!RPL.open) return;
+  RPL.raf = requestAnimationFrame(rpLoop);
+  const ctl = RPL.ctl; if (!ctl) return;
+  const dt = Math.min(0.1, (now - RPL.last) / 1000); RPL.last = now;
+  if (RPL.playing) {
+    const end = RP.recEnd(RPL.rec); RPL.t += dt * RPL.speed;
+    if (RPL.t >= end) { RPL.t = end; RPL.playing = false; rpSyncPlay(); }
+    RPL.dirty = true;
+  }
+  if (!RPL.dirty) return;
+  RPL.dirty = false; ctl.setTime(RPL.t); ctl.render(); rpSyncUi(now);
+}
+const rpPose = {};
+let rpUiAt = 0;
+function rpSyncUi(now) {
+  const rec = RPL.rec, t0 = RP.recStart(rec), dur = RP.recDur(rec);
+  if (!RPL.seekDrag) $('#rpSeek').value = String(dur > 0 ? Math.round((RPL.t - t0) / dur * 1000) : 0);
+  $('#rpTime').textContent = fmtT(RPL.t - t0) + ' / ' + fmtT(dur);
+  if (now - rpUiAt < 90 && RPL.playing) return; rpUiAt = now;
+  const p = RP.poseAt(rec, RPL.t, rpPose); if (!p) return;
+  const sog = Math.hypot(p.u, p.v) / KN, rd = p.rud / DEG, rot = p.r / DEG * 60, ln = [];
+  ln.push('Prędkość <b>' + f1.format(sog) + ' kn</b>' + (p.u < -0.05 ? ' (wstecz)' : ''));
+  ln.push('Kurs <b>' + String(Math.round(wrap360(p.psi / DEG)) % 360).padStart(3, '0') + '°</b> · zwrot ' + (Math.abs(rot) < 0.05 ? '0' : (rot > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rot))) + '°/min');
+  ln.push('Ster <b>' + (Math.abs(rd) < 0.05 ? 'środek' : (rd > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rd)) + '°') + '</b> · obroty <b>' + f0.format(Math.abs(p.nu) * 100) + ' %</b>');
+  if (Math.abs(p.tb) > 0.01 || Math.abs(p.ts) > 0.01) ln.push('Holowniki: dziób <b>' + (Math.abs(p.tb) < 0.01 ? '0' : (p.tb > 0 ? 'P ' : 'L ') + f0.format(Math.abs(p.tb) * 100)) + '</b> · rufa <b>' + (Math.abs(p.ts) < 0.01 ? '0' : (p.ts > 0 ? 'P ' : 'L ') + f0.format(Math.abs(p.ts) * 100)) + '</b>');
+  $('#rpRead').innerHTML = ln.join('<br>');
+}
+function rpTopH() { const h = Math.ceil($('#rpTop').getBoundingClientRect().height); $('#rp').style.setProperty('--rp-top-h', h + 'px'); }
+function rpSyncPlay() {
+  const end = RPL.rec && RPL.t >= RP.recEnd(RPL.rec) - 1e-6, b = $('#rpPlay');
+  b.setAttribute('aria-label', RPL.playing ? 'Pauza' : end ? 'Odtwórz od początku' : 'Odtwórz'); b.dataset.state = RPL.playing ? 'play' : 'pause';
+  $('#rpPlayIc').setAttribute('d', RPL.playing ? 'M3 2.2h3.4v11.6H3zM9.6 2.2H13v11.6H9.6z' : 'M3.5 2.2v11.6L13 8z');
+}
+const rpSyncSpeed = () => document.querySelectorAll('#rpSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPL.speed)));
+const rpSyncLooks = () => document.querySelectorAll('#rpLooks button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === RPL.look)));
+function rpSeekTo(t) { RPL.t = Math.max(RP.recStart(RPL.rec), Math.min(t, RP.recEnd(RPL.rec))); RPL.dirty = true; rpSyncPlay(); }
+function rpTogglePlay() {
+  if (!RPL.ctl) return;
+  if (!RPL.playing && RPL.t >= RP.recEnd(RPL.rec) - 1e-6) RPL.t = RP.recStart(RPL.rec);
+  RPL.playing = !RPL.playing; RPL.last = performance.now(); RPL.dirty = true; rpSyncPlay();
+}
+function rpCam(fn) { if (!RPL.ctl) return; fn(RPL.ctl); RPL.dirty = true; }
+function rpKey(e) {
+  const k = e.key; let used = true;
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'range' && (k.startsWith('Arrow') || k === 'Home' || k === 'End')) return;   // suwak osi czasu zostaje z natywnymi klawiszami
+  if (k === 'Escape') closeReplay();
+  else if (k === ' ' || k === 'Enter') { if (e.target && e.target.tagName === 'BUTTON') return; rpTogglePlay(); }
+  else if (k === 'ArrowLeft') rpCam((c) => c.orbit(0.08, 0)); else if (k === 'ArrowRight') rpCam((c) => c.orbit(-0.08, 0));
+  else if (k === 'ArrowUp') rpCam((c) => c.orbit(0, -0.06)); else if (k === 'ArrowDown') rpCam((c) => c.orbit(0, 0.06));
+  else if (k === '+' || k === '=') rpCam((c) => c.zoom(1 / 1.2)); else if (k === '-' || k === '_') rpCam((c) => c.zoom(1.2));
+  else if (k === '1') rpCam((c) => c.preset('top')); else if (k === '2') rpCam((c) => c.preset('oblique')); else if (k === '3') rpCam((c) => c.preset('low'));
+  else if (k.toLowerCase() === 'c') $('#rpChase').click();
+  else if (k === 'Home') { if (e.shiftKey) rpCam((c) => c.recenter()); else rpSeekTo(RP.recStart(RPL.rec)); }
+  else if (k === 'PageUp') rpSeekTo(RPL.t - 10 * RPL.speed); else if (k === 'PageDown') rpSeekTo(RPL.t + 10 * RPL.speed);
+  else if (k === 'Tab') used = false;
+  else used = false;
+  if (used) e.preventDefault();
+}
+// Mysz i dotyk na canvasie: jeden palec obraca, dwa palce przybliżają i przesuwają, prawy przycisk (albo Shift) przesuwa, kółko przybliża, podwójne kliknięcie wraca do widoku ukośnego.
+// Po zamknięciu powtórki kontekst WebGL jest zwalniany, a do nowego renderera potrzebny jest nowy canvas, więc uchwyty zakładamy od nowa (rpFreshCanvas).
+function bindCanvas(cv) {
+  cv.addEventListener('pointerdown', (e) => {
+    if (!RPL.ctl) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* bez przechwytu */ }
+    RPL.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); cv.classList.add('drag'); RPL.pd = 0; cv.focus({ preventScroll: true });
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = RPL.pts.get(e.pointerId); if (!p || !RPL.ctl) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y, ctl = RPL.ctl, k = 0.93 * ctl.cam.dist / Math.max(200, cv.clientHeight);
+    if (RPL.pts.size >= 2) {
+      const o = [...RPL.pts.entries()].find(([id]) => id !== e.pointerId)[1], d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y), d0 = Math.hypot(p.x - o.x, p.y - o.y);
+      if (d0 > 8 && d1 > 8) ctl.zoom(d0 / d1);
+      ctl.pan(-dx / 2 * k, -dy / 2 * k);
+    } else if (p.b === 2 || p.b === 1 || p.sh) ctl.pan(-dx * k, -dy * k);
+    else ctl.orbit(-dx * 0.0055, dy * 0.0055);
+    p.x = e.clientX; p.y = e.clientY; RPL.dirty = true;
+  });
+  const up = (e) => { RPL.pts.delete(e.pointerId); if (!RPL.pts.size) cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  cv.addEventListener('wheel', (e) => { if (!RPL.ctl) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
+  cv.addEventListener('dblclick', () => rpCam((c) => { c.preset('oblique'); c.recenter(); }));
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); rpMsg('Przeglądarka zwolniła kontekst WebGL. Zamknij powtórkę i otwórz ją ponownie.', 'bad'); });
+}
+function rpFreshCanvas() {
+  const old = $('#rpCv');
+  if (!RPL.cvUsed) { RPL.cvUsed = true; return old; }
+  const nu = old.cloneNode(false); old.replaceWith(nu); bindCanvas(nu); return nu;
+}
+function initReplay() {
+  const cv = $('#rpCv');
+  $('#rpClose').onclick = closeReplay; $('#rpPlay').onclick = rpTogglePlay; $('#rpRestart').onclick = () => rpSeekTo(RP.recStart(RPL.rec));
+  $('#rpSeek').addEventListener('pointerdown', () => { RPL.seekDrag = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'blur']) $('#rpSeek').addEventListener(ev, () => { RPL.seekDrag = false; });
+  $('#rpSeek').addEventListener('input', (e) => { if (RPL.rec) rpSeekTo(RP.recStart(RPL.rec) + (+e.target.value) / 1000 * RP.recDur(RPL.rec)); });
+  document.querySelectorAll('#rpSpeed button').forEach((b) => { b.onclick = () => { RPL.speed = +b.dataset.k; rpSyncSpeed(); try { localStorage.setItem('kap.rpSpeed', String(RPL.speed)); } catch (e) { /* bez zapisu */ } }; });
+  document.querySelectorAll('#rpLooks button').forEach((b) => { b.onclick = () => {
+    RPL.look = b.dataset.look; rpSyncLooks(); try { localStorage.setItem('kap.rpLook', RPL.look); } catch (e) { /* bez zapisu */ }
+    if (RPL.ctl) { rpMsg('Zmieniam wygląd…'); setTimeout(() => { if (RPL.ctl) { RPL.ctl.setLook(RPL.look); RPL.dirty = true; } rpMsg(''); }, 30); }
+  }; });
+  $('#rpZin').onclick = () => rpCam((c) => c.zoom(1 / 1.3)); $('#rpZout').onclick = () => rpCam((c) => c.zoom(1.3));
+  $('#rpTop2').onclick = () => rpCam((c) => c.preset('top')); $('#rpObl').onclick = () => rpCam((c) => c.preset('oblique')); $('#rpLow').onclick = () => rpCam((c) => c.preset('low'));
+  $('#rpCenter').onclick = () => rpCam((c) => c.recenter());
+  $('#rpChase').onclick = () => { RPL.chase = !RPL.chase; $('#rpChase').setAttribute('aria-pressed', String(RPL.chase)); rpCam((c) => c.setChase(RPL.chase)); };
+  bindCanvas(cv);
+  window.addEventListener('resize', () => { if (!RPL.open) return; rpTopH(); if (RPL.ctl) { RPL.ctl.resize($('#rp').clientWidth, $('#rp').clientHeight, Math.min(dpr, 2)); RPL.dirty = true; } });
+}
+
 /* ============================================================
    11. START
    ============================================================ */
@@ -4853,7 +5145,7 @@ function boot() {
   Unlocks.register(VY.voyageUnlocks(VOY_CTX, VOY_MU0));     // okna gratulacji: rejsy krótkie, dalekie, kanały, piraci
   Unlocks.init(); Unlocks.check();
   buildUI();
-  initRank();
+  initRank(); initReplay();
   setPort('cw');
   loadScenario();
   if (touchAuto) { touchAuto = false; touchPanel(); }
@@ -4870,7 +5162,7 @@ function boot() {
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

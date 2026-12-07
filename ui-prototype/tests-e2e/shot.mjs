@@ -1,5 +1,6 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 import fs from 'fs';
+const TH = process.env.THREE_DIR || new URL('./node_modules/three/build/', import.meta.url).pathname;   // Three.js (powtórka 3D) serwowany lokalnie zamiast z jsDelivr: npm i three@0.187.0 (albo THREE_DIR=…/build)
 const PH = process.env.PHASER_JS || new URL('./node_modules/phaser/dist/phaser.min.js', import.meta.url).pathname;   // lokalna instalacja: npm i phaser@4.2.1 w tests-e2e/ (albo PHASER_JS=ścieżka)
 export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file = 'wrapped.html', launchArgs = [], world = false, unlock = true, ship = 'pctc', load = 'laden', headUp = false, ctxOptions = {} } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...launchArgs] });
@@ -11,6 +12,8 @@ export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file 
   await page.route('**/*', (route) => {
     const u = route.request().url();
     if (u.includes('cdn.jsdelivr.net/npm/phaser')) return route.fulfill({ path: PH, contentType: 'application/javascript' });
+    const m3 = u.match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/([\w.]+\.js)/);
+    if (m3) return route.fulfill({ path: TH + m3[1], contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
     if (u.startsWith('file://')) return route.continue();
     return route.abort();
   });

@@ -1,6 +1,6 @@
 # Prototyp UI mostka (kapitanat)
 
-Jedna strona HTML, tylko 2D: port z lotu ptaka, schematyczny statek, kontury przewidywanej pozycji za 30/60/90 s,
+Jedna strona HTML: mapa 2D (port z lotu ptaka) i, po udanym manewrze, opcjonalna powtórka w 3D (Three.js ładowany dopiero na żądanie). Port z lotu ptaka, schematyczny statek, kontury przewidywanej pozycji za 30/60/90 s,
 sterowanie zgodne z modelem (telegraf, ster, ster dziobowy, holowniki dziób/rufa, wiatr). Gra startuje na **mapie świata**:
 wybierasz port, statek i zadanie, potem przechodzisz na mostek.
 
@@ -11,6 +11,8 @@ wybierasz port, statek i zadanie, potem przechodzisz na mostek.
 - `voyages.mjs`: rejsy (zadania złożone: wyjście, rejs po morzu, kanały, dokowanie; piraci; czyste funkcje); testy: `node voyages.test.mjs`
 - `art.mjs`: ilustracje (statki, porty, plakaty rodzajów rejsów i zdarzeń) dla okna gratulacji i kart rejsów; testy: `node art.test.mjs`
 - `unlocks.mjs`: odblokowania i okno gratulacji (katalog odblokowań, wykrywanie nowych, kolejka, rysunek rangi; czyste funkcje); testy: `node unlocks.test.mjs`
+- `replay.mjs`: zapis trasy i odczyt do powtórki (próbki statku co 0,1 s, ślady NPC co 0,2 s, liny, zdarzenia; interpolacja; czyste funkcje); testy: `node replay.test.mjs`
+- `replay3d.mjs`: scena 3D powtórki (Three.js podawany z zewnątrz: teren z konturów portu, statki, holowniki, liny, ślad piany, kamera orbitalna, trzy wyglądy); testuje go `tests-e2e/replay-ui.mjs`
 - `mostek.html`: wynik, ten plik jest opublikowany jako artefakt
 - `world/`: dane świata i portów (patrz niżej)
 - `tests-e2e/`: testy przeglądarkowe (patrz `tests-e2e/README.md`)
@@ -245,6 +247,16 @@ Na prośbę użytkownika („po uzyskaniu poziomu na statki dalekomorskie aktywu
 - **Piraci** (`PIR` w `voyages.mjs`, port syntetyczny `SEA`: ±3000 m otwartej wody): 2 łodzie na poziomie odblokowania, +1 na każdy poziom ponad próg, najwyżej 5 (`skiffCount`). Łódź płynie 11,5 m/s (spowalnia na fali), dopada statek z kierunku dziobowego sektora ±1 rad od trawersu i **zdobywa go po 60 s przy burcie**, ale tylko gdy statek jest wolny (poniżej `U_SAFE` = 10 m/s ≈ 19 kn) i nie robi uniku. Unik to prędkość kątowa: do `R_FREE` = 0,003 rad/s statek „płynie prosto” (dryf od wiatru i drobne korekty steru nie są unikiem; bez tej strefy martwej bierny statek nigdy nie był abordażowany), przy `R_EVADE` = 0,012 rad/s łódź całkiem spada od burty. **Armatki wodne** (klawisz `G` albo przycisk, 150 s wody, zasięg 80 m) zbijają postęp abordażu, a po 8 s ostrzału łódź zawraca. Wynik zdarzenia to czystość `1 − 0,8·(największy postęp abordażu) − 0,1·(zużyta woda / zapas)`, najmniej 0,2 (`pirateClean`), trudność to trudność statku + 0,25 za każdą kolejną łódź (`piracyM`), a punkty to zwykłe `M.reward`; idą do rankingu jako zdarzenie (`KapServer.submitEvent`) i do premii rejsu. Po przejęciu: „Od nowa” (scena od początku, zdarzenie nie cofa się w czasie) albo „Przerwij rejs”; po odparciu „Dalej: wracasz na kurs”. Kafelek piratów (`#pirBox` w `#berth`) pokazuje łodzie, wodę i postęp abordażu.
 - **Pułapki.** Test przeglądarkowy musi wywołać `Unlocks.skipAll()` po etapach, bo okno gratulacji (`#unlock`) przechwytuje kliknięcia; deskryptory próbne w testach okna mają id `voyage:demo`, żeby nie zderzały się z prawdziwymi `voyage:short`; tabele w kafelku piratów są `div`, bo `.berth table` jest ukryta na telefonie.
 - **Nie zrobiono:** rejsu z kilkoma portami pośrednimi, wpływu pogody na czas rejsu, wyboru trasy przez gracza (trasa jest najkrótsza), kosztu paliwa, więcej niż jednego rejsu naraz (jeden rejs w toku; reszta kart jest wyłączona) i prawdziwego serwera rankingu (jest lokalny „serwer” w `localStorage`).
+
+## Powtórka manewru w 3D (2026-12-07)
+
+Na prośbę użytkownika: po udanym manewrze można go odegrać w całości i obejrzeć z kamery unoszącej się nad statkiem (obrót, zoom), uproszczenie, ale w 3D.
+Pełny opis, trzy warianty wyglądu (makieta, realistyczny, techniczny), warianty kamery i zrzuty: `../docs/powtorka-3d.md`.
+
+- **Zapis** (`replay.mjs`, `app.rec` w `template.html`): od załadowania scenariusza `rpTick()` po każdym kroku fizyki dopisuje próbkę co 0,1 s czasu symulacji (12 liczb: pozycja, kurs, prędkości, obrót, ster, obroty, holowniki, ster dziobowy), ślady NPC co 0,2 s i liny co 0,5 s. To stany, nie ponowne liczenie fizyki. `rewind()` ścina zapis (`recTrunc`). Zapis zamyka `rpFinish()` w `showMissionOk`, `showBanner` (ton „ok”) i `showResult`; przycisk „▶ Powtórka 3D” (`#bnReplay`) jest pierwszy w `.acts` karty wyniku, jeśli manewr trwał co najmniej 3 s.
+- **Nakładka** (`#rp`, sekcja „10d” w `template.html`): leniwy `import()` Three.js r0.187.0 z jsDelivr (`THREE_URL`), `createReplay3D()` z `replay3d.mjs`, rysowanie na żądanie (`RPL.dirty`), kamera: mysz, kółko, dotyk (1 palec obraca, 2 palce przybliżają i przesuwają), klawisze (strzałki, `+`/`−`, `1`/`2`/`3`, `C`, spacja, `Esc`). Symulacja stoi, gdy `app.replayOpen`.
+- **Pułapki.** (1) Po zamknięciu kontekst WebGL jest zwalniany (`forceContextLoss`), a canvas po tym nie nadaje się do ponownego użycia, więc każde otwarcie dostaje świeży canvas (`rpFreshCanvas`, `bindCanvas`). (2) Czas zapisu liczy się z sum kroków 1/60 s, więc siatka próbek ma tolerancję `RC.EPS`; bez niej po ok. 470 s dochodziło do podwójnej próbki. (3) Pierścienie wody dotykające krawędzi okna portu rozciągamy o 150 km, żeby morze nie kończyło się ścianą. (4) Ściany nabrzeży idą po `P.edges` przefiltrowanych próbką `kindAt` (statek stojący liczy się jak woda). (5) Three.js trzeba przypiąć do wersji (`THREE_URL`), bo r17x+ rozdziela kod na `three.core.js`; w testach `shot.mjs` podstawia lokalne pliki (`THREE_DIR` albo `tests-e2e/node_modules/three/build/`).
+- **Nie zrobiono:** zapisu powtórek między odświeżeniami (`IndexedDB`), powtórki nieudanej próby, znaczników zdarzeń na osi czasu, cieni dla statków stojących.
 
 ## Co jest sprawdzone, a co nie
 

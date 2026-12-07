@@ -1,6 +1,6 @@
 // Składa pojedynczy plik HTML: wstawia rdzeń symulatora (sim.mjs, bez zmian poza usunięciem słowa `export`),
 // kalibrację (calib_all.json), uproszczone lądy świata (world/world-land.json) i mapy portów (world/ports.json) w szablon interfejsu.
-// Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs) i odblokowania z oknem gratulacji (unlocks.mjs), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
+// Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs), odblokowania z oknem gratulacji (unlocks.mjs) oraz powtórkę manewru (replay.mjs zapis, replay3d.mjs scena Three.js), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
 // Użycie: node build.mjs [sim.mjs] [calib_all.json] [wyjście.html] [world-land.json] [ports.json]
 import fs from 'fs';
 const dir = new URL('.', import.meta.url);
@@ -25,6 +25,7 @@ const wrapMod = (file) => {          // moduł z `export` owinięty w funkcję z
 };
 const out = tpl.replace('/*@@CORE@@*/', () => core).replace('/*@@PRESTIGE@@*/', () => prestige).replace('/*@@MISSIONS@@*/', () => missions).replace('/*@@VOYAGES@@*/', () => wrapMod('./voyages.mjs')).replace('/*@@ART@@*/', () => wrapMod('./art.mjs'))
   .replace('/*@@UNLOCKS@@*/', () => wrapMod('./unlocks.mjs'))
+  .replace('/*@@REPLAY@@*/', () => wrapMod('./replay.mjs')).replace('/*@@REPLAY3D@@*/', () => wrapMod('./replay3d.mjs'))
   .replace('/*@@IND@@*/', () => json(new URL('../ship-sim-prototype/ship-indicators.json', dir).pathname)).replace('/*@@DIFF@@*/', () => json(new URL('./world/difficulty.json', dir).pathname)).replace('/*@@CALIB@@*/', () => json(calibPath))
   .replace('/*@@VESSELS@@*/', () => json(new URL('./world/vessels.json', dir).pathname)).replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));
 fs.writeFileSync(outPath, out);

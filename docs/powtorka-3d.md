@@ -6,8 +6,8 @@ Zrzuty: `docs/powtorka-3d/` (komputer 1440 × 900, telefon 360 × 654 i 704 × 2
 **Polecenie użytkownika:** po udanym manewrze (wejście lub wyjście z portu, kanał itd.) można odegrać cały manewr, więc trzeba zapisywać całą trasę;
 do tego widok z kamery unoszącej się nad statkiem, z obrotem i zoomem; uproszczony (bez szczegółów), ale 3D.
 
-**Wybór wyglądu:** czeka na użytkownika (karta decyzji w wątku). Rekomendacja: **A „Makieta”**, domyślna w kodzie. Pozostałe dwa wyglądy są w grze i działają,
-użytkownik przełącza je w nakładce powtórki (zapis w `localStorage`, klucz `kap.rpLook`), więc wybór niczego nie zamyka.
+**Wybór wyglądu (użytkownik, 2026-12-07, karta decyzji w wątku): A „Makieta”**, zgodnie z rekomendacją autora i z ustawieniem domyślnym w kodzie (`RPL.look = 'maket'`).
+Pozostałe dwa wyglądy zostają w grze: użytkownik przełącza je w nakładce powtórki (zapis w `localStorage`, klucz `kap.rpLook`), więc wybór niczego nie zamyka.
 
 ## Jak to działa
 

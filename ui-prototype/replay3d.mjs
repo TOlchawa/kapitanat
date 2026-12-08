@@ -166,13 +166,13 @@ export function buildTerrain(THREE, P, kindAt, KV) {
 }
 
 // Siatka na kaflach 100 m (tekstura 256 px): delikatna faktura i linie siatki na granicach kafla (ułatwiają ocenę prędkości i odległości).
-function gridTex(THREE, base, line, noise, kind) {
+function gridTex(THREE, base, line, noise, kind, lines = true) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
   let s = kind === 'water' ? 12345 : 777; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   g.globalAlpha = noise;
   for (let i = 0; i < 150; i++) { const x = rnd() * 256, y = rnd() * 256, w = 6 + rnd() * 26; g.fillStyle = rnd() < 0.5 ? '#ffffff' : '#000000'; g.globalAlpha = noise * (0.3 + rnd() * 0.7); if (kind === 'water') g.fillRect(x, y, w, 1.4); else g.fillRect(x, y, 2 + rnd() * 3, 2 + rnd() * 3); }
-  g.globalAlpha = 0.7; g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  if (lines) { g.globalAlpha = 0.7; g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -215,7 +215,7 @@ export function createReplay3D(THREE, canvas, cfg) {
   const cam = { yaw: 0, pitch: 38 * Math.PI / 180, dist: 0, tx: 0, tz: 0, chase: false, dMin: Math.max(8, 0.7 * Lmax), dMax: Math.min(6000, Math.max(500, 60 * Lmax, 1.6 * span)) };
   cam.dist = Math.max(cam.dMin * 1.5, Math.min(cam.dMax, 3.2 * Lmax + 25));
   const view = { psi: 0, x: 0, z: 0 };                           // statek gracza w chwili t (świat 3D)
-  let terr = null, scene = null, light = null, sun = null, water = null, landTex = null, waterTex = null;
+  let terr = null, scene = null, light = null, sun = null, water = null, landTex = null, waterTex = null, landTop = null;
   let playerObj = null, tugObjs = [], statics = null, wakes = [], npcObjs = new Map(), lineObjs = [], marks = [], disposeList = [];
   let curT = rec.n ? R.recStart(rec) : 0, stats = { tris: 0, terrainMs: 0, edges: 0, statics: 0 };
 
@@ -280,7 +280,7 @@ export function createReplay3D(THREE, canvas, cfg) {
     const WS = Math.ceil((cam.fogFar * 1.6) / TILE) * TILE, wg = own(new THREE.PlaneGeometry(WS * 2, WS * 2)); wg.rotateX(-Math.PI / 2);
     waterTex.repeat.set(WS * 2 / TILE, WS * 2 / TILE);
     const wm = own(mat(0xffffff, { map: waterTex, shiny: true })); water = new THREE.Mesh(wg, wm); water.receiveShadow = look === 'real'; scene.add(water); cam.WS = WS;
-    const lm = own(mat(0xffffff, { map: landTex })); const landTop = new THREE.Mesh(terr.top, lm); landTop.receiveShadow = look === 'real'; scene.add(landTop);
+    const lm = own(mat(0xffffff, { map: landTex })); landTop = new THREE.Mesh(terr.top, lm); landTop.receiveShadow = look === 'real'; scene.add(landTop);
     const flat = (g, c, off = 0) => { if (!g) return; const m = own(mat(c, { polygonOffset: true, polygonOffsetFactor: -1 - off, polygonOffsetUnits: -1 - off })); const me = new THREE.Mesh(g, m); me.receiveShadow = look === 'real'; scene.add(me); };
     flat(terr.land, pal.land, 0); flat(terr.stone, pal.stone, 1);
     if (terr.walls) { const m = own(mat(pal.wall, { side: THREE.DoubleSide })); const me = new THREE.Mesh(terr.walls, m); me.receiveShadow = look === 'real'; scene.add(me); }
@@ -325,14 +325,14 @@ export function createReplay3D(THREE, canvas, cfg) {
       const A = [b.a[1], -b.a[0]], Bq = [b.b[1], -b.b[0]], dx = ln[1] * d, dz = -ln[0] * d, y = QUAY_H + 0.06;
       p.push(A[0], y, A[1], Bq[0], y, Bq[1], Bq[0] + dx, y, Bq[1] + dz, A[0], y, A[1], Bq[0] + dx, y, Bq[1] + dz, A[0] + dx, y, A[1] + dz);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
-      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); scene.add(new THREE.Mesh(own(g), m));
+      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); const mk1 = new THREE.Mesh(own(g), m); scene.add(mk1); marks.push(mk1);
     }
     if (ms.type === 'gate' && ms.gate) {
       const [ga, gb] = ms.gate, A = [ga[1], -ga[0]], Bq = [gb[1], -gb[0]], hgt = 22;
       const p = [A[0], 0.1, A[1], Bq[0], 0.1, Bq[1], Bq[0], hgt, Bq[1], A[0], 0.1, A[1], Bq[0], hgt, Bq[1], A[0], hgt, A[1]];
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })); scene.add(new THREE.Mesh(own(g), m));
-      for (const q of [A, Bq]) { const pg = new THREE.CylinderGeometry(0.7, 0.7, hgt, 8); pg.translate(q[0], hgt / 2, q[1]); scene.add(new THREE.Mesh(own(pg), own(new THREE.MeshBasicMaterial({ color: pal.mark })))); }
+      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })); const gm = new THREE.Mesh(own(g), m); scene.add(gm); marks.push(gm);
+      for (const q of [A, Bq]) { const pg = new THREE.CylinderGeometry(0.7, 0.7, hgt, 8); pg.translate(q[0], hgt / 2, q[1]); const pm = new THREE.Mesh(own(pg), own(new THREE.MeshBasicMaterial({ color: pal.mark }))); scene.add(pm); marks.push(pm); }
     }
     setTime(curT);
   }
@@ -392,10 +392,14 @@ export function createReplay3D(THREE, canvas, cfg) {
   function updateCamera() {
     const yaw = cam.yaw + (cam.chase ? -view.psi : 0), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const tx = view.x + cam.tx, tz = view.z + cam.tz, ty = Math.max(0, dm0.F * 0.5);
-    camera.position.set(tx + cam.dist * cp * Math.sin(yaw), ty + cam.dist * sp, tz + cam.dist * cp * Math.cos(yaw));
-    camera.near = Math.max(0.3, Math.min(60, cam.dist / 60)); camera.far = cam.fogFar * 1.4 + cam.dist * 2; camera.updateProjectionMatrix();
-    camera.lookAt(tx, ty, tz);
+    applyCam(tx + cam.dist * cp * Math.sin(yaw), ty + cam.dist * sp, tz + cam.dist * cp * Math.cos(yaw), tx, ty, tz, cam.dist);
     cam.eyeYaw = yaw;
+  }
+  // Ustawia kamerę (położenie, cel, płaszczyzny odcięcia) oraz to, co za nią podąża: kafel wody i słońce z cieniami. Wspólne dla podglądu i eksportu klatek.
+  function applyCam(px, py, pz, tx, ty, tz, dist) {
+    camera.position.set(px, py, pz);
+    camera.near = Math.max(0.3, Math.min(60, dist / 60)); camera.far = cam.fogFar * 1.4 + dist * 2; camera.updateProjectionMatrix();
+    camera.lookAt(tx, ty, tz);
     if (water) { const S = TILE; water.position.set(Math.round(tx / S) * S, 0, Math.round(tz / S) * S); }
     if (sun) { sun.target.position.set(tx, 0, tz); sun.position.set(tx - 200, 320, tz + 140); sun.target.updateMatrixWorld(); }
   }
@@ -404,11 +408,85 @@ export function createReplay3D(THREE, canvas, cfg) {
     W = w; H = h; if (d) { dpr = Math.min(d, 2); renderer.setPixelRatio(dpr); }
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
+  // ---------- eksport klatek (film dla modelu wideo, export.mjs) ----------
+  // exportBegin przełącza renderer na rozmiar klipu (razy ss) i zdejmuje to, co przeszkadza w materiale dla modelu: linie siatki 100 m na wodzie i lądzie, znaczniki celu zadania.
+  // exportPlan liczy kamerę dla wszystkich klatek (podąża / nieruchoma / obrót) i zakres głębi, exportFrame rysuje jedną klatkę (kolor albo głębia: bliżej = jaśniej),
+  // exportEnd przywraca podgląd. Kamera podglądu (kąt, odległość, przesunięcie, tryb za statkiem) jest punktem wyjścia, a użytkownik nie traci swojego widoku.
+  let ex = null, dmat = null;
+  // `dark`, `css`: paleta (jasna albo nocna) na czas eksportu, niezależnie od motywu gry; po eksporcie wraca poprzednia.
+  function exportBegin({ w, h, ss = 1, dark: dk, css }) {
+    if (ex) exportEnd();
+    ex = { w, h, ss, W, H, dpr, aspect: camera.aspect, t: curT, maps: null, dark0: dark, css0: cfg.css, rebuilt: false };
+    renderer.setPixelRatio(1); renderer.setSize(w * ss, h * ss, false); camera.aspect = w / h;
+    if ((dk !== undefined && !!dk !== dark) || (css && JSON.stringify(css) !== JSON.stringify(cfg.css))) {          // inna paleta niż w podglądzie: przebuduj scenę (teren zostaje w pamięci)
+      if (dk !== undefined) dark = !!dk;
+      if (css) cfg.css = css;
+      build(); ex.rebuilt = true;
+    }
+    const wt = gridTex(THREE, pal.water, pal.grid, look === 'tech' ? 0.0 : 0.10, 'water', false), lt = gridTex(THREE, pal.land, mix(pal.land, dark ? '#ffffff' : '#000000', 0.12), look === 'tech' ? 0.0 : 0.05, 'land', false);
+    wt.repeat.copy(waterTex.repeat); lt.repeat.copy(landTex.repeat);
+    ex.maps = { water: water.material.map, land: landTop.material.map, wt, lt };
+    water.material.map = wt; landTop.material.map = lt;
+  }
+  function exportEnd() {
+    if (!ex) return;
+    ex.maps.wt.dispose(); ex.maps.lt.dispose();
+    if (ex.rebuilt) { dark = ex.dark0; cfg.css = ex.css0; build(); } else { water.material.map = ex.maps.water; landTop.material.map = ex.maps.land; }
+    renderer.setPixelRatio(ex.dpr); renderer.setSize(ex.W, ex.H, false); camera.aspect = ex.aspect; camera.updateProjectionMatrix();
+    const t = ex.t; ex = null; setTime(t); render();
+  }
+  // Kamera każdej klatki: punkt na orbicie wokół statku (jak w podglądzie; przy węższym kadrze niż ekran odsunięta, żeby szerokość widoku się zgadzała). Tryb `static`: kamera
+  // stoi tam, gdzie była w pierwszej klatce, i tylko obraca się za statkiem; `orbit`: obrót wokół statku o orbitRad rad w ciągu klipu. Głębia: near/far obejmują statek z niewielkim zapasem (dalej czerń).
+  // `fit` (ułamek 0…1): odległość dobrana tak, żeby długość statku zajmowała tyle szerokości kadru, niezależnie od przybliżenia podglądu; bez `fit` odległość z podglądu.
+  function exportPlan(times, { mode = 'follow', orbitRad = 0, fit = null } = {}) {
+    const n = times.length, aspE = ex ? ex.w / ex.h : camera.aspect, aspV = ex ? ex.aspect : camera.aspect;
+    const dist = fit ? Math.max(4, Math.min(cam.dMax, ship.L / (fit * 2 * Math.tan(camera.fov * Math.PI / 360) * aspE))) : cam.dist * Math.max(1, aspV / aspE);
+    const poses = [], p = {}, ty = Math.max(0, dm0.F * 0.5), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    let anchor = null, dmin = 1e18, dmax = 0;
+    for (let i = 0; i < n; i++) {
+      R.poseAt(rec, times[i], p);
+      const tx = p.y + cam.tx, tz = -p.x + cam.tz, k = n > 1 ? i / (n - 1) : 0;
+      const yaw = cam.yaw + (cam.chase ? -p.psi : 0) + (mode === 'orbit' ? orbitRad * k : 0);
+      let pos = [tx + dist * cp * Math.sin(yaw), ty + dist * sp, tz + dist * cp * Math.cos(yaw)];
+      if (mode === 'static') { if (!anchor) anchor = pos; pos = anchor; }
+      const d = Math.hypot(pos[0] - tx, pos[1] - ty, pos[2] - tz); dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);
+      poses.push({ pos, target: [tx, ty, tz], dist: d });
+    }
+    return { poses, near: Math.max(0.5, dmin - 0.35 * ship.L), far: dmax + 0.9 * ship.L, fov: camera.fov };   // zakres głębi ciasny wokół statku, żeby nadwodzie (kilkanaście metrów) dawało czytelny kontrast
+  }
+  function exportFrame({ t, pose, pass = 'rgb', near = 1, far = 1000 }) {
+    if (!ex) throw new Error('exportBegin przed exportFrame');
+    setTime(t);
+    applyCam(pose.pos[0], pose.pos[1], pose.pos[2], pose.target[0], pose.target[1], pose.target[2], pose.dist);
+    const depthPass = pass === 'depth', hid = [...marks];
+    if (depthPass) { for (const wk of wakes) hid.push(wk.mesh); if (playerObj) hid.push(playerObj.halo); for (const o of npcObjs.values()) hid.push(o.halo); for (const o of tugObjs) hid.push(o.v.halo); }
+    const was = hid.map((o) => o.visible); hid.forEach((o) => { o.visible = false; });
+    const bg = scene.background, fog = scene.fog;
+    try {
+      if (depthPass) {
+        if (!dmat) dmat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uNear: { value: 1 }, uFar: { value: 1000 } },
+          vertexShader: 'varying float vD; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+          fragmentShader: 'uniform float uNear; uniform float uFar; varying float vD; void main() { float d = clamp((vD - uNear) / (uFar - uNear), 0.0, 1.0); gl_FragColor = vec4(vec3(1.0 - d), 1.0); }' });
+        dmat.uniforms.uNear.value = near; dmat.uniforms.uFar.value = far;
+        scene.background = new THREE.Color(0x000000); scene.fog = null; scene.overrideMaterial = dmat;
+      }
+      renderer.render(scene, camera);
+    } finally { scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; hid.forEach((o, i) => { o.visible = was[i]; }); }
+  }
+  // Małe podglądy wybranych klatek klipu (adresy JPEG) do okna eksportu; rysowane i przywracane w jednym zadaniu, więc podgląd na ekranie nie mruga.
+  function exportPreview({ w, h, times, mode, orbitRad, fit, dark: dk, css, picks = [0, 0.5, 1], pass = 'rgb' }) {
+    exportBegin({ w, h, ss: 1, dark: dk, css });
+    try {
+      const ep = exportPlan(times, { mode, orbitRad, fit }), out = [];
+      for (const k of picks) { const i = Math.round(k * (times.length - 1)); exportFrame({ t: times[i], pose: ep.poses[i], pass }); out.push(renderer.domElement.toDataURL('image/jpeg', 0.82)); }
+      return out;
+    } finally { exportEnd(); }
+  }
   // sterowanie kamerą
   const clampCam = () => { cam.pitch = Math.max(6 * Math.PI / 180, Math.min(88 * Math.PI / 180, cam.pitch)); cam.dist = Math.max(cam.dMin, Math.min(cam.dMax, cam.dist)); };
   const api = {
     cam, stats, get look() { return look; }, get time() { return curT; }, THREE, renderer, camera,
-    setTime, render, resize,
+    dbgMarks: () => marks.map((m) => m.visible), setTime, render, resize, exportBegin, exportPlan, exportFrame, exportEnd, exportPreview,
     orbit(dyaw, dpitch) { cam.yaw += dyaw; cam.pitch += dpitch; clampCam(); updateCamera(); },
     zoom(k) { cam.dist *= k; clampCam(); updateCamera(); },
     pan(dx, dz) { const y = cam.eyeYaw || 0; cam.tx += dx * Math.cos(y) + dz * Math.sin(y); cam.tz += -dx * Math.sin(y) + dz * Math.cos(y); updateCamera(); },
@@ -418,7 +496,7 @@ export function createReplay3D(THREE, canvas, cfg) {
     setLook(l) { if (l === look) return; look = l; build(); },
     setDark(d) { if (d === dark) return; dark = d; build(); },
     screenOf(n, e, h = 0) { const v = new THREE.Vector3(e, h, -n).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, z: v.z }; },
-    dispose() { for (const o of disposeList) o.dispose && o.dispose(); disposeList = []; if (scene) scene.clear(); if (terr) for (const k of ['top', 'land', 'stone', 'walls', 'cope']) if (terr[k]) terr[k].dispose(); terr = null; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* kontekst już zwolniony */ } },
+    dispose() { if (ex) exportEnd(); if (dmat) { dmat.dispose(); dmat = null; } for (const o of disposeList) o.dispose && o.dispose(); disposeList = []; if (scene) scene.clear(); if (terr) for (const k of ['top', 'land', 'stone', 'walls', 'cope']) if (terr[k]) terr[k].dispose(); terr = null; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* kontekst już zwolniony */ } },
     buildMs: 0,
   };
   build(); updateCamera();

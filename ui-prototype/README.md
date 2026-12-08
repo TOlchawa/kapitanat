@@ -14,6 +14,7 @@ wybierasz port, statek i zadanie, potem przechodzisz na mostek.
 - `replay.mjs`: zapis trasy i odczyt do powtórki (próbki statku co 0,1 s, ślady NPC co 0,2 s, liny, zdarzenia; interpolacja; czyste funkcje); testy: `node replay.test.mjs`
 - `tugs.mjs`: holowniki (2026-12-08): histereza wygaszenia, pomiar wolnej wody, tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), stan wizualny i położenie holownika; czyste funkcje, testy: `node tugs.test.mjs`; opis w `../docs/holowniki.md`
 - `replay3d.mjs`: scena 3D powtórki (Three.js podawany z zewnątrz: teren z konturów portu, statki, holowniki, liny, ślad piany, kamera orbitalna, trzy wyglądy); testuje go `tests-e2e/replay-ui.mjs`
+- `export.mjs`: eksport powtórki do filmu (2026-12-08): paczka ZIP dla zewnętrznego modelu wideo (klip WebM, głębia, pierwsza klatka, prompt po angielsku, scene.json); ZIP, muxer WebM, plan klatek, opis sceny i potok `buildPackage` (testy: `node export.test.mjs`)
 - `mostek.html`: wynik, ten plik jest opublikowany jako artefakt
 - `world/`: dane świata i portów (patrz niżej)
 - `tests-e2e/`: testy przeglądarkowe (patrz `tests-e2e/README.md`)
@@ -258,6 +259,14 @@ Pełny opis, trzy warianty wyglądu (makieta, realistyczny, techniczny), wariant
 - **Nakładka** (`#rp`, sekcja „10d” w `template.html`): leniwy `import()` Three.js r0.187.0 z jsDelivr (`THREE_URL`), `createReplay3D()` z `replay3d.mjs`, rysowanie na żądanie (`RPL.dirty`), kamera: mysz, kółko, dotyk (1 palec obraca, 2 palce przybliżają i przesuwają), klawisze (strzałki, `+`/`−`, `1`/`2`/`3`, `C`, spacja, `Esc`). Symulacja stoi, gdy `app.replayOpen`.
 - **Pułapki.** (1) Po zamknięciu kontekst WebGL jest zwalniany (`forceContextLoss`), a canvas po tym nie nadaje się do ponownego użycia, więc każde otwarcie dostaje świeży canvas (`rpFreshCanvas`, `bindCanvas`). (2) Czas zapisu liczy się z sum kroków 1/60 s, więc siatka próbek ma tolerancję `RC.EPS`; bez niej po ok. 470 s dochodziło do podwójnej próbki. (3) Pierścienie wody dotykające krawędzi okna portu rozciągamy o 150 km, żeby morze nie kończyło się ścianą. (4) Ściany nabrzeży idą po `P.edges` przefiltrowanych próbką `kindAt` (statek stojący liczy się jak woda). (5) Three.js trzeba przypiąć do wersji (`THREE_URL`), bo r17x+ rozdziela kod na `three.core.js`; w testach `shot.mjs` podstawia lokalne pliki (`THREE_DIR` albo `tests-e2e/node_modules/three/build/`).
 - **Nie zrobiono:** zapisu powtórek między odświeżeniami (`IndexedDB`), powtórki nieudanej próby, znaczników zdarzeń na osi czasu, cieni dla statków stojących.
+
+## Eksport do filmu (2026-12-08)
+
+Ikona kamery w pasku powtórki albo klawisz `E` otwiera okno, które składa paczkę ZIP dla modelu wideo (AI) uruchamianego przez użytkownika samodzielnie (ComfyUI, usługi w chmurze); gra niczego nie wysyła. Pełny opis, opcje, instrukcja użycia, zrzuty i przykładowa paczka: `../docs/eksport-do-filmu.md`.
+
+- **Kod:** `export.mjs` (czyste funkcje i `buildPackage`), `replay3d.mjs` (`exportBegin/exportPlan/exportFrame/exportEnd/exportPreview`, drugi przebieg z głębią, `applyCam` wspólny z podglądem), sekcja „10d” w `template.html` (`#rpEx`, stan `RPX`, `rpExRun`, ustawienia w `kap.rpEx`). `build.mjs` wkleja moduł jako `EX` (`/*@@EXPORT@@*/`); `wrapMod` rozpoznaje teraz też `export async function`.
+- **Pułapki.** (1) Klatkę trzeba skopiować z canvasu WebGL do canvasu 2D w tym samym zadaniu co rysowanie (bufor nie jest zachowany), dopiero potem kodować; (2) w czasie eksportu `rpLoop` nie rysuje (`RPX.busy`), bo renderer ma rozmiar klipu; zamknięcie powtórki w trakcie przerywa eksport i zamyka po jego końcu; (3) kolory sceny pochodzą ze zmiennych CSS motywu, więc „noc” musi podać kolory ciemnego motywu (`rpCssFor`), a sama flaga `dark` nie wystarcza; (4) czas bloku w WebM jest 16-bitowy względem klastra, stąd nowy klaster od każdej klatki kluczowej; (5) test w sandboxie (SwiftShader, Chromium) ma WebCodecs VP9/VP8, ale prawdziwych modeli wideo nie uruchomiono.
+- **Testy:** `node export.test.mjs` (94 sprawdzenia, ffprobe i python do odczytu ZIP-a i WebM), `tests-e2e/export-ui.mjs` (77 sprawdzeń).
 
 ## Co jest sprawdzone, a co nie
 

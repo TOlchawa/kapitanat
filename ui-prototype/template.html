@@ -661,6 +661,46 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .rp-cam hr{display:none}
   .rp-read{display:none}
 }
+
+/* ---- okno „Eksport do filmu” w powtórce ---- */
+.rp-ex{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--accent);display:flex;flex-direction:column;gap:9px;font-size:13px;-webkit-user-select:text;user-select:text;touch-action:pan-y;outline:none}
+.rp-ex[hidden]{display:none}
+.rp-ex-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rp-ex-h strong{font-family:var(--font-cond);font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.rp-ex-lead{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rp-ex-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rp-ex-thumbs img{width:100%;height:auto;display:block;border-radius:4px;border:1px solid var(--line);background:var(--panel2);min-height:40px;object-fit:cover}
+.rp-ex-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center}
+.rp-ex .seg button{min-width:34px;height:32px}
+#rpExPreset{width:100%;min-width:0}
+.rp-ex-l{color:var(--muted);font-size:12.5px}
+.rp-ex-v{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-ex-grid .seg{justify-self:start;flex-wrap:nowrap}
+.rp-ex-grid select{max-width:100%}
+.rp-ex-cust{gap:4px}
+.rp-ex-cust input{width:62px;height:28px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--fg);font-family:var(--font-mono);font-size:12px}
+.rp-ex-cust[hidden],.rp-ex-cust.off{display:none}
+.rp-ex-chk label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:34px;padding-right:6px}
+.rp-ex-chk input{width:18px;height:18px}
+.rp-ex-sum{font-size:12.5px;line-height:1.45;border-left:3px solid var(--accent);padding:2px 0 2px 8px}
+.rp-ex-sum small{display:block;color:var(--muted)}
+#rp.rp-busy #rpCv{visibility:hidden}
+#rpExProg{width:100%;height:10px;accent-color:var(--accent)}
+.rp-ex-stat{min-height:1.2em;font-size:12.5px;color:var(--muted)}
+.rp-ex-stat[data-tone="bad"]{color:var(--danger)}
+.rp-ex-act{display:flex;gap:8px;justify-content:flex-end}
+.rp-ex-act .btn{height:36px;padding:0 14px}
+@media (max-width:640px){
+  .rp-ex{padding:10px;gap:7px}
+  .rp-ex-lead{display:none}
+  .rp-ex-thumbs{gap:4px}
+  .rp-ex-grid{gap:6px 8px}
+  #rp .rp-ex .seg button{min-width:34px;padding:0 7px}
+  .rp-ex-cust input{width:54px}
+}
+@media (max-height:520px){
+  .rp-ex-thumbs,.rp-ex-lead{display:none}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
@@ -920,6 +960,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <div class="seg" id="rpLooks" role="group" aria-label="Wygląd sceny 3D">
         <button type="button" data-look="maket" aria-pressed="true" title="Makieta: płaskie kolory z palety gry">Makieta</button><button type="button" data-look="real" aria-pressed="false" title="Realistyczny: słońce, cienie, mgła">Realistyczny</button><button type="button" data-look="tech" aria-pressed="false" title="Techniczny: biały rysunek z konturami">Techniczny</button>
       </div>
+      <button class="btn" id="rpExp" type="button" aria-haspopup="dialog" aria-label="Eksport do filmu: paczka dla modelu wideo" title="Eksport do filmu (E)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="10.4" height="8.4" rx="1.5"/><path d="M12.2 6.4l4-2v7.2l-4-2"/><path d="M7 13.2v3m0 0l-1.6-1.6M7 16.2l1.6-1.6"/></svg></button>
       <button class="btn" id="rpClose" type="button" aria-label="Zamknij powtórkę" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
   </div>
@@ -941,6 +982,33 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <button class="btn" id="rpPlay" type="button" aria-label="Odtwórz" title="Odtwórz / pauza (spacja)"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="rpPlayIc" d="M3.5 2.2v11.6L13 8z"/></svg></button>
     <span class="num" id="rpTime">00:00 / 00:00</span>
     <div class="seg" id="rpSpeed" role="group" aria-label="Tempo odtwarzania"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="true">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+  </div>
+  <div class="rp-ex" id="rpEx" hidden role="dialog" aria-modal="true" aria-labelledby="rpExT" tabindex="-1">
+    <div class="rp-ex-h"><strong id="rpExT">Eksport do filmu</strong><button class="btn" id="rpExX" type="button" aria-label="Zamknij okno eksportu" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <p class="rp-ex-lead">Zapisuję paczkę ZIP do generowania filmu: krótki klip z tej powtórki, ten sam ruch jako mapę głębi (do sterowania modelem), pierwszą klatkę, opis sceny po angielsku i dane. Wgrasz ją sam do wybranego modelu wideo. Gra niczego nie wysyła.</p>
+    <div class="rp-ex-thumbs" id="rpExThumbs" aria-label="Podgląd początku, środka i końca klipu"><img id="rpExT0" alt="Początek klipu"><img id="rpExT1" alt="Środek klipu"><img id="rpExT2" alt="Koniec klipu"></div>
+    <div class="rp-ex-grid">
+      <span class="rp-ex-l" id="rpExLfrom">Od</span>
+      <span class="rp-ex-v"><b class="num" id="rpExFrom">00:00</b> <button class="btn" id="rpExHere" type="button" title="Ustaw początek na bieżące miejsce powtórki">Ustaw tu</button></span>
+      <span class="rp-ex-l" id="rpExLspeed">Tempo</span>
+      <div class="seg" id="rpExSpeed" role="group" aria-labelledby="rpExLspeed"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="false">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+      <label class="rp-ex-l" for="rpExPreset">Format</label>
+      <select id="rpExPreset"></select>
+      <span class="rp-ex-l" id="rpExLcust">Własny</span>
+      <span class="rp-ex-v rp-ex-cust" id="rpExCust"><input id="rpExW" type="number" min="128" max="1920" step="16" aria-label="Szerokość" title="Szerokość [px], wielokrotność 16"> × <input id="rpExH" type="number" min="128" max="1920" step="16" aria-label="Wysokość" title="Wysokość [px], wielokrotność 16"> <input id="rpExFps" type="number" min="8" max="30" step="1" aria-label="Klatek na sekundę" title="Klatek na sekundę"> kl./s <input id="rpExFr" type="number" min="5" max="241" step="4" aria-label="Liczba klatek" title="Liczba klatek (4n+1)"> kl.</span>
+      <span class="rp-ex-l" id="rpExLcam">Kamera</span>
+      <div class="seg" id="rpExCam" role="group" aria-labelledby="rpExLcam"><button type="button" data-cam="follow" aria-pressed="true" title="Jak w podglądzie: za statkiem, z tego samego kąta">Za statkiem</button><button type="button" data-cam="static" aria-pressed="false" title="Kamera stoi w miejscu i obraca się za statkiem">Nieruchoma</button><button type="button" data-cam="orbit" aria-pressed="false" title="Powolny obrót wokół statku o 60°">Obrót</button></div>
+      <span class="rp-ex-l" id="rpExLfit">Kadr</span>
+      <div class="seg" id="rpExFit" role="group" aria-labelledby="rpExLfit"><button type="button" data-fit="asis" aria-pressed="false" title="Odległość kamery taka, jak w podglądzie powtórki">Jak teraz</button><button type="button" data-fit="wide" aria-pressed="false" title="Statek zajmuje ok. ¼ szerokości kadru">Szeroki</button><button type="button" data-fit="mid" aria-pressed="true" title="Statek zajmuje ok. 45 % szerokości kadru">Średni</button><button type="button" data-fit="tight" aria-pressed="false" title="Statek zajmuje ok. 70 % szerokości kadru">Ciasny</button></div>
+      <label class="rp-ex-l" for="rpExTod" title="Pora dnia trafia do opisu, a noc rysuje też ciemną scenę">Pora dnia</label>
+      <span class="rp-ex-v"><select id="rpExTod"></select> <select id="rpExWx" aria-label="Pogoda"></select></span>
+      <span class="rp-ex-l">Dołącz</span>
+      <span class="rp-ex-v rp-ex-chk"><label><input type="checkbox" id="rpExDepth" checked> głębię</label> <label><input type="checkbox" id="rpExPng"> klatki PNG</label></span>
+    </div>
+    <div class="rp-ex-sum" id="rpExSum" aria-live="polite"></div>
+    <progress id="rpExProg" max="1" value="0" hidden></progress>
+    <div class="rp-ex-stat" id="rpExStat" role="status" aria-live="polite"></div>
+    <div class="rp-ex-act"><button class="btn go" id="rpExGo" type="button">Utwórz paczkę ZIP</button><button class="btn" id="rpExStop" type="button" hidden>Przerwij</button></div>
   </div>
   <div class="rp-msg" id="rpMsg" hidden role="status"></div>
 </div>
@@ -1085,6 +1153,7 @@ const ART = /*@@ART@@*/;       // ilustracje SVG: statki, porty, plakaty (art.mj
 const UL = /*@@UNLOCKS@@*/;   // odblokowania i okno gratulacji: katalog, kolejka, rangi (unlocks.mjs)
 const RP = /*@@REPLAY@@*/;       // powtórka manewru: zapis przebiegu i interpolacja (replay.mjs)
 const RP3 = /*@@REPLAY3D@@*/;     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
+const EX = /*@@EXPORT@@*/;        // eksport powtórki do filmu: ZIP z klipem, głębią, opisem sceny (export.mjs)
 const TG = /*@@TUGS@@*/;          // holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie, stan wizualny (tugs.mjs)
 </script>
 
@@ -5043,6 +5112,12 @@ function rpCss() {
   return { sea: g('--sea'), land: g('--land'), stone: g('--stone'), hull: g('--hull'), deck: g('--deck'), bridge: g('--bridge'), accent: g('--accent'), assist: g('--assist') };
 }
 
+// Kolory motywu gry dla jasnej albo ciemnej wersji (chwilowo przełączamy atrybut motywu, odczyt stylu jest synchroniczny): scena eksportu ma pasować do pory dnia, nie do motywu ekranu.
+function rpCssFor(d) {
+  const el = document.documentElement, old = el.dataset.theme; el.dataset.theme = d ? 'dark' : 'light';
+  const c = rpCss(); if (old === undefined) delete el.dataset.theme; else el.dataset.theme = old;
+  return c;
+}
 function rpMsg(txt, tone) { const m = $('#rpMsg'); m.hidden = !txt; if (txt) { m.textContent = txt; m.dataset.tone = tone || 'info'; } }
 function loadThree() {                                            // leniwie, raz: dynamiczny import modułu z CDN (w testach adres przechwytuje przeglądarka testowa)
   if (!RPL.loading) RPL.loading = import(THREE_URL).then((m) => { RPL.three = m; return m; }).catch((e) => { RPL.loading = null; throw e; });
@@ -5082,6 +5157,8 @@ function rpBuild(THREE) {
 }
 function closeReplay() {
   if (!RPL.open) return;
+  if (RPX.busy) { RPX.cancel = true; RPX.closeAfter = true; return; }               // eksport w toku: przerwij i zamknij po jego końcu
+  RPX.open = false; clearTimeout(RPX.tmr); $('#rpEx').hidden = true;
   RPL.open = false; app.replayOpen = false; RPL.playing = false;
   if (RPL.raf) { cancelAnimationFrame(RPL.raf); RPL.raf = 0; }
   if (RPL.ctl) { RPL.ctl.dispose(); RPL.ctl = null; }
@@ -5093,7 +5170,7 @@ function rpLoop(now) {
   RPL.raf = 0;
   if (!RPL.open) return;
   RPL.raf = requestAnimationFrame(rpLoop);
-  const ctl = RPL.ctl; if (!ctl) return;
+  const ctl = RPL.ctl; if (!ctl || RPX.busy) return;            // w trakcie eksportu renderer pracuje w rozmiarze klipu, więc podgląd nie rysuje
   const dt = Math.min(0.1, (now - RPL.last) / 1000); RPL.last = now;
   if (RPL.playing) {
     const end = RP.recEnd(RPL.rec); RPL.t += dt * RPL.speed;
@@ -5137,6 +5214,7 @@ function rpTogglePlay() {
 function rpCam(fn) { if (!RPL.ctl) return; fn(RPL.ctl); RPL.dirty = true; }
 function rpKey(e) {
   const k = e.key; let used = true;
+  if (RPX.open) { if (k === 'Escape') { if (RPX.busy) RPX.cancel = true; else closeExport(); e.preventDefault(); } return; }   // okno eksportu: tylko Esc, reszta klawiszy należy do pól okna
   if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'range' && (k.startsWith('Arrow') || k === 'Home' || k === 'End')) return;   // suwak osi czasu zostaje z natywnymi klawiszami
   if (k === 'Escape') closeReplay();
   else if (k === ' ' || k === 'Enter') { if (e.target && e.target.tagName === 'BUTTON') return; rpTogglePlay(); }
@@ -5145,6 +5223,7 @@ function rpKey(e) {
   else if (k === '+' || k === '=') rpCam((c) => c.zoom(1 / 1.2)); else if (k === '-' || k === '_') rpCam((c) => c.zoom(1.2));
   else if (k === '1') rpCam((c) => c.preset('top')); else if (k === '2') rpCam((c) => c.preset('oblique')); else if (k === '3') rpCam((c) => c.preset('low'));
   else if (k.toLowerCase() === 'c') $('#rpChase').click();
+  else if (k.toLowerCase() === 'e') openExport();
   else if (k === 'Home') { if (e.shiftKey) rpCam((c) => c.recenter()); else rpSeekTo(RP.recStart(RPL.rec)); }
   else if (k === 'PageUp') rpSeekTo(RPL.t - 10 * RPL.speed); else if (k === 'PageDown') rpSeekTo(RPL.t + 10 * RPL.speed);
   else if (k === 'Tab') used = false;
@@ -5155,7 +5234,7 @@ function rpKey(e) {
 // Po zamknięciu powtórki kontekst WebGL jest zwalniany, a do nowego renderera potrzebny jest nowy canvas, więc uchwyty zakładamy od nowa (rpFreshCanvas).
 function bindCanvas(cv) {
   cv.addEventListener('pointerdown', (e) => {
-    if (!RPL.ctl) return;
+    if (!RPL.ctl || RPX.open) return;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* bez przechwytu */ }
     RPL.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); cv.classList.add('drag'); RPL.pd = 0; cv.focus({ preventScroll: true });
   });
@@ -5172,7 +5251,7 @@ function bindCanvas(cv) {
   });
   const up = (e) => { RPL.pts.delete(e.pointerId); if (!RPL.pts.size) cv.classList.remove('drag'); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-  cv.addEventListener('wheel', (e) => { if (!RPL.ctl) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
+  cv.addEventListener('wheel', (e) => { if (!RPL.ctl || RPX.open) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
   cv.addEventListener('dblclick', () => rpCam((c) => { c.preset('oblique'); c.recenter(); }));
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); rpMsg('Przeglądarka zwolniła kontekst WebGL. Zamknij powtórkę i otwórz ją ponownie.', 'bad'); });
@@ -5182,8 +5261,117 @@ function rpFreshCanvas() {
   if (!RPL.cvUsed) { RPL.cvUsed = true; return old; }
   const nu = old.cloneNode(false); old.replaceWith(nu); bindCanvas(nu); return nu;
 }
+// ---- eksport do filmu: paczka ZIP dla zewnętrznego modelu wideo (klip, głębia, pierwsza klatka, opis sceny, dane); logika w export.mjs, opis: docs/eksport-do-filmu.md ----
+const RPX = { open: false, busy: false, cancel: false, closeAfter: false, preset: 'wan480', cam: 'follow', fit: 'mid', speed: 5, start: 0, tod: 'day', weather: 'clear', depth: true, png: false, touched: false, tmr: 0, codec: undefined,
+  custom: { w: 832, h: 480, fps: 16, frames: 81 } };
+try {
+  const s = JSON.parse(localStorage.getItem('kap.rpEx') || 'null');
+  if (s) {
+    if (EX.PRESETS.some((q) => q.id === s.preset)) RPX.preset = s.preset;
+    if (['follow', 'static', 'orbit'].includes(s.cam)) RPX.cam = s.cam;
+    if (EX.FRAMINGS.some((q) => q[0] === s.fit)) RPX.fit = s.fit;
+    if (typeof s.depth === 'boolean') RPX.depth = s.depth;
+    if (typeof s.png === 'boolean') RPX.png = s.png;
+    if (s.custom) RPX.custom = EX.normFormat(s.custom);
+  }
+} catch (e) { /* pamięć przeglądarki niedostępna albo uszkodzona */ }
+const rpExSave = () => { try { localStorage.setItem('kap.rpEx', JSON.stringify({ preset: RPX.preset, cam: RPX.cam, fit: RPX.fit, depth: RPX.depth, png: RPX.png, custom: RPX.custom })); } catch (e) { /* bez zapisu */ } };
+const rpExFmt = () => EX.normFormat(RPX.preset === 'wlasny' ? RPX.custom : EX.presetById(RPX.preset));
+const rpExPlan = () => { const r = RPL.rec; return EX.planClip([RP.recStart(r), RP.recEnd(r)], RPX.start, RPX.speed, rpExFmt()); };
+function rpExFacts() {                                            // opis sceny dla promptu i pliku sceny: z zapisu manewru i ustawień okna
+  const m = RPL.rec.meta, P = PORTS.find((q) => q.id === m.port) || PORTS[0], sc = P.scen[m.scen] || {};
+  return { shipKey: m.shipKey, shipName: m.shipName, loading: m.loading, L: m.ship.L, B: m.ship.B, port: { id: m.port, name: m.portName }, sceneType: sc.type === 'practice' ? 'basen' : sc.type, missionType: m.mission && m.mission.type,
+    wind: m.wind, tod: RPX.tod, weather: RPX.weather, tugs: tugGroups(m.ship), title: m.title };
+}
+function rpDownload(name, bytes, type) {
+  const u = URL.createObjectURL(new Blob([bytes], { type })), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000);
+}
+const rpExStat = (txt, tone) => { const e = $('#rpExStat'); e.textContent = txt || ''; e.dataset.tone = tone || ''; };
+const f1c = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+function rpExSync() {                                             // stan → widok okna: przyciski, pola, podsumowanie
+  const rec = RPL.rec, t0 = RP.recStart(rec), fmt = rpExFmt(), plan = rpExPlan();
+  $('#rpExFrom').textContent = fmtT(plan.start - t0);
+  document.querySelectorAll('#rpExSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPX.speed)));
+  document.querySelectorAll('#rpExCam button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === RPX.cam)));
+  document.querySelectorAll('#rpExFit button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fit === RPX.fit)));
+  $('#rpExPreset').value = RPX.preset; $('#rpExTod').value = RPX.tod; $('#rpExWx').value = RPX.weather; $('#rpExDepth').checked = RPX.depth; $('#rpExPng').checked = RPX.png;
+  const cu = RPX.preset === 'wlasny'; $('#rpExCust').hidden = !cu; $('#rpExLcust').hidden = !cu;
+  if (cu) { $('#rpExW').value = RPX.custom.w; $('#rpExH').value = RPX.custom.h; $('#rpExFps').value = RPX.custom.fps; $('#rpExFr').value = RPX.custom.frames; }
+  const mb = EX.estimateSize(fmt, { depth: RPX.depth, png: RPX.png || RPX.codec === null }) / 1048576, notes = [];
+  if (plan.shifted) notes.push('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.');
+  if (plan.slowed) notes.push('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×' + f1c(plan.speed) + '.');
+  if (RPX.codec === null) notes.push('Ta przeglądarka nie koduje wideo (WebCodecs): w paczce będą klatki PNG zamiast plików .webm.');
+  $('#rpExSum').innerHTML = 'Klip <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, ' + fmt.frames + ' klatek = <b>' + f1c(plan.dur) + ' s</b>. Pokazuje manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0)
+    + '</b> (' + f0.format(plan.len) + ' s) w tempie ×' + f1c(plan.speed) + '. Paczka ok. ' + (mb < 10 ? f1c(mb) : f0.format(mb)) + ' MB.' + notes.map((n) => '<small>' + n + '</small>').join('');
+  if (RPX.codec === undefined) { RPX.codec = null; EX.webmCodec(fmt.w, fmt.h, fmt.fps, 4e6).then((c) => { RPX.codec = c; if (RPX.open) rpExSync(); }); }
+}
+function rpExThumbs() {                                           // trzy małe klatki (początek, środek, koniec) w tym samym kadrze co klip
+  clearTimeout(RPX.tmr);
+  RPX.tmr = setTimeout(() => {
+    if (!RPX.open || RPX.busy || !RPL.ctl) return;
+    const fmt = rpExFmt(), plan = rpExPlan(), w = 240, h = Math.round(w * fmt.h / fmt.w);
+    try {
+      const u = RPL.ctl.exportPreview({ w, h, times: EX.frameTimes(plan), mode: RPX.cam, orbitRad: Math.PI / 3, fit: EX.fitOf(RPX.fit), dark: RPX.tod === 'night', css: rpCssFor(RPX.tod === 'night') });
+      u.forEach((s, i) => { $('#rpExT' + i).src = s; });
+    } catch (e) { console.error(e); }
+    RPL.dirty = true;
+  }, 120);
+}
+function rpExChange() { rpExSave(); rpExSync(); rpExThumbs(); }
+function openExport() {
+  if (!RPL.ctl || RPX.open || RPX.busy) return;
+  RPX.open = true; RPL.playing = false; rpSyncPlay();
+  RPX.start = RPL.t; RPX.speed = RPL.speed;
+  if (!RPX.touched) { RPX.tod = rpDark() ? 'night' : 'day'; RPX.weather = RPL.rec.meta.wind[1] >= 10 ? 'overcast' : 'clear'; }
+  const ex = $('#rpEx'); ex.hidden = false; rpExStat(''); $('#rpExProg').hidden = true; rpExSync(); rpExThumbs(); ex.focus({ preventScroll: true });
+}
+function closeExport() {
+  if (!RPX.open || RPX.busy) return;
+  RPX.open = false; clearTimeout(RPX.tmr); $('#rpEx').hidden = true; $('#rpCv').focus({ preventScroll: true });
+}
+function rpExBusyUi(on) {
+  $('#rp').classList.toggle('rp-busy', on);
+  document.querySelectorAll('#rpEx input, #rpEx select, #rpEx button').forEach((e) => { e.disabled = on && e.id !== 'rpExStop'; });
+  $('#rpExGo').hidden = on; $('#rpExStop').hidden = !on; $('#rpExProg').hidden = !on; $('#rpExStop').disabled = false;
+}
+async function rpExRun() {
+  if (RPX.busy || !RPL.ctl || !RPX.open) return;
+  const fmt = rpExFmt(), plan = rpExPlan(), t0 = RP.recStart(RPL.rec), prog = $('#rpExProg');
+  RPX.busy = true; RPX.cancel = false; rpExBusyUi(true); rpExStat('Przygotowuję…'); prog.max = plan.frames; prog.value = 0;
+  const a = performance.now();
+  try {
+    const res = await EX.buildPackage({ ctl: RPL.ctl, R: RP, rec: RPL.rec, fmt, plan, camMode: RPX.cam, fit: EX.fitOf(RPX.fit), orbitDeg: 60, depth: RPX.depth, png: RPX.png, f: rpExFacts(), look: RPL.look, css: rpCssFor(RPX.tod === 'night'),
+      progress: (d, n) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); }, cancelled: () => RPX.cancel });
+    rpDownload(res.name + '.zip', res.zip, 'application/zip');
+    RPX.start = plan.end; RPL.t = Math.min(plan.end, RP.recEnd(RPL.rec));
+    rpExStat('Gotowe: ' + res.name + '.zip (' + (res.zip.length < 1048576 ? f0.format(res.zip.length / 1024) + ' KB' : f1c(res.zip.length / 1048576) + ' MB') + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). Następny fragment zaczyna się od ' + fmtT(plan.end - t0) + '.');
+  } catch (err) {
+    if (err && err.message === 'cancelled') rpExStat('Przerwano, nic nie zapisano.');
+    else { console.error(err); rpExStat('Nie udało się utworzyć paczki: ' + ((err && err.message) || err), 'bad'); }
+  } finally {
+    RPX.busy = false; rpExBusyUi(false); RPL.dirty = true; RPL.last = performance.now();
+    if (RPX.closeAfter) { RPX.closeAfter = false; closeReplay(); } else { rpExSync(); rpExThumbs(); }
+  }
+}
+function initExport() {
+  const sel = (id, list) => { const s = $(id); s.innerHTML = list.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join(''); return s; };
+  sel('#rpExPreset', EX.PRESETS.map((q) => [q.id, q.name])).onchange = (e) => { RPX.preset = e.target.value; rpExChange(); };
+  sel('#rpExTod', EX.TODS).onchange = (e) => { RPX.tod = e.target.value; RPX.touched = true; rpExSync(); rpExThumbs(); };
+  sel('#rpExWx', EX.WEATHERS).onchange = (e) => { RPX.weather = e.target.value; RPX.touched = true; rpExSync(); };
+  document.querySelectorAll('#rpExSpeed button').forEach((b) => { b.onclick = () => { RPX.speed = +b.dataset.k; rpExChange(); }; });
+  document.querySelectorAll('#rpExCam button').forEach((b) => { b.onclick = () => { RPX.cam = b.dataset.cam; rpExChange(); }; });
+  document.querySelectorAll('#rpExFit button').forEach((b) => { b.onclick = () => { RPX.fit = b.dataset.fit; rpExChange(); }; });
+  $('#rpExDepth').onchange = (e) => { RPX.depth = e.target.checked; rpExSave(); rpExSync(); };
+  $('#rpExPng').onchange = (e) => { RPX.png = e.target.checked; rpExSave(); rpExSync(); };
+  const cu = (id, k) => { $(id).onchange = (e) => { RPX.custom = EX.normFormat({ ...RPX.custom, [k]: +e.target.value }); RPX.codec = undefined; rpExChange(); }; };
+  cu('#rpExW', 'w'); cu('#rpExH', 'h'); cu('#rpExFps', 'fps'); cu('#rpExFr', 'frames');
+  $('#rpExHere').onclick = () => { RPX.start = RPL.t; rpExChange(); };
+  $('#rpExp').onclick = openExport; $('#rpExX').onclick = closeExport; $('#rpExGo').onclick = rpExRun; $('#rpExStop').onclick = () => { RPX.cancel = true; rpExStat('Przerywam…'); };
+}
+
 function initReplay() {
-  const cv = $('#rpCv');
+  const cv = $('#rpCv'); initExport();
   $('#rpClose').onclick = closeReplay; $('#rpPlay').onclick = rpTogglePlay; $('#rpRestart').onclick = () => rpSeekTo(RP.recStart(RPL.rec));
   $('#rpSeek').addEventListener('pointerdown', () => { RPL.seekDrag = true; });
   for (const ev of ['pointerup', 'pointercancel', 'blur']) $('#rpSeek').addEventListener(ev, () => { RPL.seekDrag = false; });
@@ -5198,7 +5386,7 @@ function initReplay() {
   $('#rpCenter').onclick = () => rpCam((c) => c.recenter());
   $('#rpChase').onclick = () => { RPL.chase = !RPL.chase; $('#rpChase').setAttribute('aria-pressed', String(RPL.chase)); rpCam((c) => c.setChase(RPL.chase)); };
   bindCanvas(cv);
-  window.addEventListener('resize', () => { if (!RPL.open) return; rpTopH(); if (RPL.ctl) { RPL.ctl.resize($('#rp').clientWidth, $('#rp').clientHeight, Math.min(dpr, 2)); RPL.dirty = true; } });
+  window.addEventListener('resize', () => { if (!RPL.open || RPX.busy) return; rpTopH(); if (RPL.ctl) { RPL.ctl.resize($('#rp').clientWidth, $('#rp').clientHeight, Math.min(dpr, 2)); RPL.dirty = true; } });
 }
 
 /* ============================================================
@@ -5226,7 +5414,7 @@ function boot() {
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, EX, RPX, openExport, closeExport, rpExRun, rpExFmt, rpExPlan, rpExFacts, rpCssFor, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

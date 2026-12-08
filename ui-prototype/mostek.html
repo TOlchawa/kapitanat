@@ -661,6 +661,46 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .rp-cam hr{display:none}
   .rp-read{display:none}
 }
+
+/* ---- okno „Eksport do filmu” w powtórce ---- */
+.rp-ex{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px 14px;border-radius:8px;background:var(--panel);border:2px solid var(--accent);display:flex;flex-direction:column;gap:9px;font-size:13px;-webkit-user-select:text;user-select:text;touch-action:pan-y;outline:none}
+.rp-ex[hidden]{display:none}
+.rp-ex-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rp-ex-h strong{font-family:var(--font-cond);font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.rp-ex-lead{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rp-ex-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rp-ex-thumbs img{width:100%;height:auto;display:block;border-radius:4px;border:1px solid var(--line);background:var(--panel2);min-height:40px;object-fit:cover}
+.rp-ex-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center}
+.rp-ex .seg button{min-width:34px;height:32px}
+#rpExPreset{width:100%;min-width:0}
+.rp-ex-l{color:var(--muted);font-size:12.5px}
+.rp-ex-v{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-ex-grid .seg{justify-self:start;flex-wrap:nowrap}
+.rp-ex-grid select{max-width:100%}
+.rp-ex-cust{gap:4px}
+.rp-ex-cust input{width:62px;height:28px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--fg);font-family:var(--font-mono);font-size:12px}
+.rp-ex-cust[hidden],.rp-ex-cust.off{display:none}
+.rp-ex-chk label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:34px;padding-right:6px}
+.rp-ex-chk input{width:18px;height:18px}
+.rp-ex-sum{font-size:12.5px;line-height:1.45;border-left:3px solid var(--accent);padding:2px 0 2px 8px}
+.rp-ex-sum small{display:block;color:var(--muted)}
+#rp.rp-busy #rpCv{visibility:hidden}
+#rpExProg{width:100%;height:10px;accent-color:var(--accent)}
+.rp-ex-stat{min-height:1.2em;font-size:12.5px;color:var(--muted)}
+.rp-ex-stat[data-tone="bad"]{color:var(--danger)}
+.rp-ex-act{display:flex;gap:8px;justify-content:flex-end}
+.rp-ex-act .btn{height:36px;padding:0 14px}
+@media (max-width:640px){
+  .rp-ex{padding:10px;gap:7px}
+  .rp-ex-lead{display:none}
+  .rp-ex-thumbs{gap:4px}
+  .rp-ex-grid{gap:6px 8px}
+  #rp .rp-ex .seg button{min-width:34px;padding:0 7px}
+  .rp-ex-cust input{width:54px}
+}
+@media (max-height:520px){
+  .rp-ex-thumbs,.rp-ex-lead{display:none}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
@@ -920,6 +960,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <div class="seg" id="rpLooks" role="group" aria-label="Wygląd sceny 3D">
         <button type="button" data-look="maket" aria-pressed="true" title="Makieta: płaskie kolory z palety gry">Makieta</button><button type="button" data-look="real" aria-pressed="false" title="Realistyczny: słońce, cienie, mgła">Realistyczny</button><button type="button" data-look="tech" aria-pressed="false" title="Techniczny: biały rysunek z konturami">Techniczny</button>
       </div>
+      <button class="btn" id="rpExp" type="button" aria-haspopup="dialog" aria-label="Eksport do filmu: paczka dla modelu wideo" title="Eksport do filmu (E)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="10.4" height="8.4" rx="1.5"/><path d="M12.2 6.4l4-2v7.2l-4-2"/><path d="M7 13.2v3m0 0l-1.6-1.6M7 16.2l1.6-1.6"/></svg></button>
       <button class="btn" id="rpClose" type="button" aria-label="Zamknij powtórkę" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
   </div>
@@ -941,6 +982,33 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <button class="btn" id="rpPlay" type="button" aria-label="Odtwórz" title="Odtwórz / pauza (spacja)"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="rpPlayIc" d="M3.5 2.2v11.6L13 8z"/></svg></button>
     <span class="num" id="rpTime">00:00 / 00:00</span>
     <div class="seg" id="rpSpeed" role="group" aria-label="Tempo odtwarzania"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="true">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+  </div>
+  <div class="rp-ex" id="rpEx" hidden role="dialog" aria-modal="true" aria-labelledby="rpExT" tabindex="-1">
+    <div class="rp-ex-h"><strong id="rpExT">Eksport do filmu</strong><button class="btn" id="rpExX" type="button" aria-label="Zamknij okno eksportu" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <p class="rp-ex-lead">Zapisuję paczkę ZIP do generowania filmu: krótki klip z tej powtórki, ten sam ruch jako mapę głębi (do sterowania modelem), pierwszą klatkę, opis sceny po angielsku i dane. Wgrasz ją sam do wybranego modelu wideo. Gra niczego nie wysyła.</p>
+    <div class="rp-ex-thumbs" id="rpExThumbs" aria-label="Podgląd początku, środka i końca klipu"><img id="rpExT0" alt="Początek klipu"><img id="rpExT1" alt="Środek klipu"><img id="rpExT2" alt="Koniec klipu"></div>
+    <div class="rp-ex-grid">
+      <span class="rp-ex-l" id="rpExLfrom">Od</span>
+      <span class="rp-ex-v"><b class="num" id="rpExFrom">00:00</b> <button class="btn" id="rpExHere" type="button" title="Ustaw początek na bieżące miejsce powtórki">Ustaw tu</button></span>
+      <span class="rp-ex-l" id="rpExLspeed">Tempo</span>
+      <div class="seg" id="rpExSpeed" role="group" aria-labelledby="rpExLspeed"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="false">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+      <label class="rp-ex-l" for="rpExPreset">Format</label>
+      <select id="rpExPreset"></select>
+      <span class="rp-ex-l" id="rpExLcust">Własny</span>
+      <span class="rp-ex-v rp-ex-cust" id="rpExCust"><input id="rpExW" type="number" min="128" max="1920" step="16" aria-label="Szerokość" title="Szerokość [px], wielokrotność 16"> × <input id="rpExH" type="number" min="128" max="1920" step="16" aria-label="Wysokość" title="Wysokość [px], wielokrotność 16"> <input id="rpExFps" type="number" min="8" max="30" step="1" aria-label="Klatek na sekundę" title="Klatek na sekundę"> kl./s <input id="rpExFr" type="number" min="5" max="241" step="4" aria-label="Liczba klatek" title="Liczba klatek (4n+1)"> kl.</span>
+      <span class="rp-ex-l" id="rpExLcam">Kamera</span>
+      <div class="seg" id="rpExCam" role="group" aria-labelledby="rpExLcam"><button type="button" data-cam="follow" aria-pressed="true" title="Jak w podglądzie: za statkiem, z tego samego kąta">Za statkiem</button><button type="button" data-cam="static" aria-pressed="false" title="Kamera stoi w miejscu i obraca się za statkiem">Nieruchoma</button><button type="button" data-cam="orbit" aria-pressed="false" title="Powolny obrót wokół statku o 60°">Obrót</button></div>
+      <span class="rp-ex-l" id="rpExLfit">Kadr</span>
+      <div class="seg" id="rpExFit" role="group" aria-labelledby="rpExLfit"><button type="button" data-fit="asis" aria-pressed="false" title="Odległość kamery taka, jak w podglądzie powtórki">Jak teraz</button><button type="button" data-fit="wide" aria-pressed="false" title="Statek zajmuje ok. ¼ szerokości kadru">Szeroki</button><button type="button" data-fit="mid" aria-pressed="true" title="Statek zajmuje ok. 45 % szerokości kadru">Średni</button><button type="button" data-fit="tight" aria-pressed="false" title="Statek zajmuje ok. 70 % szerokości kadru">Ciasny</button></div>
+      <label class="rp-ex-l" for="rpExTod" title="Pora dnia trafia do opisu, a noc rysuje też ciemną scenę">Pora dnia</label>
+      <span class="rp-ex-v"><select id="rpExTod"></select> <select id="rpExWx" aria-label="Pogoda"></select></span>
+      <span class="rp-ex-l">Dołącz</span>
+      <span class="rp-ex-v rp-ex-chk"><label><input type="checkbox" id="rpExDepth" checked> głębię</label> <label><input type="checkbox" id="rpExPng"> klatki PNG</label></span>
+    </div>
+    <div class="rp-ex-sum" id="rpExSum" aria-live="polite"></div>
+    <progress id="rpExProg" max="1" value="0" hidden></progress>
+    <div class="rp-ex-stat" id="rpExStat" role="status" aria-live="polite"></div>
+    <div class="rp-ex-act"><button class="btn go" id="rpExGo" type="button">Utwórz paczkę ZIP</button><button class="btn" id="rpExStop" type="button" hidden>Przerwij</button></div>
   </div>
   <div class="rp-msg" id="rpMsg" hidden role="status"></div>
 </div>
@@ -3020,13 +3088,13 @@ function buildTerrain(THREE, P, kindAt, KV) {
 }
 
 // Siatka na kaflach 100 m (tekstura 256 px): delikatna faktura i linie siatki na granicach kafla (ułatwiają ocenę prędkości i odległości).
-function gridTex(THREE, base, line, noise, kind) {
+function gridTex(THREE, base, line, noise, kind, lines = true) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const g = cv.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
   let s = kind === 'water' ? 12345 : 777; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   g.globalAlpha = noise;
   for (let i = 0; i < 150; i++) { const x = rnd() * 256, y = rnd() * 256, w = 6 + rnd() * 26; g.fillStyle = rnd() < 0.5 ? '#ffffff' : '#000000'; g.globalAlpha = noise * (0.3 + rnd() * 0.7); if (kind === 'water') g.fillRect(x, y, w, 1.4); else g.fillRect(x, y, 2 + rnd() * 3, 2 + rnd() * 3); }
-  g.globalAlpha = 0.7; g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  if (lines) { g.globalAlpha = 0.7; g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256); }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -3069,7 +3137,7 @@ function createReplay3D(THREE, canvas, cfg) {
   const cam = { yaw: 0, pitch: 38 * Math.PI / 180, dist: 0, tx: 0, tz: 0, chase: false, dMin: Math.max(8, 0.7 * Lmax), dMax: Math.min(6000, Math.max(500, 60 * Lmax, 1.6 * span)) };
   cam.dist = Math.max(cam.dMin * 1.5, Math.min(cam.dMax, 3.2 * Lmax + 25));
   const view = { psi: 0, x: 0, z: 0 };                           // statek gracza w chwili t (świat 3D)
-  let terr = null, scene = null, light = null, sun = null, water = null, landTex = null, waterTex = null;
+  let terr = null, scene = null, light = null, sun = null, water = null, landTex = null, waterTex = null, landTop = null;
   let playerObj = null, tugObjs = [], statics = null, wakes = [], npcObjs = new Map(), lineObjs = [], marks = [], disposeList = [];
   let curT = rec.n ? R.recStart(rec) : 0, stats = { tris: 0, terrainMs: 0, edges: 0, statics: 0 };
 
@@ -3134,7 +3202,7 @@ function createReplay3D(THREE, canvas, cfg) {
     const WS = Math.ceil((cam.fogFar * 1.6) / TILE) * TILE, wg = own(new THREE.PlaneGeometry(WS * 2, WS * 2)); wg.rotateX(-Math.PI / 2);
     waterTex.repeat.set(WS * 2 / TILE, WS * 2 / TILE);
     const wm = own(mat(0xffffff, { map: waterTex, shiny: true })); water = new THREE.Mesh(wg, wm); water.receiveShadow = look === 'real'; scene.add(water); cam.WS = WS;
-    const lm = own(mat(0xffffff, { map: landTex })); const landTop = new THREE.Mesh(terr.top, lm); landTop.receiveShadow = look === 'real'; scene.add(landTop);
+    const lm = own(mat(0xffffff, { map: landTex })); landTop = new THREE.Mesh(terr.top, lm); landTop.receiveShadow = look === 'real'; scene.add(landTop);
     const flat = (g, c, off = 0) => { if (!g) return; const m = own(mat(c, { polygonOffset: true, polygonOffsetFactor: -1 - off, polygonOffsetUnits: -1 - off })); const me = new THREE.Mesh(g, m); me.receiveShadow = look === 'real'; scene.add(me); };
     flat(terr.land, pal.land, 0); flat(terr.stone, pal.stone, 1);
     if (terr.walls) { const m = own(mat(pal.wall, { side: THREE.DoubleSide })); const me = new THREE.Mesh(terr.walls, m); me.receiveShadow = look === 'real'; scene.add(me); }
@@ -3179,14 +3247,14 @@ function createReplay3D(THREE, canvas, cfg) {
       const A = [b.a[1], -b.a[0]], Bq = [b.b[1], -b.b[0]], dx = ln[1] * d, dz = -ln[0] * d, y = QUAY_H + 0.06;
       p.push(A[0], y, A[1], Bq[0], y, Bq[1], Bq[0] + dx, y, Bq[1] + dz, A[0], y, A[1], Bq[0] + dx, y, Bq[1] + dz, A[0] + dx, y, A[1] + dz);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
-      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); scene.add(new THREE.Mesh(own(g), m));
+      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); const mk1 = new THREE.Mesh(own(g), m); scene.add(mk1); marks.push(mk1);
     }
     if (ms.type === 'gate' && ms.gate) {
       const [ga, gb] = ms.gate, A = [ga[1], -ga[0]], Bq = [gb[1], -gb[0]], hgt = 22;
       const p = [A[0], 0.1, A[1], Bq[0], 0.1, Bq[1], Bq[0], hgt, Bq[1], A[0], 0.1, A[1], Bq[0], hgt, Bq[1], A[0], hgt, A[1]];
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })); scene.add(new THREE.Mesh(own(g), m));
-      for (const q of [A, Bq]) { const pg = new THREE.CylinderGeometry(0.7, 0.7, hgt, 8); pg.translate(q[0], hgt / 2, q[1]); scene.add(new THREE.Mesh(own(pg), own(new THREE.MeshBasicMaterial({ color: pal.mark })))); }
+      const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })); const gm = new THREE.Mesh(own(g), m); scene.add(gm); marks.push(gm);
+      for (const q of [A, Bq]) { const pg = new THREE.CylinderGeometry(0.7, 0.7, hgt, 8); pg.translate(q[0], hgt / 2, q[1]); const pm = new THREE.Mesh(own(pg), own(new THREE.MeshBasicMaterial({ color: pal.mark }))); scene.add(pm); marks.push(pm); }
     }
     setTime(curT);
   }
@@ -3246,10 +3314,14 @@ function createReplay3D(THREE, canvas, cfg) {
   function updateCamera() {
     const yaw = cam.yaw + (cam.chase ? -view.psi : 0), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const tx = view.x + cam.tx, tz = view.z + cam.tz, ty = Math.max(0, dm0.F * 0.5);
-    camera.position.set(tx + cam.dist * cp * Math.sin(yaw), ty + cam.dist * sp, tz + cam.dist * cp * Math.cos(yaw));
-    camera.near = Math.max(0.3, Math.min(60, cam.dist / 60)); camera.far = cam.fogFar * 1.4 + cam.dist * 2; camera.updateProjectionMatrix();
-    camera.lookAt(tx, ty, tz);
+    applyCam(tx + cam.dist * cp * Math.sin(yaw), ty + cam.dist * sp, tz + cam.dist * cp * Math.cos(yaw), tx, ty, tz, cam.dist);
     cam.eyeYaw = yaw;
+  }
+  // Ustawia kamerę (położenie, cel, płaszczyzny odcięcia) oraz to, co za nią podąża: kafel wody i słońce z cieniami. Wspólne dla podglądu i eksportu klatek.
+  function applyCam(px, py, pz, tx, ty, tz, dist) {
+    camera.position.set(px, py, pz);
+    camera.near = Math.max(0.3, Math.min(60, dist / 60)); camera.far = cam.fogFar * 1.4 + dist * 2; camera.updateProjectionMatrix();
+    camera.lookAt(tx, ty, tz);
     if (water) { const S = TILE; water.position.set(Math.round(tx / S) * S, 0, Math.round(tz / S) * S); }
     if (sun) { sun.target.position.set(tx, 0, tz); sun.position.set(tx - 200, 320, tz + 140); sun.target.updateMatrixWorld(); }
   }
@@ -3258,11 +3330,85 @@ function createReplay3D(THREE, canvas, cfg) {
     W = w; H = h; if (d) { dpr = Math.min(d, 2); renderer.setPixelRatio(dpr); }
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
+  // ---------- eksport klatek (film dla modelu wideo, export.mjs) ----------
+  // exportBegin przełącza renderer na rozmiar klipu (razy ss) i zdejmuje to, co przeszkadza w materiale dla modelu: linie siatki 100 m na wodzie i lądzie, znaczniki celu zadania.
+  // exportPlan liczy kamerę dla wszystkich klatek (podąża / nieruchoma / obrót) i zakres głębi, exportFrame rysuje jedną klatkę (kolor albo głębia: bliżej = jaśniej),
+  // exportEnd przywraca podgląd. Kamera podglądu (kąt, odległość, przesunięcie, tryb za statkiem) jest punktem wyjścia, a użytkownik nie traci swojego widoku.
+  let ex = null, dmat = null;
+  // `dark`, `css`: paleta (jasna albo nocna) na czas eksportu, niezależnie od motywu gry; po eksporcie wraca poprzednia.
+  function exportBegin({ w, h, ss = 1, dark: dk, css }) {
+    if (ex) exportEnd();
+    ex = { w, h, ss, W, H, dpr, aspect: camera.aspect, t: curT, maps: null, dark0: dark, css0: cfg.css, rebuilt: false };
+    renderer.setPixelRatio(1); renderer.setSize(w * ss, h * ss, false); camera.aspect = w / h;
+    if ((dk !== undefined && !!dk !== dark) || (css && JSON.stringify(css) !== JSON.stringify(cfg.css))) {          // inna paleta niż w podglądzie: przebuduj scenę (teren zostaje w pamięci)
+      if (dk !== undefined) dark = !!dk;
+      if (css) cfg.css = css;
+      build(); ex.rebuilt = true;
+    }
+    const wt = gridTex(THREE, pal.water, pal.grid, look === 'tech' ? 0.0 : 0.10, 'water', false), lt = gridTex(THREE, pal.land, mix(pal.land, dark ? '#ffffff' : '#000000', 0.12), look === 'tech' ? 0.0 : 0.05, 'land', false);
+    wt.repeat.copy(waterTex.repeat); lt.repeat.copy(landTex.repeat);
+    ex.maps = { water: water.material.map, land: landTop.material.map, wt, lt };
+    water.material.map = wt; landTop.material.map = lt;
+  }
+  function exportEnd() {
+    if (!ex) return;
+    ex.maps.wt.dispose(); ex.maps.lt.dispose();
+    if (ex.rebuilt) { dark = ex.dark0; cfg.css = ex.css0; build(); } else { water.material.map = ex.maps.water; landTop.material.map = ex.maps.land; }
+    renderer.setPixelRatio(ex.dpr); renderer.setSize(ex.W, ex.H, false); camera.aspect = ex.aspect; camera.updateProjectionMatrix();
+    const t = ex.t; ex = null; setTime(t); render();
+  }
+  // Kamera każdej klatki: punkt na orbicie wokół statku (jak w podglądzie; przy węższym kadrze niż ekran odsunięta, żeby szerokość widoku się zgadzała). Tryb `static`: kamera
+  // stoi tam, gdzie była w pierwszej klatce, i tylko obraca się za statkiem; `orbit`: obrót wokół statku o orbitRad rad w ciągu klipu. Głębia: near/far obejmują statek z niewielkim zapasem (dalej czerń).
+  // `fit` (ułamek 0…1): odległość dobrana tak, żeby długość statku zajmowała tyle szerokości kadru, niezależnie od przybliżenia podglądu; bez `fit` odległość z podglądu.
+  function exportPlan(times, { mode = 'follow', orbitRad = 0, fit = null } = {}) {
+    const n = times.length, aspE = ex ? ex.w / ex.h : camera.aspect, aspV = ex ? ex.aspect : camera.aspect;
+    const dist = fit ? Math.max(4, Math.min(cam.dMax, ship.L / (fit * 2 * Math.tan(camera.fov * Math.PI / 360) * aspE))) : cam.dist * Math.max(1, aspV / aspE);
+    const poses = [], p = {}, ty = Math.max(0, dm0.F * 0.5), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    let anchor = null, dmin = 1e18, dmax = 0;
+    for (let i = 0; i < n; i++) {
+      R.poseAt(rec, times[i], p);
+      const tx = p.y + cam.tx, tz = -p.x + cam.tz, k = n > 1 ? i / (n - 1) : 0;
+      const yaw = cam.yaw + (cam.chase ? -p.psi : 0) + (mode === 'orbit' ? orbitRad * k : 0);
+      let pos = [tx + dist * cp * Math.sin(yaw), ty + dist * sp, tz + dist * cp * Math.cos(yaw)];
+      if (mode === 'static') { if (!anchor) anchor = pos; pos = anchor; }
+      const d = Math.hypot(pos[0] - tx, pos[1] - ty, pos[2] - tz); dmin = Math.min(dmin, d); dmax = Math.max(dmax, d);
+      poses.push({ pos, target: [tx, ty, tz], dist: d });
+    }
+    return { poses, near: Math.max(0.5, dmin - 0.35 * ship.L), far: dmax + 0.9 * ship.L, fov: camera.fov };   // zakres głębi ciasny wokół statku, żeby nadwodzie (kilkanaście metrów) dawało czytelny kontrast
+  }
+  function exportFrame({ t, pose, pass = 'rgb', near = 1, far = 1000 }) {
+    if (!ex) throw new Error('exportBegin przed exportFrame');
+    setTime(t);
+    applyCam(pose.pos[0], pose.pos[1], pose.pos[2], pose.target[0], pose.target[1], pose.target[2], pose.dist);
+    const depthPass = pass === 'depth', hid = [...marks];
+    if (depthPass) { for (const wk of wakes) hid.push(wk.mesh); if (playerObj) hid.push(playerObj.halo); for (const o of npcObjs.values()) hid.push(o.halo); for (const o of tugObjs) hid.push(o.v.halo); }
+    const was = hid.map((o) => o.visible); hid.forEach((o) => { o.visible = false; });
+    const bg = scene.background, fog = scene.fog;
+    try {
+      if (depthPass) {
+        if (!dmat) dmat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uNear: { value: 1 }, uFar: { value: 1000 } },
+          vertexShader: 'varying float vD; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+          fragmentShader: 'uniform float uNear; uniform float uFar; varying float vD; void main() { float d = clamp((vD - uNear) / (uFar - uNear), 0.0, 1.0); gl_FragColor = vec4(vec3(1.0 - d), 1.0); }' });
+        dmat.uniforms.uNear.value = near; dmat.uniforms.uFar.value = far;
+        scene.background = new THREE.Color(0x000000); scene.fog = null; scene.overrideMaterial = dmat;
+      }
+      renderer.render(scene, camera);
+    } finally { scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; hid.forEach((o, i) => { o.visible = was[i]; }); }
+  }
+  // Małe podglądy wybranych klatek klipu (adresy JPEG) do okna eksportu; rysowane i przywracane w jednym zadaniu, więc podgląd na ekranie nie mruga.
+  function exportPreview({ w, h, times, mode, orbitRad, fit, dark: dk, css, picks = [0, 0.5, 1], pass = 'rgb' }) {
+    exportBegin({ w, h, ss: 1, dark: dk, css });
+    try {
+      const ep = exportPlan(times, { mode, orbitRad, fit }), out = [];
+      for (const k of picks) { const i = Math.round(k * (times.length - 1)); exportFrame({ t: times[i], pose: ep.poses[i], pass }); out.push(renderer.domElement.toDataURL('image/jpeg', 0.82)); }
+      return out;
+    } finally { exportEnd(); }
+  }
   // sterowanie kamerą
   const clampCam = () => { cam.pitch = Math.max(6 * Math.PI / 180, Math.min(88 * Math.PI / 180, cam.pitch)); cam.dist = Math.max(cam.dMin, Math.min(cam.dMax, cam.dist)); };
   const api = {
     cam, stats, get look() { return look; }, get time() { return curT; }, THREE, renderer, camera,
-    setTime, render, resize,
+    dbgMarks: () => marks.map((m) => m.visible), setTime, render, resize, exportBegin, exportPlan, exportFrame, exportEnd, exportPreview,
     orbit(dyaw, dpitch) { cam.yaw += dyaw; cam.pitch += dpitch; clampCam(); updateCamera(); },
     zoom(k) { cam.dist *= k; clampCam(); updateCamera(); },
     pan(dx, dz) { const y = cam.eyeYaw || 0; cam.tx += dx * Math.cos(y) + dz * Math.sin(y); cam.tz += -dx * Math.sin(y) + dz * Math.cos(y); updateCamera(); },
@@ -3272,7 +3418,7 @@ function createReplay3D(THREE, canvas, cfg) {
     setLook(l) { if (l === look) return; look = l; build(); },
     setDark(d) { if (d === dark) return; dark = d; build(); },
     screenOf(n, e, h = 0) { const v = new THREE.Vector3(e, h, -n).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, z: v.z }; },
-    dispose() { for (const o of disposeList) o.dispose && o.dispose(); disposeList = []; if (scene) scene.clear(); if (terr) for (const k of ['top', 'land', 'stone', 'walls', 'cope']) if (terr[k]) terr[k].dispose(); terr = null; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* kontekst już zwolniony */ } },
+    dispose() { if (ex) exportEnd(); if (dmat) { dmat.dispose(); dmat = null; } for (const o of disposeList) o.dispose && o.dispose(); disposeList = []; if (scene) scene.clear(); if (terr) for (const k of ['top', 'land', 'stone', 'walls', 'cope']) if (terr[k]) terr[k].dispose(); terr = null; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* kontekst już zwolniony */ } },
     buildMs: 0,
   };
   build(); updateCamera();
@@ -3282,6 +3428,352 @@ function createReplay3D(THREE, canvas, cfg) {
 
 return { QUAY_H, shipDims, paletteFor, buildShipGeo, buildTerrain, createReplay3D };
 })();     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
+const EX = (() => {
+// Eksport powtórki do generowania filmu przez zewnętrzny model wideo (AI). Gra niczego nie wysyła ani nie zna żadnego modelu: składa PACZKĘ ZIP, którą gracz
+// sam wgrywa tam, gdzie chce (ComfyUI na własnym serwerze, usługa w chmurze). W paczce: klip z makiety 3D (WebM), klip głębi (bliżej = jaśniej, do sterowania
+// ControlNet / VACE / IC-LoRA), pierwsza klatka PNG, opis sceny po angielsku (prompt), plik sceny z danymi (statek, port, wiatr, tor kamery i statku w każdej klatce) i instrukcja.
+// Ten moduł to czyste funkcje (ZIP, WebM, plan klatek, opis sceny) i potok `buildPackage`, który steruje renderowaniem w replay3d.mjs (exportBegin/exportPlan/exportFrame/exportEnd)
+// i kodowaniem WebCodecs. Opis decyzji: docs/eksport-do-filmu.md.
+
+const TE = new TextEncoder();
+const cat = (arrs) => { let n = 0; for (const a of arrs) n += a.length; const out = new Uint8Array(n); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+
+// ---------- ZIP (bez kompresji: wideo i PNG i tak są skompresowane) ----------
+let CRC_T = null;
+function crc32(u8) {
+  if (!CRC_T) { CRC_T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let k = n; for (let j = 0; j < 8; j++) k = k & 1 ? 0xEDB88320 ^ (k >>> 1) : k >>> 1; CRC_T[n] = k >>> 0; } }
+  let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+// files: [{ name: 'folder/plik.ext', data: Uint8Array }]. Nazwy w UTF-8 (flaga 0x0800). Bez ZIP64: razem do 4 GB i do 65 535 plików.
+function zipStore(files, when = new Date()) {
+  const dt = ((when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1)) & 0xFFFF;
+  const dd = ((Math.max(0, when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate()) & 0xFFFF;
+  if (files.length > 65535) throw new Error('za dużo plików w ZIP');
+  const parts = [], central = []; let off = 0, cdSize = 0;
+  for (const f of files) {
+    const name = TE.encode(f.name), data = f.data, size = data.length, crc = crc32(data);
+    if (size > 0xFFFFFFFF || off > 0xFFFFFFFF) throw new Error('paczka przekracza 4 GB');
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true);
+    c.setUint16(34, 0, true); c.setUint16(36, 0, true); c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name); cdSize += 46 + name.length;
+    off += 30 + name.length + size;
+  }
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(4, 0, true); e.setUint16(6, 0, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, off, true); e.setUint16(20, 0, true);
+  return cat([...parts, ...central, new Uint8Array(e.buffer)]);
+}
+
+// ---------- WebM (Matroska): minimalny muxer jednej ścieżki wideo VP8/VP9 z gotowych fragmentów kodera ----------
+// chunks: [{ ts (µs), key (bool), data (Uint8Array) }] w kolejności wyświetlania. Gromadzi je w klastrach od klatki kluczowej, na końcu dopisuje Cues (przewijanie).
+// Skala czasu 1 ms (jak w każdym muxerze WebM); dokładną częstość klatek podaje DefaultDuration ścieżki.
+const vint = (n) => { let len = 1; while (len < 8 && n >= 2 ** (7 * len) - 1) len++; const out = new Uint8Array(len); let v = n; for (let i = len - 1; i >= 0; i--) { out[i] = v % 256; v = Math.floor(v / 256); } out[0] |= 0x80 >> (len - 1); return out; };
+const uintB = (n) => { const b = []; let v = n; do { b.unshift(v % 256); v = Math.floor(v / 256); } while (v > 0); return Uint8Array.from(b); };
+const f64B = (x) => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, x); return new Uint8Array(d.buffer); };
+const el = (id, payload) => cat([Uint8Array.from(id), vint(payload.length), payload]);
+const elU = (id, n) => el(id, uintB(n));
+const elS = (id, s) => el(id, TE.encode(s));
+function webmMux({ w, h, codec = 'V_VP9', fps, chunks, app = 'Kapitanat' }) {
+  if (!chunks.length) throw new Error('brak klatek');
+  const frameMs = 1000 / fps, lastTs = chunks[chunks.length - 1].ts / 1000;
+  const header = el([0x1A, 0x45, 0xDF, 0xA3], cat([elU([0x42, 0x86], 1), elU([0x42, 0xF7], 1), elU([0x42, 0xF2], 4), elU([0x42, 0xF3], 8), elS([0x42, 0x82], 'webm'), elU([0x42, 0x87], 4), elU([0x42, 0x85], 2)]));
+  const info = el([0x15, 0x49, 0xA9, 0x66], cat([elU([0x2A, 0xD7, 0xB1], 1000000), el([0x44, 0x89], f64B(lastTs + frameMs)), elS([0x4D, 0x80], app), elS([0x57, 0x41], app)]));
+  const track = el([0x16, 0x54, 0xAE, 0x6B], el([0xAE], cat([elU([0xD7], 1), elU([0x73, 0xC5], 1), elU([0x83], 1), elU([0x9C], 0), elU([0x23, 0xE3, 0x83], Math.round(1e9 / fps)), elS([0x86], codec),
+    el([0xE0], cat([elU([0xB0], w), elU([0xBA], h)]))])));
+  // klastry: nowy zaczyna się od klatki kluczowej (albo gdy poprzedni zbliża się do 30 s, bo czas bloku jest 16-bitowy)
+  const groups = []; let cur = null;
+  for (const c of chunks) { const ms = Math.round(c.ts / 1000); if (!cur || (c.key && cur.list.length) || ms - cur.tc > 30000) { cur = { tc: ms, list: [] }; groups.push(cur); } cur.list.push({ ms, c }); }
+  const segHead = cat([info, track]);
+  let pos = segHead.length; const clusters = [], cues = [];
+  for (const g of groups) {
+    const blocks = g.list.map(({ ms, c }) => { const rel = ms - g.tc; return el([0xA3], cat([Uint8Array.of(0x81, (rel >> 8) & 255, rel & 255, c.key ? 0x80 : 0), c.data])); });
+    const cl = el([0x1F, 0x43, 0xB6, 0x75], cat([elU([0xE7], g.tc), ...blocks]));
+    cues.push(el([0xBB], cat([elU([0xB3], g.tc), el([0xB7], cat([elU([0xF7], 1), elU([0xF1], pos)]))])));
+    clusters.push(cl); pos += cl.length;
+  }
+  const seg = el([0x18, 0x53, 0x80, 0x67], cat([segHead, ...clusters, el([0x1C, 0x53, 0xBB, 0x6B], cat(cues))]));
+  return cat([header, seg]);
+}
+
+// ---------- formaty (ustawienia dla popularnych modeli wideo) ----------
+// Liczba klatek 4n+1 (Wan: 81 = 5 s przy 16 kl./s; LTX: 8n+1), wymiary podzielne przez 16 (Wan) albo 32 (LTX). To wartości domyślne popularnych szablonów; model i tak
+// pozwala je zmienić, a klip i głębia mają mieć wymiary i tempo takie jak generowanie (zob. docs/eksport-do-filmu.md).
+const PRESETS = [
+  { id: 'wan480', name: 'Wan 480p: 832×480, 16 kl./s, 81 klatek', w: 832, h: 480, fps: 16, frames: 81 },
+  { id: 'wan720', name: 'Wan 720p: 1280×720, 16 kl./s, 81 klatek', w: 1280, h: 720, fps: 16, frames: 81 },
+  { id: 'ltx', name: 'LTX: 768×512, 24 kl./s, 97 klatek', w: 768, h: 512, fps: 24, frames: 97 },
+  { id: 'pion', name: 'Pionowy 480×832, 16 kl./s, 81 klatek', w: 480, h: 832, fps: 16, frames: 81 },
+  { id: 'wlasny', name: 'Własny format', w: 832, h: 480, fps: 16, frames: 81 },
+];
+const clampI = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || a)));
+// Wymiary do wielokrotności 16, 128…1920, kl./s 8…30, klatki 5…241 w postaci 4n+1.
+function normFormat(f) {
+  const r16 = (v) => Math.max(128, Math.min(1920, Math.round((+v || 128) / 16) * 16));
+  const fr = clampI(f.frames, 5, 241), n = Math.max(1, Math.round((fr - 1) / 4));
+  return { w: r16(f.w), h: r16(f.h), fps: clampI(f.fps, 8, 30), frames: n * 4 + 1 };
+}
+// Kadr: jaką część szerokości klipu ma zajmować długość statku (null: odległość kamery z podglądu powtórki).
+const FRAMINGS = [['asis', 'Jak teraz', null], ['wide', 'Szeroki', 0.25], ['mid', 'Średni', 0.45], ['tight', 'Ciasny', 0.7]];
+const fitOf = (id) => { const f = FRAMINGS.find((q) => q[0] === id); return f ? f[2] : 0.45; };
+const presetById = (id) => PRESETS.find((p) => p.id === id) || PRESETS[0];
+
+// ---------- plan klipu: jakie chwile czasu symulacji pokazują kolejne klatki ----------
+// span: [początek, koniec] zapisu [s], t0: żądany początek fragmentu, speed: sekund manewru na sekundę filmu. Klatka i pokazuje t0 + i·speed/fps (ostatnia: t0 + (N−1)·speed/fps),
+// więc fragment musi się mieścić w zapisie: za późny początek przesuwamy wcześniej, a za krótki zapis na to tempo spowalniamy.
+function planClip(span, t0, speed, fmt) {
+  const N = fmt.frames, fps = fmt.fps, total = span[1] - span[0], steps = Math.max(1, N - 1);
+  let v = Math.max(0.05, +speed || 1), start = Math.max(span[0], Math.min(+t0 || 0, span[1])), slowed = false, shifted = false;
+  if (steps * v / fps > total) { v = total * fps / steps; start = span[0]; slowed = true; }
+  const len = steps * v / fps;
+  if (start + len > span[1] + 1e-9) { start = span[1] - len; shifted = true; }
+  if (start < span[0]) start = span[0];
+  return { start, end: start + len, len, speed: v, fps, frames: N, dur: N / fps, slowed, shifted, w: fmt.w, h: fmt.h };
+}
+function frameTimes(plan) { const a = new Float64Array(plan.frames); for (let i = 0; i < plan.frames; i++) a[i] = plan.start + i * plan.speed / plan.fps; return a; }
+
+// ---------- fakty z klipu (do opisu sceny) ----------
+// R: replay.mjs. Co robi statek w tym fragmencie: prędkość, zwrot, czy holowniki pracują (widoczne i z nastawą), czy są liny cumownicze.
+function clipFacts(R, rec, times) {
+  const p = {}, n = times.length; let sum = 0, vmax = 0, tb = 0, ts = 0, pull = 0, astern = 0, lines = 0;
+  let psi0 = null, psi1 = 0, turn = 0;
+  for (let i = 0; i < n; i++) {
+    R.poseAt(rec, times[i], p); const v = Math.hypot(p.u, p.v) / 0.514444; sum += v; if (v > vmax) vmax = v;
+    if (p.tg[0].vis > 0.3 && Math.abs(p.tb) > 0.01) tb++;
+    if (p.tg[1].vis > 0.3 && Math.abs(p.ts) > 0.01) ts++;
+    if ((p.tg[0].vis > 0.3 && p.tg[0].ln > 0.5) || (p.tg[1].vis > 0.3 && p.tg[1].ln > 0.5)) pull++;
+    if (p.u < -0.1) astern++;
+    if (R.linesAt(rec, times[i]).length) lines++;
+    if (psi0 === null) psi0 = p.psi; else { let d = p.psi - psi1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; turn += d; }
+    psi1 = p.psi;
+  }
+  const half = n * 0.25;
+  return { avgKn: n ? sum / n : 0, maxKn: vmax, tugBow: tb > half, tugStern: ts > half, tugsPull: pull > half, astern: astern > half, ropes: lines > half, turnDeg: turn * 180 / Math.PI };
+}
+
+// ---------- opis sceny po angielsku (prompt) ----------
+const SHIP_EN = {
+  feeder: 'a feeder container ship', ulcv: 'an ultra-large container ship', panamax: 'a Panamax container ship', vlcc: 'a VLCC crude oil tanker', ulcc: 'an ultra-large crude carrier supertanker',
+  pctc: 'a car carrier (PCTC) with a tall boxy hull', carrier: 'a grey aircraft carrier', coaster: 'a small coastal cargo ship', kuter: 'a steel fishing trawler', kuterek: 'a small wooden fishing boat',
+  motorowka: 'a small motor boat', holownik: 'a harbour tug', barka: 'an inland cargo barge',
+};
+const CONT = new Set(['feeder', 'ulcv', 'panamax']), TANK = new Set(['vlcc', 'ulcc']);
+function loadEN(key, loading) {
+  const laden = loading === 'laden';
+  if (CONT.has(key)) return laden ? 'fully loaded with tall stacks of colourful containers' : 'lightly loaded with a few container stacks, riding high';
+  if (TANK.has(key)) return laden ? 'deeply laden with very low freeboard' : 'in ballast, riding high with the red underwater hull showing';
+  if (key === 'pctc') return laden ? 'fully loaded' : 'lightly loaded, riding high';
+  return '';
+}
+const PLACE_EN = {
+  cw: 'a calm training harbour basin with concrete quays', rtm: 'the Port of Rotterdam, the Netherlands, with huge container terminals and cranes along the river', ham: 'the Port of Hamburg on the River Elbe, Germany, with container cranes and brick warehouses',
+  gdn: 'the deep-water terminals of Gdańsk (Port Północny) on the Baltic Sea, Poland', gdy: 'the Port of Gdynia, Poland, with a long breakwater, container terminal and the Baltic Sea', alg: 'Algeciras Bay, Spain, with the Rock of Gibraltar in the hazy distance',
+  pir: 'the Port of Piraeus, Greece, with breakwaters and hills of Athens behind', psd: 'Port Said at the northern entrance of the Suez Canal, Egypt, with a flat desert shoreline', suz: 'Port Tewfik at the southern end of the Suez Canal, Egypt, with arid desert hills',
+  sin: 'the Pasir Panjang container terminal in Singapore, with many ships at anchor in a tropical haze', sha: 'the Yangshan deep-water port near Shanghai, China, with giant gantry cranes', lax: 'the Port of Los Angeles, California, with container cranes and a long breakwater',
+  nyc: 'Port Newark in New York Harbor, USA, with container cranes and a distant Manhattan skyline', bal: 'Balboa at the Pacific entrance of the Panama Canal, Panama, with green tropical hills', cri: 'Cristóbal at the Caribbean entrance of the Panama Canal, Panama, with tropical vegetation',
+  sts: 'the Port of Santos, Brazil, an estuary with green hills and container terminals', jea: 'Jebel Ali port in Dubai, UAE, a flat sandy coast with enormous container terminals', cpt: 'Cape Town harbour, South Africa, with Table Mountain in the background', syd: 'Port Botany in Sydney, Australia',
+};
+const TOD_EN = { day: 'in bright daylight', dusk: 'at sunset in warm golden light', dawn: 'at dawn in soft pink light', night: 'at night, lit by bright port floodlights, with glowing red and green navigation lights and reflections on the dark water' };
+const WX_EN = { clear: 'under a clear sky', overcast: 'under an overcast sky with soft diffuse light', fog: 'in thick sea mist with low visibility', rain: 'in light rain under a grey sky, decks wet and glistening' };
+const TODS = [['day', 'Dzień'], ['dusk', 'Zmierzch'], ['dawn', 'Świt'], ['night', 'Noc']];
+const WEATHERS = [['clear', 'Pogodnie'], ['overcast', 'Pochmurno'], ['fog', 'Mgła'], ['rain', 'Deszcz']];
+const NUM_EN = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+// Skala Beauforta dla prędkości wiatru [m/s]: numer i nazwa.
+const BFT = [0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
+const BFT_NAME = ['calm', 'light air', 'light breeze', 'gentle breeze', 'moderate breeze', 'fresh breeze', 'strong breeze', 'near gale', 'gale', 'strong gale', 'storm', 'violent storm', 'hurricane'];
+function beaufort(ms) { let b = 0; while (b < BFT.length && ms >= BFT[b]) b++; return { n: b, name: BFT_NAME[b] }; }
+function seaEN(ms) {
+  if (ms < 1) return 'The water is calm and mirror-like.';
+  if (ms < 3.4) return 'The water shows only light ripples.';
+  if (ms < 8) return 'Small waves ripple across the water.';
+  if (ms < 11) return 'The water is choppy with small whitecaps.';
+  if (ms < 14) return 'The water is rough with breaking whitecaps and spray.';
+  return 'The sea is rough with heavy spray and streaks of foam.';
+}
+
+// f: { shipKey, loading, L, port: { id, name }, sceneType ('entry' | 'exit' | 'transit' | 'wejscie' | …), missionType ('berth' | 'gate' | …), wind: [skąd°, m/s], tod, weather,
+//      camera: { mode, pitchDeg }, clip: wynik clipFacts, tugs: { nF, nA } }
+function buildPrompt(f) {
+  const c = f.clip || {}, key = f.shipKey, L = Math.round(f.L), loadTxt = loadEN(key, f.loading);
+  const ship = (SHIP_EN[key] || 'a ship') + ' (about ' + L + ' m long)' + (loadTxt ? ', ' + loadTxt + ',' : '');
+  const place = PLACE_EN[f.port.id] || ('the port of ' + f.port.name);
+  const st = f.sceneType || '';
+  const still = c.avgKn < 0.1;
+  let act;
+  if (still) act = f.missionType === 'berth' ? 'lying still alongside a quay' : 'lying nearly still in the water';
+  else if (f.missionType === 'berth') act = 'slowly coming alongside a quay and berthing';
+  else if (st === 'exit' || st === 'wyjscie') act = 'leaving its berth and heading out of the harbour';
+  else if (st === 'transit' || f.missionType === 'gate') act = 'passing slowly through a narrow channel';
+  else if (st === 'basen') act = 'turning around in the harbour basin';
+  else if (st === 'entry' || st === 'wejscie') act = 'entering the harbour';
+  else act = 'manoeuvring slowly in the harbour';
+  if (c.astern && !still) act += ', moving astern';
+  const cam = f.camera || {}, pitch = cam.pitchDeg == null ? 38 : cam.pitchDeg;
+  const view = pitch >= 70 ? 'top-down aerial view' : pitch >= 25 ? 'elevated aerial drone shot' : 'low camera angle near the water';
+  const move = cam.mode === 'orbit' ? 'slowly orbiting around the ship' : cam.mode === 'static' ? 'from a fixed tripod position, panning to follow the ship' : 'smoothly following the ship';
+  const parts = [];
+  parts.push('Photorealistic cinematic documentary footage, ' + view + ' ' + move + '.');
+  parts.push(cap(ship) + ' is ' + act + ' at ' + place + ', ' + (TOD_EN[f.tod] || TOD_EN.day) + ', ' + (WX_EN[f.weather] || WX_EN.clear) + '.');
+  const nT = (c.tugBow ? (f.tugs ? f.tugs.nF : 1) : 0) + (c.tugStern ? (f.tugs ? f.tugs.nA : 1) : 0);
+  if (nT > 0) parts.push(cap(NUM_EN[Math.min(nT, 6)]) + ' small harbour tug' + (nT > 1 ? 's' : '') + (c.tugsPull ? ' tow' + (nT > 1 ? '' : 's') + ' the ship on lines.' : ' push' + (nT > 1 ? '' : 'es') + ' against the hull.'));
+  if (c.ropes) parts.push('Mooring lines run from the ship to bollards on the quay.');
+  if (!still) parts.push('The ship moves slowly (about ' + (c.avgKn < 1 ? 'half a knot' : Math.round(c.avgKn * 10) / 10 + ' knots') + ') with a gentle bow wave and a foamy wake.');
+  parts.push(seaEN(f.wind ? f.wind[1] : 0));
+  parts.push('Realistic water with natural reflections, sharp detail, stable camera, 4K.');
+  const negative = 'cartoon, toy model, miniature, tilt-shift, low-poly, flat shading, solid-colour polygons, grid lines on the water, text, subtitles, watermark, logo, user interface, '
+    + 'distorted or melting ship, extra ships, duplicated funnels, warped geometry, flickering, jitter, blurry, oversaturated';
+  return { positive: parts.join(' '), negative };
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---------- nazwy i teksty paczki ----------
+const mmss = (s) => { const t = Math.max(0, Math.round(s)); return String(Math.floor(t / 60)).padStart(2, '0') + 'm' + String(t % 60).padStart(2, '0') + 's'; };
+const slug = (s) => String(s).toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const packName = (f, plan) => 'kapitanat-film-' + slug(f.port.name).slice(0, 24) + '-' + f.shipKey + '-' + mmss(plan.start) + '-' + mmss(plan.end);
+
+// Plik sceny (scene.json): wszystko, co gra wie o klipie. Układ świata: północ, wschód [m] w układzie portu, wysokość nad wodą [m]; kurs i kąty w stopniach.
+function sceneJson(o) {
+  const { f, plan, fmt, prompt, files, cams, ship, depth, look, dark, codec, version } = o;
+  return {
+    format: 'kapitanat-film-package', version: 1, created: o.created, game: 'Kapitanat', build: version || null,
+    clip: { width: fmt.w, height: fmt.h, fps: fmt.fps, frames: plan.frames, duration_s: +plan.dur.toFixed(3), video_codec: codec || null, look, dark_theme: !!dark,
+      sim_start_s: +plan.start.toFixed(2), sim_end_s: +plan.end.toFixed(2), replay_start_s: o.relStart == null ? null : +o.relStart.toFixed(2), sim_speed: +plan.speed.toFixed(3),
+      time_mapping: 'klatka i (od 0) pokazuje czas symulacji sim_start_s + i * sim_speed / fps' },
+    files,
+    scene: { port: { id: f.port.id, name: f.port.name }, ship: { key: f.shipKey, name: f.shipName, loading: f.loading, length_m: f.L, beam_m: f.B }, scenario: f.sceneType, mission: f.missionType,
+      tugs: f.clip ? { bow: !!f.clip.tugBow, stern: !!f.clip.tugStern, pulling: !!f.clip.tugsPull } : null, mooring_lines: f.clip ? !!f.clip.ropes : null,
+      wind: { from_deg: f.wind[0], speed_ms: f.wind[1], beaufort: beaufort(f.wind[1]).n }, time_of_day: f.tod, weather: f.weather, result: f.title || null },
+    prompt: { positive: prompt.positive, negative: prompt.negative },
+    depth: depth ? { file: files.depth || null, encoding: 'szarość: bliżej kamery = jaśniej; liniowo od near_m (biel) do far_m (czerń); tło i horyzont = czerń', near_m: +depth.near.toFixed(2), far_m: +depth.far.toFixed(2) } : null,
+    camera: { mode: o.camMode, framing_ship_width_fraction: o.fit == null ? null : o.fit, fov_vertical_deg: cams.fov, orbit_deg: o.camMode === 'orbit' ? o.orbitDeg : 0, units: 'north_m, east_m, up_m', frames: cams.poses.map((q, i) => ({ i, t: +cams.times[i].toFixed(2), pos: q.pos, target: q.target })) },
+    ship_track: ship,
+  };
+}
+
+function readmeText(o) {
+  const { name, plan, fmt, hasVideo, hasDepth, hasPng, codec } = o;
+  const L = [];
+  L.push('PACZKA DO FILMU: ' + name, '');
+  L.push('To jest krótki klip z powtórki manewru w grze Kapitanat, przygotowany jako materiał dla modelu wideo (AI), który zrobi z makiety 3D realistyczny film.');
+  L.push('Gra niczego nie wysyła ani nie zna żadnego modelu. Ty wybierasz, gdzie to uruchomić (własny serwer z ComfyUI albo usługa w chmurze).', '');
+  L.push('Klip: ' + fmt.w + '×' + fmt.h + ', ' + fmt.fps + ' kl./s, ' + plan.frames + ' klatek (' + plan.dur.toFixed(2).replace('.', ',') + ' s). Pokazuje fragment manewru od ' + mmss(plan.start) + ' do ' + mmss(plan.end) + ' czasu powtórki,');
+  L.push('w tempie ×' + (Math.round(plan.speed * 10) / 10) + ' (1 s filmu = ' + (Math.round(plan.speed * 10) / 10) + ' s manewru). Klatka i (od 0) pokazuje czas symulacji start + i × tempo / kl./s; dokładne czasy są w scene.json.', '');
+  L.push('ZAWARTOŚĆ');
+  if (hasVideo) L.push('  rgb.webm          klip z makiety (kolory jak w grze, bez linii siatki i znaczników celu). Materiał „wideo na wideo”.');
+  if (hasDepth) L.push('  depth.webm        ten sam ruch jako mapa głębi: bliżej = jaśniej, tło = czerń. Do sterowania (ControlNet, VACE, IC-LoRA „depth”): model trzyma kształt i trasę statku.');
+  L.push('  first_frame.png   pierwsza klatka (dla trybu „obraz na wideo”).');
+  if (hasPng) L.push('  frames_rgb/, frames_depth/   te same klatki jako PNG (0001.png…), gdy wolisz sekwencję obrazów niż wideo.');
+  L.push('  prompt.txt        opis sceny po angielsku i opis negatywny (do wklejenia).');
+  L.push('  scene.json        dane: statek, port, wiatr, pora dnia, tor kamery i statku w każdej klatce, zakres głębi w metrach.', '');
+  L.push('JAK UŻYĆ (skrót; pełna instrukcja: docs/eksport-do-filmu.md w repozytorium gry)');
+  L.push('  1. ComfyUI (własny serwer): szablon „Wan VACE: Control Video” (albo „LTX-2: Depth to Video”, „Wan 2.2 Fun Control”). Wczytaj depth.webm jako wideo sterujące,');
+  L.push('     wklej prompt.txt (część pozytywna i negatywna), ustaw wymiary i liczbę klatek jak w tym klipie. Opcjonalnie rgb.webm albo wygenerowany obraz jako obraz odniesienia.');
+  L.push('  2. Usługi w chmurze (Runway, Luma, Kling…): zwykle potrzebują MP4. Konwersja: ffmpeg -i rgb.webm -c:v libx264 -pix_fmt yuv420p -crf 14 rgb.mp4');
+  L.push('     (to samo dla depth.webm). Do trybu „obraz na wideo” użyj first_frame.png i prompt.txt.');
+  L.push('  3. Dłuższy film: wyeksportuj kolejne fragmenty (okno eksportu samo przesuwa początek o długość poprzedniego), wygeneruj każdy osobno i sklej.');
+  L.push('     Dla ciągłości ostatnią klatkę wygenerowanego odcinka użyj jako pierwszej klatki następnego.', '');
+  L.push('WAŻNE: wymiary i liczba klatek mają pasować do ustawień generowania (Wan: wymiary podzielne przez 16, liczba klatek 4n+1; LTX: 32 i 8n+1).');
+  if (!hasVideo) L.push('Ta przeglądarka nie potrafi kodować wideo (WebCodecs), więc zamiast plików .webm są klatki PNG. Wideo złożysz tak: ffmpeg -framerate ' + fmt.fps + ' -i frames_rgb/%04d.png -c:v libx264 -pix_fmt yuv420p rgb.mp4');
+  return L.join('\n') + '\n';
+}
+
+function promptText(prompt, fmt, plan) {
+  return 'PROMPT (English)\n' + prompt.positive + '\n\nNEGATIVE PROMPT\n' + prompt.negative + '\n\nSETTINGS\n' + fmt.w + 'x' + fmt.h + ', ' + fmt.fps + ' fps, ' + plan.frames + ' frames (' + plan.dur.toFixed(2) + ' s)\n';
+}
+
+// ---------- kodowanie wideo (WebCodecs) ----------
+async function webmCodec(w, h, fps, bitrate) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  for (const codec of ['vp09.00.40.08', 'vp8']) {
+    try { const r = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate, framerate: fps }); if (r && r.supported) return codec; } catch (e) { /* następny kodek */ }
+  }
+  return null;
+}
+// Odbiornik klatek: add(canvas, i) koduje klatkę i (timestamp i/fps), finish() zwraca gotowy plik WebM.
+function videoSink(codec, w, h, fps, bitrate) {
+  const chunks = []; let err = null; const kf = Math.max(8, Math.round(fps * 1.5));
+  const enc = new VideoEncoder({ output: (c) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); chunks.push({ ts: c.timestamp, key: c.type === 'key', data: d }); }, error: (e) => { err = e; } });
+  enc.configure({ codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' });
+  return {
+    async add(canvas, i) {
+      if (err) throw err;
+      const fr = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(fr, { keyFrame: i % kf === 0 }); fr.close();
+      if (enc.encodeQueueSize > 6) await new Promise((r) => enc.addEventListener('dequeue', r, { once: true }));
+    },
+    async finish() { await enc.flush(); enc.close(); if (err) throw err; return webmMux({ w, h, codec: codec.startsWith('vp09') ? 'V_VP9' : 'V_VP8', fps, chunks }); },
+    abort() { try { enc.close(); } catch (e) { /* już zamknięty */ } },
+  };
+}
+const yieldUi = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });   // nie dławi się w karcie w tle jak setTimeout
+const pngOf = (cv) => new Promise((res, rej) => cv.toBlob((b) => { if (b) b.arrayBuffer().then((a) => res(new Uint8Array(a))); else rej(new Error('PNG: brak danych')); }, 'image/png'));
+const pad4 = (i) => String(i).padStart(4, '0');
+
+// Oszacowanie rozmiaru paczki [bajty] do pokazania przed startem.
+function estimateSize(fmt, { depth, png }) {
+  const bps = fmt.w * fmt.h * fmt.fps * 0.8, vid = bps * (fmt.frames / fmt.fps) / 8, pngs = fmt.w * fmt.h * 0.45 * fmt.frames;
+  return Math.round(vid * (depth ? 2 : 1) + (png ? pngs * (depth ? 2 : 1) : 0) + 60 * 1024);
+}
+
+// ---------- potok: render klatek → kodowanie → ZIP ----------
+// o: { ctl (replay3d), R (replay.mjs), rec, fmt, plan, camMode, orbitDeg, depth, png, f (opis do promptu), look, dark, version,
+//      css (kolory motywu pasujące do pory dnia, rpCssFor), mk() → canvas, progress(done, total), cancelled() → bool, now }
+// Zwraca { name, zip (Uint8Array), files, scene, codec }. Rzuca Error('cancelled') po przerwaniu.
+async function buildPackage(o) {
+  const { ctl, R, rec, fmt, plan, f } = o, { w, h } = fmt, N = plan.frames, camMode = o.camMode || 'follow', orbitDeg = o.orbitDeg == null ? 60 : o.orbitDeg;
+  const mk = o.mk || (() => document.createElement('canvas')), progress = o.progress || (() => {}), cancelled = o.cancelled || (() => false);
+  const wantDepth = o.depth !== false, bitrate = Math.max(2e6, Math.min(40e6, Math.round(w * h * fmt.fps * 0.8)));
+  const codec = await webmCodec(w, h, fmt.fps, bitrate), wantPng = !!o.png || !codec;
+  const ss = w * h <= 1100000 ? 2 : 1;                                     // rysowanie w podwójnej rozdzielczości i zmniejszanie: gładkie krawędzie także tam, gdzie brak antyaliasingu
+  const times = frameTimes(plan), clip = clipFacts(R, rec, times);
+  const rel0 = R.recStart(rec), planRel = { ...plan, start: plan.start - rel0, end: plan.end - rel0 };          // czasy w nazwie i instrukcji liczone od początku powtórki, jak na jej osi czasu
+  const name = packName(f, planRel), dir = name + '/', files = [];
+  const mkc = () => { const c = mk(); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return { c, g }; };
+  const A = mkc(), B = wantDepth ? mkc() : null, gl = ctl.renderer.domElement;
+  const vA = codec ? videoSink(codec, w, h, fmt.fps, bitrate) : null, vB = codec && wantDepth ? videoSink(codec, w, h, fmt.fps, bitrate) : null;
+  let ep = null, first = null; const track = [];
+  const night = f.tod === 'night';                                         // „noc” w oknie eksportu = ciemna paleta sceny (bez względu na motyw gry)
+  ctl.exportBegin({ w, h, ss, dark: night, css: o.css });
+  try {
+    ep = ctl.exportPlan(times, { mode: camMode, orbitRad: orbitDeg * Math.PI / 180, fit: o.fit == null ? null : o.fit });
+    const p = {};
+    for (let i = 0; i < N; i++) {
+      if (cancelled()) throw new Error('cancelled');
+      ctl.exportFrame({ t: times[i], pose: ep.poses[i], pass: 'rgb' });
+      A.g.drawImage(gl, 0, 0, w * ss, h * ss, 0, 0, w, h);
+      if (wantDepth) { ctl.exportFrame({ t: times[i], pose: ep.poses[i], pass: 'depth', near: ep.near, far: ep.far }); B.g.drawImage(gl, 0, 0, w * ss, h * ss, 0, 0, w, h); }
+      R.poseAt(rec, times[i], p);
+      track.push({ i, t: +times[i].toFixed(2), north_m: +p.x.toFixed(2), east_m: +p.y.toFixed(2), heading_deg: +(((p.psi * 180 / Math.PI) % 360 + 360) % 360).toFixed(1), speed_kn: +(Math.hypot(p.u, p.v) / 0.514444).toFixed(2), rudder_deg: +(p.rud * 180 / Math.PI).toFixed(1), engine: +p.nu.toFixed(2) });
+      if (vA) { await vA.add(A.c, i); if (vB) await vB.add(B.c, i); }
+      if (i === 0) first = await pngOf(A.c);
+      if (wantPng) { files.push({ name: dir + 'frames_rgb/' + pad4(i + 1) + '.png', data: await pngOf(A.c) }); if (wantDepth) files.push({ name: dir + 'frames_depth/' + pad4(i + 1) + '.png', data: await pngOf(B.c) }); }
+      progress(i + 1, N);
+      await yieldUi();
+    }
+  } catch (e) { if (vA) vA.abort(); if (vB) vB.abort(); throw e; } finally { ctl.exportEnd(); }
+  const out = [];
+  const names = { rgb: null, depth: null };
+  if (vA) { out.push({ name: dir + 'rgb.webm', data: await vA.finish() }); names.rgb = 'rgb.webm'; }
+  if (vB) { out.push({ name: dir + 'depth.webm', data: await vB.finish() }); names.depth = 'depth.webm'; }
+  out.push({ name: dir + 'first_frame.png', data: first }, ...files);
+  const ff = { ...f, clip }, prompt = buildPrompt({ ...ff, camera: { mode: camMode, pitchDeg: ctl.cam.pitch * 180 / Math.PI } });
+  const info = { rgb: names.rgb, depth: names.depth, first_frame: 'first_frame.png', prompt: 'prompt.txt', scene: 'scene.json', frames_rgb: wantPng ? 'frames_rgb/' : null, frames_depth: wantPng && wantDepth ? 'frames_depth/' : null };
+  const scene = sceneJson({ f: ff, plan, fmt, prompt, files: info, cams: { poses: ep.poses.map((q) => ({ pos: [+(-q.pos[2]).toFixed(2), +q.pos[0].toFixed(2), +q.pos[1].toFixed(2)], target: [+(-q.target[2]).toFixed(2), +q.target[0].toFixed(2), +q.target[1].toFixed(2)] })), times, fov: ep.fov },
+    ship: track, depth: wantDepth ? { near: ep.near, far: ep.far, file: names.depth } : null, look: o.look, dark: night, codec, camMode, orbitDeg, relStart: plan.start - rel0, version: o.version, fit: o.fit == null ? null : o.fit, created: (o.now || new Date()).toISOString() });
+  out.push({ name: dir + 'prompt.txt', data: TE.encode(promptText(prompt, fmt, plan)) }, { name: dir + 'scene.json', data: TE.encode(JSON.stringify(scene, null, 1)) },
+    { name: dir + 'README.txt', data: TE.encode(readmeText({ name, plan: planRel, fmt, hasVideo: !!codec, hasDepth: wantDepth, hasPng: wantPng, codec })) });
+  return { name, zip: zipStore(out, o.now || new Date()), files: out.map((x) => x.name), scene, codec, prompt };
+}
+
+return { cat, crc32, zipStore, webmMux, PRESETS, normFormat, FRAMINGS, fitOf, presetById, planClip, frameTimes, clipFacts, TODS, WEATHERS, beaufort, buildPrompt, mmss, packName, sceneJson, readmeText, promptText, webmCodec, videoSink, estimateSize, buildPackage };
+})();        // eksport powtórki do filmu: ZIP z klipem, głębią, opisem sceny (export.mjs)
 const TG = (() => {
 // Holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie przy prędkości i stan wizualny holownika (położenie wokół kadłuba, obrót, przezroczystość).
 // Czyste funkcje bez przeglądarki: dane z gry (stan statku, odstępy od lądu) dostają od wywołującego, a ich wynik jest zapisywany w stanie statku (`s.tv`), więc cofnięcie
@@ -7365,6 +7857,12 @@ function rpCss() {
   return { sea: g('--sea'), land: g('--land'), stone: g('--stone'), hull: g('--hull'), deck: g('--deck'), bridge: g('--bridge'), accent: g('--accent'), assist: g('--assist') };
 }
 
+// Kolory motywu gry dla jasnej albo ciemnej wersji (chwilowo przełączamy atrybut motywu, odczyt stylu jest synchroniczny): scena eksportu ma pasować do pory dnia, nie do motywu ekranu.
+function rpCssFor(d) {
+  const el = document.documentElement, old = el.dataset.theme; el.dataset.theme = d ? 'dark' : 'light';
+  const c = rpCss(); if (old === undefined) delete el.dataset.theme; else el.dataset.theme = old;
+  return c;
+}
 function rpMsg(txt, tone) { const m = $('#rpMsg'); m.hidden = !txt; if (txt) { m.textContent = txt; m.dataset.tone = tone || 'info'; } }
 function loadThree() {                                            // leniwie, raz: dynamiczny import modułu z CDN (w testach adres przechwytuje przeglądarka testowa)
   if (!RPL.loading) RPL.loading = import(THREE_URL).then((m) => { RPL.three = m; return m; }).catch((e) => { RPL.loading = null; throw e; });
@@ -7404,6 +7902,8 @@ function rpBuild(THREE) {
 }
 function closeReplay() {
   if (!RPL.open) return;
+  if (RPX.busy) { RPX.cancel = true; RPX.closeAfter = true; return; }               // eksport w toku: przerwij i zamknij po jego końcu
+  RPX.open = false; clearTimeout(RPX.tmr); $('#rpEx').hidden = true;
   RPL.open = false; app.replayOpen = false; RPL.playing = false;
   if (RPL.raf) { cancelAnimationFrame(RPL.raf); RPL.raf = 0; }
   if (RPL.ctl) { RPL.ctl.dispose(); RPL.ctl = null; }
@@ -7415,7 +7915,7 @@ function rpLoop(now) {
   RPL.raf = 0;
   if (!RPL.open) return;
   RPL.raf = requestAnimationFrame(rpLoop);
-  const ctl = RPL.ctl; if (!ctl) return;
+  const ctl = RPL.ctl; if (!ctl || RPX.busy) return;            // w trakcie eksportu renderer pracuje w rozmiarze klipu, więc podgląd nie rysuje
   const dt = Math.min(0.1, (now - RPL.last) / 1000); RPL.last = now;
   if (RPL.playing) {
     const end = RP.recEnd(RPL.rec); RPL.t += dt * RPL.speed;
@@ -7459,6 +7959,7 @@ function rpTogglePlay() {
 function rpCam(fn) { if (!RPL.ctl) return; fn(RPL.ctl); RPL.dirty = true; }
 function rpKey(e) {
   const k = e.key; let used = true;
+  if (RPX.open) { if (k === 'Escape') { if (RPX.busy) RPX.cancel = true; else closeExport(); e.preventDefault(); } return; }   // okno eksportu: tylko Esc, reszta klawiszy należy do pól okna
   if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'range' && (k.startsWith('Arrow') || k === 'Home' || k === 'End')) return;   // suwak osi czasu zostaje z natywnymi klawiszami
   if (k === 'Escape') closeReplay();
   else if (k === ' ' || k === 'Enter') { if (e.target && e.target.tagName === 'BUTTON') return; rpTogglePlay(); }
@@ -7467,6 +7968,7 @@ function rpKey(e) {
   else if (k === '+' || k === '=') rpCam((c) => c.zoom(1 / 1.2)); else if (k === '-' || k === '_') rpCam((c) => c.zoom(1.2));
   else if (k === '1') rpCam((c) => c.preset('top')); else if (k === '2') rpCam((c) => c.preset('oblique')); else if (k === '3') rpCam((c) => c.preset('low'));
   else if (k.toLowerCase() === 'c') $('#rpChase').click();
+  else if (k.toLowerCase() === 'e') openExport();
   else if (k === 'Home') { if (e.shiftKey) rpCam((c) => c.recenter()); else rpSeekTo(RP.recStart(RPL.rec)); }
   else if (k === 'PageUp') rpSeekTo(RPL.t - 10 * RPL.speed); else if (k === 'PageDown') rpSeekTo(RPL.t + 10 * RPL.speed);
   else if (k === 'Tab') used = false;
@@ -7477,7 +7979,7 @@ function rpKey(e) {
 // Po zamknięciu powtórki kontekst WebGL jest zwalniany, a do nowego renderera potrzebny jest nowy canvas, więc uchwyty zakładamy od nowa (rpFreshCanvas).
 function bindCanvas(cv) {
   cv.addEventListener('pointerdown', (e) => {
-    if (!RPL.ctl) return;
+    if (!RPL.ctl || RPX.open) return;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* bez przechwytu */ }
     RPL.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); cv.classList.add('drag'); RPL.pd = 0; cv.focus({ preventScroll: true });
   });
@@ -7494,7 +7996,7 @@ function bindCanvas(cv) {
   });
   const up = (e) => { RPL.pts.delete(e.pointerId); if (!RPL.pts.size) cv.classList.remove('drag'); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-  cv.addEventListener('wheel', (e) => { if (!RPL.ctl) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
+  cv.addEventListener('wheel', (e) => { if (!RPL.ctl || RPX.open) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
   cv.addEventListener('dblclick', () => rpCam((c) => { c.preset('oblique'); c.recenter(); }));
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); rpMsg('Przeglądarka zwolniła kontekst WebGL. Zamknij powtórkę i otwórz ją ponownie.', 'bad'); });
@@ -7504,8 +8006,117 @@ function rpFreshCanvas() {
   if (!RPL.cvUsed) { RPL.cvUsed = true; return old; }
   const nu = old.cloneNode(false); old.replaceWith(nu); bindCanvas(nu); return nu;
 }
+// ---- eksport do filmu: paczka ZIP dla zewnętrznego modelu wideo (klip, głębia, pierwsza klatka, opis sceny, dane); logika w export.mjs, opis: docs/eksport-do-filmu.md ----
+const RPX = { open: false, busy: false, cancel: false, closeAfter: false, preset: 'wan480', cam: 'follow', fit: 'mid', speed: 5, start: 0, tod: 'day', weather: 'clear', depth: true, png: false, touched: false, tmr: 0, codec: undefined,
+  custom: { w: 832, h: 480, fps: 16, frames: 81 } };
+try {
+  const s = JSON.parse(localStorage.getItem('kap.rpEx') || 'null');
+  if (s) {
+    if (EX.PRESETS.some((q) => q.id === s.preset)) RPX.preset = s.preset;
+    if (['follow', 'static', 'orbit'].includes(s.cam)) RPX.cam = s.cam;
+    if (EX.FRAMINGS.some((q) => q[0] === s.fit)) RPX.fit = s.fit;
+    if (typeof s.depth === 'boolean') RPX.depth = s.depth;
+    if (typeof s.png === 'boolean') RPX.png = s.png;
+    if (s.custom) RPX.custom = EX.normFormat(s.custom);
+  }
+} catch (e) { /* pamięć przeglądarki niedostępna albo uszkodzona */ }
+const rpExSave = () => { try { localStorage.setItem('kap.rpEx', JSON.stringify({ preset: RPX.preset, cam: RPX.cam, fit: RPX.fit, depth: RPX.depth, png: RPX.png, custom: RPX.custom })); } catch (e) { /* bez zapisu */ } };
+const rpExFmt = () => EX.normFormat(RPX.preset === 'wlasny' ? RPX.custom : EX.presetById(RPX.preset));
+const rpExPlan = () => { const r = RPL.rec; return EX.planClip([RP.recStart(r), RP.recEnd(r)], RPX.start, RPX.speed, rpExFmt()); };
+function rpExFacts() {                                            // opis sceny dla promptu i pliku sceny: z zapisu manewru i ustawień okna
+  const m = RPL.rec.meta, P = PORTS.find((q) => q.id === m.port) || PORTS[0], sc = P.scen[m.scen] || {};
+  return { shipKey: m.shipKey, shipName: m.shipName, loading: m.loading, L: m.ship.L, B: m.ship.B, port: { id: m.port, name: m.portName }, sceneType: sc.type === 'practice' ? 'basen' : sc.type, missionType: m.mission && m.mission.type,
+    wind: m.wind, tod: RPX.tod, weather: RPX.weather, tugs: tugGroups(m.ship), title: m.title };
+}
+function rpDownload(name, bytes, type) {
+  const u = URL.createObjectURL(new Blob([bytes], { type })), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000);
+}
+const rpExStat = (txt, tone) => { const e = $('#rpExStat'); e.textContent = txt || ''; e.dataset.tone = tone || ''; };
+const f1c = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+function rpExSync() {                                             // stan → widok okna: przyciski, pola, podsumowanie
+  const rec = RPL.rec, t0 = RP.recStart(rec), fmt = rpExFmt(), plan = rpExPlan();
+  $('#rpExFrom').textContent = fmtT(plan.start - t0);
+  document.querySelectorAll('#rpExSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPX.speed)));
+  document.querySelectorAll('#rpExCam button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === RPX.cam)));
+  document.querySelectorAll('#rpExFit button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fit === RPX.fit)));
+  $('#rpExPreset').value = RPX.preset; $('#rpExTod').value = RPX.tod; $('#rpExWx').value = RPX.weather; $('#rpExDepth').checked = RPX.depth; $('#rpExPng').checked = RPX.png;
+  const cu = RPX.preset === 'wlasny'; $('#rpExCust').hidden = !cu; $('#rpExLcust').hidden = !cu;
+  if (cu) { $('#rpExW').value = RPX.custom.w; $('#rpExH').value = RPX.custom.h; $('#rpExFps').value = RPX.custom.fps; $('#rpExFr').value = RPX.custom.frames; }
+  const mb = EX.estimateSize(fmt, { depth: RPX.depth, png: RPX.png || RPX.codec === null }) / 1048576, notes = [];
+  if (plan.shifted) notes.push('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.');
+  if (plan.slowed) notes.push('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×' + f1c(plan.speed) + '.');
+  if (RPX.codec === null) notes.push('Ta przeglądarka nie koduje wideo (WebCodecs): w paczce będą klatki PNG zamiast plików .webm.');
+  $('#rpExSum').innerHTML = 'Klip <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, ' + fmt.frames + ' klatek = <b>' + f1c(plan.dur) + ' s</b>. Pokazuje manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0)
+    + '</b> (' + f0.format(plan.len) + ' s) w tempie ×' + f1c(plan.speed) + '. Paczka ok. ' + (mb < 10 ? f1c(mb) : f0.format(mb)) + ' MB.' + notes.map((n) => '<small>' + n + '</small>').join('');
+  if (RPX.codec === undefined) { RPX.codec = null; EX.webmCodec(fmt.w, fmt.h, fmt.fps, 4e6).then((c) => { RPX.codec = c; if (RPX.open) rpExSync(); }); }
+}
+function rpExThumbs() {                                           // trzy małe klatki (początek, środek, koniec) w tym samym kadrze co klip
+  clearTimeout(RPX.tmr);
+  RPX.tmr = setTimeout(() => {
+    if (!RPX.open || RPX.busy || !RPL.ctl) return;
+    const fmt = rpExFmt(), plan = rpExPlan(), w = 240, h = Math.round(w * fmt.h / fmt.w);
+    try {
+      const u = RPL.ctl.exportPreview({ w, h, times: EX.frameTimes(plan), mode: RPX.cam, orbitRad: Math.PI / 3, fit: EX.fitOf(RPX.fit), dark: RPX.tod === 'night', css: rpCssFor(RPX.tod === 'night') });
+      u.forEach((s, i) => { $('#rpExT' + i).src = s; });
+    } catch (e) { console.error(e); }
+    RPL.dirty = true;
+  }, 120);
+}
+function rpExChange() { rpExSave(); rpExSync(); rpExThumbs(); }
+function openExport() {
+  if (!RPL.ctl || RPX.open || RPX.busy) return;
+  RPX.open = true; RPL.playing = false; rpSyncPlay();
+  RPX.start = RPL.t; RPX.speed = RPL.speed;
+  if (!RPX.touched) { RPX.tod = rpDark() ? 'night' : 'day'; RPX.weather = RPL.rec.meta.wind[1] >= 10 ? 'overcast' : 'clear'; }
+  const ex = $('#rpEx'); ex.hidden = false; rpExStat(''); $('#rpExProg').hidden = true; rpExSync(); rpExThumbs(); ex.focus({ preventScroll: true });
+}
+function closeExport() {
+  if (!RPX.open || RPX.busy) return;
+  RPX.open = false; clearTimeout(RPX.tmr); $('#rpEx').hidden = true; $('#rpCv').focus({ preventScroll: true });
+}
+function rpExBusyUi(on) {
+  $('#rp').classList.toggle('rp-busy', on);
+  document.querySelectorAll('#rpEx input, #rpEx select, #rpEx button').forEach((e) => { e.disabled = on && e.id !== 'rpExStop'; });
+  $('#rpExGo').hidden = on; $('#rpExStop').hidden = !on; $('#rpExProg').hidden = !on; $('#rpExStop').disabled = false;
+}
+async function rpExRun() {
+  if (RPX.busy || !RPL.ctl || !RPX.open) return;
+  const fmt = rpExFmt(), plan = rpExPlan(), t0 = RP.recStart(RPL.rec), prog = $('#rpExProg');
+  RPX.busy = true; RPX.cancel = false; rpExBusyUi(true); rpExStat('Przygotowuję…'); prog.max = plan.frames; prog.value = 0;
+  const a = performance.now();
+  try {
+    const res = await EX.buildPackage({ ctl: RPL.ctl, R: RP, rec: RPL.rec, fmt, plan, camMode: RPX.cam, fit: EX.fitOf(RPX.fit), orbitDeg: 60, depth: RPX.depth, png: RPX.png, f: rpExFacts(), look: RPL.look, css: rpCssFor(RPX.tod === 'night'),
+      progress: (d, n) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); }, cancelled: () => RPX.cancel });
+    rpDownload(res.name + '.zip', res.zip, 'application/zip');
+    RPX.start = plan.end; RPL.t = Math.min(plan.end, RP.recEnd(RPL.rec));
+    rpExStat('Gotowe: ' + res.name + '.zip (' + (res.zip.length < 1048576 ? f0.format(res.zip.length / 1024) + ' KB' : f1c(res.zip.length / 1048576) + ' MB') + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). Następny fragment zaczyna się od ' + fmtT(plan.end - t0) + '.');
+  } catch (err) {
+    if (err && err.message === 'cancelled') rpExStat('Przerwano, nic nie zapisano.');
+    else { console.error(err); rpExStat('Nie udało się utworzyć paczki: ' + ((err && err.message) || err), 'bad'); }
+  } finally {
+    RPX.busy = false; rpExBusyUi(false); RPL.dirty = true; RPL.last = performance.now();
+    if (RPX.closeAfter) { RPX.closeAfter = false; closeReplay(); } else { rpExSync(); rpExThumbs(); }
+  }
+}
+function initExport() {
+  const sel = (id, list) => { const s = $(id); s.innerHTML = list.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join(''); return s; };
+  sel('#rpExPreset', EX.PRESETS.map((q) => [q.id, q.name])).onchange = (e) => { RPX.preset = e.target.value; rpExChange(); };
+  sel('#rpExTod', EX.TODS).onchange = (e) => { RPX.tod = e.target.value; RPX.touched = true; rpExSync(); rpExThumbs(); };
+  sel('#rpExWx', EX.WEATHERS).onchange = (e) => { RPX.weather = e.target.value; RPX.touched = true; rpExSync(); };
+  document.querySelectorAll('#rpExSpeed button').forEach((b) => { b.onclick = () => { RPX.speed = +b.dataset.k; rpExChange(); }; });
+  document.querySelectorAll('#rpExCam button').forEach((b) => { b.onclick = () => { RPX.cam = b.dataset.cam; rpExChange(); }; });
+  document.querySelectorAll('#rpExFit button').forEach((b) => { b.onclick = () => { RPX.fit = b.dataset.fit; rpExChange(); }; });
+  $('#rpExDepth').onchange = (e) => { RPX.depth = e.target.checked; rpExSave(); rpExSync(); };
+  $('#rpExPng').onchange = (e) => { RPX.png = e.target.checked; rpExSave(); rpExSync(); };
+  const cu = (id, k) => { $(id).onchange = (e) => { RPX.custom = EX.normFormat({ ...RPX.custom, [k]: +e.target.value }); RPX.codec = undefined; rpExChange(); }; };
+  cu('#rpExW', 'w'); cu('#rpExH', 'h'); cu('#rpExFps', 'fps'); cu('#rpExFr', 'frames');
+  $('#rpExHere').onclick = () => { RPX.start = RPL.t; rpExChange(); };
+  $('#rpExp').onclick = openExport; $('#rpExX').onclick = closeExport; $('#rpExGo').onclick = rpExRun; $('#rpExStop').onclick = () => { RPX.cancel = true; rpExStat('Przerywam…'); };
+}
+
 function initReplay() {
-  const cv = $('#rpCv');
+  const cv = $('#rpCv'); initExport();
   $('#rpClose').onclick = closeReplay; $('#rpPlay').onclick = rpTogglePlay; $('#rpRestart').onclick = () => rpSeekTo(RP.recStart(RPL.rec));
   $('#rpSeek').addEventListener('pointerdown', () => { RPL.seekDrag = true; });
   for (const ev of ['pointerup', 'pointercancel', 'blur']) $('#rpSeek').addEventListener(ev, () => { RPL.seekDrag = false; });
@@ -7520,7 +8131,7 @@ function initReplay() {
   $('#rpCenter').onclick = () => rpCam((c) => c.recenter());
   $('#rpChase').onclick = () => { RPL.chase = !RPL.chase; $('#rpChase').setAttribute('aria-pressed', String(RPL.chase)); rpCam((c) => c.setChase(RPL.chase)); };
   bindCanvas(cv);
-  window.addEventListener('resize', () => { if (!RPL.open) return; rpTopH(); if (RPL.ctl) { RPL.ctl.resize($('#rp').clientWidth, $('#rp').clientHeight, Math.min(dpr, 2)); RPL.dirty = true; } });
+  window.addEventListener('resize', () => { if (!RPL.open || RPX.busy) return; rpTopH(); if (RPL.ctl) { RPL.ctl.resize($('#rp').clientWidth, $('#rp').clientHeight, Math.min(dpr, 2)); RPL.dirty = true; } });
 }
 
 /* ============================================================
@@ -7548,7 +8159,7 @@ function boot() {
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, EX, RPX, openExport, closeExport, rpExRun, rpExFmt, rpExPlan, rpExFacts, rpCssFor, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });

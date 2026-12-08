@@ -9,6 +9,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 | [znacznik-statku.md](znacznik-statku.md) | Znacznik statku przy dużym oddaleniu i neutralne wektory ruchu (2026-12-02): problem, zasady wspólne, cztery propozycje A–D z kodem i zrzutami, wybór D |
 | [npc-i-slady.md](npc-i-slady.md) | Ruch na wodzie (NPC) i ślady piany (2026-12-03): zasady, silnik, widoczność śladu w pikselach, przełączniki J i L, wybrany wariant (A, pianka, średnio), odrzucone warianty z kodem i zrzutami, testy, słabości |
 | [holowniki.md](holowniki.md) | Holowniki (2026-12-08): ukrywanie wygaszonych (przy ok. 5,8 kn i bez miejsca), ciągnięcie na linie zamiast pchania przy nabrzeżu (próg 33 m, powrót po 45 m, 85 % siły), obchodzenie statku, zapis i powtórka 3D, realia żeglugi, testy, słabości |
+| [eksport-do-filmu.md](eksport-do-filmu.md) | Eksport powtórki do filmu (2026-12-08): paczka ZIP dla modelu wideo (klip WebM, głębia, pierwsza klatka, prompt po angielsku, scene.json), opcje okna, jak użyć w ComfyUI i usługach w chmurze, jak to działa, testy, słabości, przykładowa paczka |
 | [`../ui-prototype/README.md`](../ui-prototype/README.md) | Opis prototypu UI mostka: pliki, build, model prestiżu, misje, rejsy, testy |
 | [`../ui-prototype/tests-e2e/README.md`](../ui-prototype/tests-e2e/README.md) | Testy przeglądarkowe (Playwright) i ich uruchamianie |
 

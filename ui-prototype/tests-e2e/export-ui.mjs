@@ -54,8 +54,8 @@ const setCustom = async (page, f) => {
   for (const [id, v] of [['#rpExW', f.w], ['#rpExH', f.h], ['#rpExFps', f.fps], ['#rpExFr', f.frames]]) { await page.fill(id, String(v)); await page.press(id, 'Tab'); }
 };
 
-// ============ komputer: pełny przebieg ============
-{
+// ============ komputer: pełny przebieg ============ (ONLY=komputer albo bez ONLY; ONLY=telefon… pomija komputer)
+if (!process.env.ONLY || process.env.ONLY === 'komputer') {
   const { browser, page, logs } = await open({ w: 1440, h: 900, world: true, ship: 'feeder', load: 'laden', ctxOptions: { acceptDownloads: true } });
   await page.evaluate(SETUP, ['rtm', 'feeder', 'laden']);
   const d = await page.evaluate(DOCK);
@@ -211,6 +211,142 @@ const setCustom = async (page, f) => {
   ok(lum.night < lum.day * 0.5 && Math.abs(lum.after - lum.day) < 2 && lum.dark && lum.night_prompt, 'noc: ciemniejsza scena (' + lum.day.toFixed(0) + ' → ' + lum.night.toFixed(0) + '), potem paleta wraca (' + lum.after.toFixed(0) + '), prompt o nocy ' + JSON.stringify(lum));
   const s2 = await size(); ok(s2.cw === s0.cw && s2.ch === s0.ch && s2.pr === s0.pr, 'po wszystkich eksportach renderer ma rozmiar ekranu');
 
+  // ---- cały manewr w odcinkach (Zakres: Cały manewr)
+  {
+    const span = await page.evaluate(() => { const K = window.__kap; return [K.RP.recStart(K.RPL.rec), K.RP.recEnd(K.RPL.rec)]; }), total = span[1] - span[0];
+    const vis = (id) => page.evaluate((id) => !document.querySelector(id).hidden && document.querySelector(id).offsetParent !== null, id);
+    ok(await vis('#rpExFromV') && await vis('#rpExSpeed') && !await vis('#rpExWSpeed') && !await vis('#rpExOv'), 'Zakres „Fragment”: widać Od i Tempo, nie widać tempa filmu ani zakładki');
+    await page.selectOption('#rpExPreset', 'wan480');
+    await page.click('#rpExRange button[data-whole="1"]');
+    const w1 = await page.evaluate(() => ({ whole: window.__kap.RPX.whole, sum: document.getElementById('rpExSum').innerText, go: document.getElementById('rpExGo').textContent, wsp: document.querySelector('#rpExWSpeed [aria-pressed="true"]').textContent, ov: document.querySelector('#rpExOv [aria-pressed="true"]').textContent,
+      pressed: document.querySelector('#rpExRange [aria-pressed="true"]').textContent, ls: JSON.parse(localStorage.getItem('kap.rpEx')).whole }));
+    ok(w1.whole && /Cały manewr/.test(w1.sum) && /odcink/.test(w1.sum) && /×10/.test(w1.sum) && /zakładka 5 kl\./.test(w1.sum) && /MB|GB/.test(w1.sum) && /całości/.test(w1.go) && w1.wsp === '×10' && w1.ov === '5 kl.' && w1.pressed === 'Cały manewr' && w1.ls === true, 'Zakres „Cały manewr”: podsumowanie, przycisk, domyślnie ×10 i zakładka 5 ' + JSON.stringify(w1).slice(0, 300));
+    ok(!await vis('#rpExFromV') && !await vis('#rpExSpeed') && await vis('#rpExWSpeed') && await vis('#rpExOv'), 'Zakres „Cały manewr”: znika Od i Tempo, pojawia się tempo filmu i zakładka');
+    const pl10 = await page.evaluate(() => { const p = window.__kap.rpExPlan(); return { K: p.K, F: p.frames, v: p.speed, len: p.len }; });
+    ok(Math.abs(pl10.len - total) < 1e-6 && Math.abs(pl10.v - 10) < 0.7 && pl10.K === Math.ceil((total * 16 / 10 + 1 - 5) / 76 - 1e-9), 'plan całości ×10 dla zapisu ' + total.toFixed(0) + ' s: ' + pl10.K + ' odcinków, ' + pl10.F + ' klatek');
+    await page.click('#rpExWSpeed button[data-k="30"]');
+    const pl30 = await page.evaluate(() => { const p = window.__kap.rpExPlan(); return { K: p.K, F: p.frames, v: p.speed, sum: document.getElementById('rpExSum').innerText }; });
+    ok(pl30.K <= pl10.K && pl30.F < pl10.F && Math.abs(pl30.v - 30) < 2.5 && /×30|×29|×28|×31/.test(pl30.sum), 'tempo ×30: mniej klatek i odcinków (' + pl30.K + ' odc., ' + pl30.F + ' kl.)');
+    await page.click('#rpExOv button[data-ov="9"]');
+    ok(await page.evaluate(() => window.__kap.rpExPlan().O === 9 && /zakładka 9 kl\./.test(document.getElementById('rpExSum').innerText) || window.__kap.rpExPlan().K === 1), 'zakładka 9 klatek w planie i podsumowaniu');
+    await page.click('#rpExOv button[data-ov="5"]'); await page.click('#rpExWSpeed button[data-k="10"]');
+    await page.click('#rpExCam button[data-cam="static"]');
+    ok(/nieruchoma przy całym manewrze/.test(await page.evaluate(() => document.getElementById('rpExSum').innerText)), 'kamera nieruchoma przy całości: ostrzeżenie, że statek może wyjść z kadru');
+    await page.click('#rpExCam button[data-cam="follow"]');
+    const th = await page.evaluate(() => [0, 1, 2].map((i) => document.getElementById('rpExT' + i).naturalWidth));
+    ok(th.every((x) => x === 240), 'podglądy klatek działają także w trybie całości');
+    // blokada: za dużo odcinków (format 128×128 z 5 klatkami i zakładką 4 wymaga setek odcinków)
+    await page.evaluate(() => { const X = window.__kap.RPX; X.preset = 'wlasny'; X.custom = { w: 128, h: 128, fps: 30, frames: 5 }; });
+    await page.selectOption('#rpExPreset', 'wlasny'); await page.fill('#rpExFps', '30'); await page.press('#rpExFps', 'Tab'); await page.fill('#rpExFr', '5'); await page.press('#rpExFr', 'Tab'); await page.fill('#rpExW', '128'); await page.press('#rpExW', 'Tab'); await page.fill('#rpExH', '128'); await page.press('#rpExH', 'Tab');
+    const blk = await page.evaluate(() => ({ dis: document.getElementById('rpExGo').disabled, sum: document.getElementById('rpExSum').innerText, K: window.__kap.rpExPlan().K }));
+    ok(blk.K > 120 && blk.dis && /Za dużo odcinków/.test(blk.sum), 'za dużo odcinków (' + blk.K + '): przycisk zablokowany z komunikatem ' + JSON.stringify(blk.sum).slice(0, 160));
+    await page.evaluate(() => { document.getElementById('rpExPng').checked = true; });
+    // duża paczka: ostrzeżenie (format 1920×1080, klatki PNG, ×10)
+    await page.evaluate(() => { window.__kap.RPX.png = true; }); await page.selectOption('#rpExPreset', 'wlasny');
+    await page.fill('#rpExW', '1920'); await page.press('#rpExW', 'Tab'); await page.fill('#rpExH', '1088'); await page.press('#rpExH', 'Tab'); await page.fill('#rpExFps', '30'); await page.press('#rpExFps', 'Tab'); await page.fill('#rpExFr', '121'); await page.press('#rpExFr', 'Tab');
+    const big = await page.evaluate(() => ({ dis: document.getElementById('rpExGo').disabled, sum: document.getElementById('rpExSum').innerText }));
+    ok(/Duża paczka|większa niż 3,5 GB/.test(big.sum), 'duża paczka (1920×1088, PNG): ostrzeżenie ' + JSON.stringify(big.sum).slice(0, 200));
+    await page.evaluate(() => { window.__kap.RPX.png = false; });
+    await page.click('#rpExRange button[data-whole="0"]');
+    ok(await vis('#rpExFromV') && !await vis('#rpExWSpeed') && /Klip/.test(await page.evaluate(() => document.getElementById('rpExSum').innerText)), 'powrót do „Fragment”: widok jak dawniej');
+
+    // pełny przebieg przez okno: mały format, tempo ×30 (kilka odcinków), pobranie ZIP-a
+    await page.evaluate(() => { const X = window.__kap.RPX; X.preset = 'wlasny'; X.custom = { w: 128, h: 128, fps: 8, frames: 17 }; X.png = false; X.depth = true; X.cam = 'follow'; X.whole = true; X.wspeed = 30; X.overlap = 5; X.codec = undefined; });
+    await page.selectOption('#rpExPreset', 'wlasny'); await page.evaluate(() => { document.getElementById('rpExW').dispatchEvent(new Event('change')); });
+    const P = await page.evaluate(() => { const p = window.__kap.rpExPlan(); return { K: p.K, F: p.frames, N: p.N, O: p.O, segs: p.segs.map((s) => [s.start, s.frames, s.overlapPrev]), fps: p.fps, speed: p.speed, w: p.w, h: p.h }; });
+    ok(P.w === 128 && P.h === 128 && P.fps === 8 && P.N === 17 && P.K >= 3, 'mały format całości: ' + JSON.stringify([P.w, P.h, P.fps, P.N, P.K, P.F]));
+    const tc = Date.now(), tBefore = await page.evaluate(() => window.__kap.RPL.t);
+    const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: 360000 }), page.click('#rpExGo')]);
+    await page.waitForFunction(() => !window.__kap.RPX.busy, null, { timeout: 30000 });
+    const zip2 = path.join(tmp, 'whole.zip'); await dl2.saveAs(zip2);
+    ok(dl2.suggestedFilename() === 'kapitanat-film-rotterdam-feeder-calosc-x30.zip', 'nazwa ZIP-a całości: ' + dl2.suggestedFilename());
+    const st2 = await page.evaluate(() => { const c = window.__kap.RPL.ctl, cv = c.renderer.domElement, X = window.__kap.RPX; return { stat: document.getElementById('rpExStat').innerText, busy: X.busy, cw: cv.width, ch: cv.height, start: X.start, t: window.__kap.RPL.t, dis: [...document.querySelectorAll('#rpEx input, #rpEx select, #rpEx button')].filter((e) => e.disabled).length, marks: c.dbgMarks() }; });
+    ok(/Gotowe/.test(st2.stat) && new RegExp(P.K + ' (odcink|odcinki|odcinków)').test(st2.stat) && /README\.txt/.test(st2.stat) && !st2.busy && st2.cw === s0.cw && st2.ch === s0.ch && st2.dis === 0 && st2.marks.every(Boolean), 'po eksporcie całości: komunikat, okno i podgląd wróciły ' + JSON.stringify(st2).slice(0, 260));
+    ok(Math.abs(st2.t - tBefore) < 1e-6, 'eksport całości nie przesuwa powtórki (' + st2.t.toFixed(1) + ' s)');
+    console.log('  (całość: ' + P.K + ' odcinków, ' + P.F + ' klatek, ' + ((Date.now() - tc) / 1000).toFixed(0) + ' s)');
+    const pz2 = pyzip(zip2); ok(pz2.bad === null, 'ZIP całości: CRC wszystkich plików się zgadza (' + pz2.names.length + ' plików)');
+    const dir2 = unzipTo(zip2, path.join(tmp, 'w'));
+    const rel = (x) => x.split('/').slice(1).join('/'), nm2 = new Set(pz2.names.map(rel));
+    const want = ['README.txt', 'prompt.txt', 'scene.json', 'sklej.sh', 'sklej.bat', 'sklej-graf.txt', 'calosc/rgb.webm', 'calosc/depth.webm'];
+    for (let k = 1; k <= P.K; k++) for (const f of ['rgb.webm', 'depth.webm', 'first_frame.png', 'prompt.txt']) want.push('odcinek-' + String(k).padStart(2, '0') + '/' + f);
+    ok(want.every((f) => nm2.has(f)) && pz2.names.length === want.length, 'ZIP całości: README, prompt, scene.json, skrypty, calosc/ i ' + P.K + ' katalogów odcinków (jest ' + pz2.names.length + ', oczekiwano ' + want.length + ')');
+    const sc2 = JSON.parse(fs.readFileSync(path.join(dir2, 'scene.json'), 'utf8'));
+    ok(sc2.clip.frames === P.F && sc2.series.segments.length === P.K && sc2.series.total_film_frames === P.F && sc2.series.overlap_frames === 5 && sc2.series.segment_frames === 17, 'scene.json całości: klatki, odcinki, zakładka');
+    ok(sc2.series.segments.every((s, k) => s.film_frame_first === P.segs[k][0] && s.frames === P.segs[k][1] && s.overlap_with_previous_frames === P.segs[k][2]), 'scene.json: tabela odcinków zgodna z planem');
+    ok(Math.abs(sc2.series.segments[0].sim_start_s - span[0]) < 0.01 && Math.abs(sc2.series.segments[P.K - 1].sim_end_s - span[1]) < 0.01 && sc2.series.segments[0].replay_start_s === 0, 'scene.json: pierwszy odcinek zaczyna się na początku zapisu, ostatni kończy na końcu');
+    ok(sc2.camera.frames.length === P.F && sc2.ship_track.length === P.F && sc2.depth.near_m > 0 && sc2.depth.far_m > sc2.depth.near_m && sc2.depth.file === 'calosc/depth.webm', 'scene.json: kamera i tor w każdej klatce całego filmu, jeden zakres głębi');
+    ok(Math.abs(sc2.ship_track[P.F - 1].t - span[1]) < 0.01 && Math.abs(sc2.ship_track[0].t - span[0]) < 0.01, 'scene.json: tor statku obejmuje cały zapis (' + sc2.ship_track[0].t + '–' + sc2.ship_track[P.F - 1].t + ')');
+    // liczba klatek i wymiary każdego klipu
+    for (const [f, fr] of [['calosc/rgb.webm', P.F], ['calosc/depth.webm', P.F], ...P.segs.flatMap((s, k) => ['rgb', 'depth'].map((q) => ['odcinek-' + String(k + 1).padStart(2, '0') + '/' + q + '.webm', s[1]]))]) {
+      const s = probe(path.join(dir2, f));
+      if (!(+s.nb_read_frames === fr && s.width === 128 && s.height === 128 && s.avg_frame_rate === '8/1')) ok(false, f + ': ' + s.nb_read_frames + ' kl. (oczekiwano ' + fr + '), ' + s.width + '×' + s.height + ', ' + s.avg_frame_rate);
+      else ok(true, '');
+    }
+    // zakładki: ostatnie 5 klatek odcinka k i pierwsze 5 odcinka k+1 to te same chwile (te same piksele z dokładnością kodowania), a odcinek pokrywa się z fragmentem całości
+    const frames = (f) => { const b = rgb(path.join(dir2, f)); const n = 128 * 128 * 3; return Array.from({ length: b.length / n }, (_, i) => b.subarray(i * n, (i + 1) * n)); };
+    const mad = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+    const whole = frames('calosc/rgb.webm'); ok(whole.length === P.F, 'calosc/rgb.webm: ' + whole.length + ' klatek po zdekodowaniu');
+    let worstOv = 0, worstSeg = 0, moving = 0;
+    for (let k = 0; k < P.K; k++) {
+      const fk = frames('odcinek-' + String(k + 1).padStart(2, '0') + '/rgb.webm'), st = P.segs[k][0];
+      for (let j = 0; j < fk.length; j++) worstSeg = Math.max(worstSeg, mad(fk[j], whole[st + j]));
+      if (k > 0) { const prev = frames('odcinek-' + String(k).padStart(2, '0') + '/rgb.webm'); for (let j = 0; j < P.segs[k][2]; j++) worstOv = Math.max(worstOv, mad(fk[j], prev[prev.length - P.segs[k][2] + j])); }
+    }
+    for (let i = 1; i < whole.length; i += 3) moving = Math.max(moving, mad(whole[i], whole[i - 1]));
+    ok(worstSeg < 6, 'każdy odcinek zgadza się z odpowiednimi klatkami całości (największa różnica ' + worstSeg.toFixed(2) + ' / 255)');
+    ok(worstOv < 6, 'zakładki: ostatnie klatki odcinka k = pierwsze odcinka k+1 (największa różnica ' + worstOv.toFixed(2) + ' / 255)');
+    ok(moving > 0.2, 'film się porusza (różnica kolejnych klatek ' + moving.toFixed(2) + ' / 255), więc test zakładek ma sens');
+    // głębia: te same jasności we wszystkich odcinkach (jeden zakres near/far): średnia jasność odcinka k na wspólnych klatkach = jak w całości
+    const dpt = (f) => gray(path.join(dir2, f), 128, 128).b; const dw = dpt('calosc/depth.webm'), d2 = dpt('odcinek-02/depth.webm'), o2 = P.segs[1][0] * 128 * 128;
+    let dd = 0; for (let i = 0; i < 128 * 128 * 5; i++) dd += Math.abs(dw[o2 + i] - d2[i]); ok(dd / (128 * 128 * 5) < 4, 'głębia odcinka 2 zgadza się z całością (jeden zakres głębi, różnica ' + (dd / (128 * 128 * 5)).toFixed(2) + ')');
+    // prompty: ten sam opis sceny, w odcinkach tylko to, co się dzieje
+    const p1 = fs.readFileSync(path.join(dir2, 'odcinek-01/prompt.txt'), 'utf8'), pw = fs.readFileSync(path.join(dir2, 'prompt.txt'), 'utf8');
+    ok(/Rotterdam/.test(p1) && /feeder container ship/.test(p1) && /128x128, 8 fps, 17 frames/.test(p1) && /NEGATIVE PROMPT/.test(p1) && /glides steadily/.test(p1) && !/knots/.test(p1), 'prompt odcinka: scena, ustawienia odcinka, bez węzłów przy tempie ×30');
+    ok(/128x128, 8 fps, \d+ frames/.test(pw) && new RegExp(P.F + ' frames').test(pw), 'prompt.txt całości: ustawienia całego filmu');
+    const rd2 = fs.readFileSync(path.join(dir2, 'README.txt'), 'utf8');
+    ok(/CAŁY MANEWR/.test(rd2) && new RegExp(P.K + ' (odcink|odcinki|odcinków)').test(rd2) && /TEN SAM seed/.test(rd2) && /ostatnią klatkę WYGENEROWANEGO odcinka N/.test(rd2) && /sklej\.sh --test/.test(rd2) && /×30|×29|×28|×31/.test(rd2), 'README całości: podział, seed, ciągłość, sklejanie');
+    // skrypt sklejania na rgb.webm z paczki: film o tylu klatkach co plan i zgodny z calosc/rgb.webm
+    const rs = spawnSync('sh', ['sklej.sh', '--test'], { cwd: dir2, encoding: 'utf8' });
+    ok(rs.status === 0, 'sklej.sh --test: ' + (rs.status === 0 ? 'ok' : (rs.stderr || '').slice(-300)));
+    const tp = probe(path.join(dir2, 'test-rgb.mp4'));
+    ok(+tp.nb_read_frames === P.F && tp.width === 128 && tp.height === 128, 'sklejony film ma ' + tp.nb_read_frames + ' klatek (plan: ' + P.F + ')');
+    const ps2 = spawnSync('ffmpeg', ['-v', 'info', '-i', path.join(dir2, 'test-rgb.mp4'), '-i', path.join(dir2, 'calosc/rgb.webm'), '-lavfi', '[0:v]setpts=N/(8*TB),format=gbrp[a];[1:v]setpts=N/(8*TB),format=gbrp[b];[a][b]psnr', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+    const pm = /average:([\d.]+) min:([\d.]+)/.exec(ps2); ok(pm && +pm[1] > 38 && +pm[2] > 34, 'sklejony film zgodny z całością w RGB (PSNR średnio ' + (pm && pm[1]) + ', najgorsza klatka ' + (pm && pm[2]) + ' dB)');
+    fs.copyFileSync(path.join(dir2, 'odcinek-02/first_frame.png'), OUT + '/exp-calosc-odcinek2-first.png');
+    await page.screenshot({ path: OUT + '/exp-komputer-calosc.png' });
+
+    // PNG i tryb bez WebCodecs w trybie całości: bezpośrednio przez buildSeries
+    const bs = (o) => page.evaluate(async (o) => {
+      const K = window.__kap, fmt = { w: 128, h: 128, fps: 8, frames: 17 }, plan = K.EX.planSeries([K.RP.recStart(K.RPL.rec), K.RP.recEnd(K.RPL.rec)], 30, fmt, o.ov || 5), save = window.VideoEncoder;
+      if (o.nocodec) window.VideoEncoder = undefined;
+      try {
+        const r = await K.EX.buildSeries({ ctl: K.RPL.ctl, R: K.RP, rec: K.RPL.rec, fmt, plan, camMode: o.cam || 'follow', fit: 0.45, orbitDeg: 60, depth: o.depth !== false, png: !!o.png, f: K.rpExFacts(), look: 'maket' });
+        return { files: r.files, codec: r.codec, size: r.size, K: plan.K, segs: plan.segs.map((s) => s.frames), blob: r.blob instanceof Blob, readme: null };
+      } finally { window.VideoEncoder = save; }
+    }, o);
+    const sp = await bs({ png: true, depth: true });
+    ok(sp.blob && sp.segs.every((fr, k) => sp.files.filter((f) => new RegExp('/odcinek-' + String(k + 1).padStart(2, '0') + '/frames_rgb/\\d{4}\\.png$').test(f)).length === fr && sp.files.filter((f) => new RegExp('/odcinek-' + String(k + 1).padStart(2, '0') + '/frames_depth/\\d{4}\\.png$').test(f)).length === fr), 'całość z PNG: w każdym odcinku tyle klatek PNG (kolor i głębia), ile ma odcinek (' + sp.segs.join('+') + ')');
+    const nc = await bs({ nocodec: true });
+    ok(nc.codec === null && !nc.files.some((f) => /\.webm$/.test(f)) && nc.segs.every((fr, k) => nc.files.filter((f) => new RegExp('/odcinek-' + String(k + 1).padStart(2, '0') + '/frames_rgb/').test(f)).length === fr), 'całość bez WebCodecs: zamiast WebM klatki PNG w odcinkach');
+    const nd = await bs({ depth: false });
+    ok(!nd.files.some((f) => /depth/.test(f)) && nd.files.some((f) => /calosc\/rgb\.webm$/.test(f)), 'całość bez głębi: brak depth.webm, jest calosc/rgb.webm');
+    const orb = await bs({ cam: 'orbit' }); ok(orb.size > 1000 && orb.K === P.K, 'całość z kamerą „Obrót”: paczka powstaje');
+    const s3 = await size(); ok(s3.cw === s0.cw && s3.ch === s0.ch && s3.pr === s0.pr, 'po eksportach całości renderer ma rozmiar ekranu');
+
+    // przerwanie całości
+    let got2 = false; page.once('download', () => { got2 = true; });
+    await page.evaluate(() => { const X = window.__kap.RPX; X.preset = 'wlasny'; X.custom = { w: 160, h: 128, fps: 8, frames: 17 }; X.codec = undefined; });
+    await page.selectOption('#rpExPreset', 'wlasny'); await page.click('#rpExGo');
+    await page.waitForFunction(() => window.__kap.RPX.busy && document.getElementById('rpExProg').value >= 4, null, { timeout: 60000 });
+    const bz = await page.evaluate(() => ({ stat: document.getElementById('rpExStat').innerText, max: document.getElementById('rpExProg').max }));
+    ok(/Klatka \d+ z \d+, odcinek \d+ z \d+/.test(bz.stat), 'w trakcie całości: postęp z numerem odcinka ' + bz.stat.slice(0, 80));
+    await page.click('#rpExStop');
+    await page.waitForFunction(() => !window.__kap.RPX.busy, null, { timeout: 30000 }); await page.waitForTimeout(500);
+    const ab2 = await page.evaluate(() => { const c = window.__kap.RPL.ctl, cv = c.renderer.domElement; return { stat: document.getElementById('rpExStat').innerText, cw: cv.width, ch: cv.height, marks: c.dbgMarks() }; });
+    ok(!got2 && /Przerwano/.test(ab2.stat) && ab2.cw === s0.cw && ab2.ch === s0.ch && ab2.marks.every(Boolean), 'przerwanie całości: bez pobrania, podgląd przywrócony');
+    await page.evaluate(() => { const X = window.__kap.RPX; X.whole = false; X.preset = 'wan480'; X.codec = undefined; }); await page.selectOption('#rpExPreset', 'wan480');
+  }
+
   // ---- przerwanie w trakcie
   await page.evaluate(() => { window.__kap.RPX.speed = 10; window.__kap.RPX.start = 100; });
   await setCustom(page, { w: 256, h: 144, fps: 16, frames: 81 });
@@ -261,6 +397,18 @@ for (const [name, w, h, scheme] of [['telefon-pion', 360, 654, 'light'], ['telef
   ok(tiny.length === 0, tag + ': elementy okna mają sensowny rozmiar do dotyku ' + JSON.stringify(tiny));
   ok(L.ow <= w + 1, tag + ': bez poziomego przewijania strony (' + L.ow + ')');
   await page.screenshot({ path: OUT + '/exp-' + tag + '-okno.png' });
+  await page.tap('#rpExRange button[data-whole="1"]'); await page.waitForTimeout(250);
+  const L2 = await page.evaluate(() => {
+    const e = document.getElementById('rpEx'), r = e.getBoundingClientRect(), ctrl = [...e.querySelectorAll('button, select, input')].filter((x) => x.offsetParent !== null).map((x) => { const q = (x.type === 'checkbox' ? x.closest('label') : x).getBoundingClientRect(); return [x.id || x.dataset.k || x.dataset.ov || x.textContent.trim().slice(0, 12), q.width, q.height, q.right]; });
+    const go = document.getElementById('rpExGo'); go.scrollIntoView({ block: 'nearest' }); const g = go.getBoundingClientRect();
+    return { box: [r.left, r.top, r.right, r.bottom], ctrl, go: [g.left, g.top, g.right, g.bottom], ov: [...document.querySelectorAll('#rpExOv button')].map((b) => b.offsetParent !== null), ow: document.documentElement.scrollWidth, sum: document.getElementById('rpExSum').innerText.slice(0, 60) };
+  });
+  ok(L2.ov.length === 3 && L2.ov.every(Boolean), tag + ': w trybie całości widać przyciski zakładki');
+  ok(L2.box[0] >= -0.5 && L2.box[2] <= w + 0.5 && L2.box[3] <= h + 0.5 && L2.go[2] <= w + 0.5 && L2.go[3] <= h + 0.5 && L2.ow <= w + 1, tag + ': tryb całości mieści się w ekranie ' + L2.box.map(Math.round));
+  const tiny2 = L2.ctrl.filter(([id, cw, ch, right]) => ch < 26 || cw < 26 || right > w + 0.5);
+  ok(tiny2.length === 0, tag + ': tryb całości: elementy mają sensowny rozmiar i mieszczą się w szerokości ' + JSON.stringify(tiny2));
+  await page.screenshot({ path: OUT + '/exp-' + tag + '-okno-calosc.png' });
+  await page.tap('#rpExRange button[data-whole="0"]');
   await page.tap('#rpExX'); await page.waitForTimeout(150);
   ok(await page.evaluate(() => document.getElementById('rpEx').hidden), tag + ': ✕ zamyka okno');
   const e = errs(logs); ok(e.length === 0, tag + ': brak błędów w konsoli ' + e.slice(0, 3).join(' | '));

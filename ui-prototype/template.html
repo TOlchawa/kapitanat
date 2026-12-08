@@ -676,6 +676,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .rp-ex-l{color:var(--muted);font-size:12.5px}
 .rp-ex-v{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rp-ex-grid .seg{justify-self:start;flex-wrap:nowrap}
+.rp-ex-grid [hidden]{display:none!important}
 .rp-ex-grid select{max-width:100%}
 .rp-ex-cust{gap:4px}
 .rp-ex-cust input{width:62px;height:28px;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--fg);font-family:var(--font-mono);font-size:12px}
@@ -985,13 +986,19 @@ select:disabled{opacity:.6;cursor:not-allowed}
   </div>
   <div class="rp-ex" id="rpEx" hidden role="dialog" aria-modal="true" aria-labelledby="rpExT" tabindex="-1">
     <div class="rp-ex-h"><strong id="rpExT">Eksport do filmu</strong><button class="btn" id="rpExX" type="button" aria-label="Zamknij okno eksportu" title="Zamknij (Esc)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
-    <p class="rp-ex-lead">Zapisuję paczkę ZIP do generowania filmu: krótki klip z tej powtórki, ten sam ruch jako mapę głębi (do sterowania modelem), pierwszą klatkę, opis sceny po angielsku i dane. Wgrasz ją sam do wybranego modelu wideo. Gra niczego nie wysyła.</p>
+    <p class="rp-ex-lead">Zapisuję paczkę ZIP do generowania filmu: klip z tej powtórki (kilka sekund albo cały manewr w odcinkach), ten sam ruch jako mapę głębi (do sterowania modelem), pierwszą klatkę, opis sceny po angielsku, dane i instrukcję. Wgrasz ją sam do wybranego modelu wideo. Gra niczego nie wysyła.</p>
     <div class="rp-ex-thumbs" id="rpExThumbs" aria-label="Podgląd początku, środka i końca klipu"><img id="rpExT0" alt="Początek klipu"><img id="rpExT1" alt="Środek klipu"><img id="rpExT2" alt="Koniec klipu"></div>
     <div class="rp-ex-grid">
+      <span class="rp-ex-l" id="rpExLrange">Zakres</span>
+      <div class="seg" id="rpExRange" role="group" aria-labelledby="rpExLrange"><button type="button" data-whole="0" aria-pressed="true" title="Jeden klip (kilka sekund): wskazany fragment manewru">Fragment</button><button type="button" data-whole="1" aria-pressed="false" title="Cały manewr w odcinkach po kilka sekund, z zakładką, skryptem sklejania i instrukcją ciągłości">Cały manewr</button></div>
       <span class="rp-ex-l" id="rpExLfrom">Od</span>
-      <span class="rp-ex-v"><b class="num" id="rpExFrom">00:00</b> <button class="btn" id="rpExHere" type="button" title="Ustaw początek na bieżące miejsce powtórki">Ustaw tu</button></span>
+      <span class="rp-ex-v" id="rpExFromV"><b class="num" id="rpExFrom">00:00</b> <button class="btn" id="rpExHere" type="button" title="Ustaw początek na bieżące miejsce powtórki">Ustaw tu</button></span>
       <span class="rp-ex-l" id="rpExLspeed">Tempo</span>
       <div class="seg" id="rpExSpeed" role="group" aria-labelledby="rpExLspeed"><button type="button" data-k="1" aria-pressed="false">×1</button><button type="button" data-k="2" aria-pressed="false">×2</button><button type="button" data-k="5" aria-pressed="false">×5</button><button type="button" data-k="10" aria-pressed="false">×10</button><button type="button" data-k="30" aria-pressed="false">×30</button></div>
+      <span class="rp-ex-l" id="rpExLwspeed" hidden>Tempo filmu</span>
+      <div class="seg" id="rpExWSpeed" role="group" aria-labelledby="rpExLwspeed" hidden><button type="button" data-k="10" aria-pressed="true" title="1 s filmu = 10 s manewru">×10</button><button type="button" data-k="30" aria-pressed="false" title="1 s filmu = 30 s manewru (krótszy film, mniej odcinków)">×30</button></div>
+      <span class="rp-ex-l" id="rpExLov" hidden>Zakładka</span>
+      <div class="seg" id="rpExOv" role="group" aria-labelledby="rpExLov" hidden><button type="button" data-ov="1" aria-pressed="false" title="Ostatnia klatka odcinka = pierwsza klatka następnego (dla modeli z jednym obrazem startowym)">1 kl.</button><button type="button" data-ov="5" aria-pressed="true" title="5 klatek wspólnych: przenikanie przy sklejaniu, kilka klatek startowych dla modeli, które je przyjmują">5 kl.</button><button type="button" data-ov="9" aria-pressed="false" title="9 klatek wspólnych">9 kl.</button></div>
       <label class="rp-ex-l" for="rpExPreset">Format</label>
       <select id="rpExPreset"></select>
       <span class="rp-ex-l" id="rpExLcust">Własny</span>
@@ -5262,7 +5269,7 @@ function rpFreshCanvas() {
   const nu = old.cloneNode(false); old.replaceWith(nu); bindCanvas(nu); return nu;
 }
 // ---- eksport do filmu: paczka ZIP dla zewnętrznego modelu wideo (klip, głębia, pierwsza klatka, opis sceny, dane); logika w export.mjs, opis: docs/eksport-do-filmu.md ----
-const RPX = { open: false, busy: false, cancel: false, closeAfter: false, preset: 'wan480', cam: 'follow', fit: 'mid', speed: 5, start: 0, tod: 'day', weather: 'clear', depth: true, png: false, touched: false, tmr: 0, codec: undefined,
+const RPX = { open: false, busy: false, cancel: false, closeAfter: false, preset: 'wan480', cam: 'follow', fit: 'mid', speed: 5, start: 0, whole: false, wspeed: 10, overlap: 5, tod: 'day', weather: 'clear', depth: true, png: false, touched: false, tmr: 0, codec: undefined,
   custom: { w: 832, h: 480, fps: 16, frames: 81 } };
 try {
   const s = JSON.parse(localStorage.getItem('kap.rpEx') || 'null');
@@ -5273,11 +5280,14 @@ try {
     if (typeof s.depth === 'boolean') RPX.depth = s.depth;
     if (typeof s.png === 'boolean') RPX.png = s.png;
     if (s.custom) RPX.custom = EX.normFormat(s.custom);
+    if (typeof s.whole === 'boolean') RPX.whole = s.whole;
+    if (EX.WHOLE_SPEEDS.includes(s.wspeed)) RPX.wspeed = s.wspeed;
+    if (EX.OVERLAPS.includes(s.overlap)) RPX.overlap = s.overlap;
   }
 } catch (e) { /* pamięć przeglądarki niedostępna albo uszkodzona */ }
-const rpExSave = () => { try { localStorage.setItem('kap.rpEx', JSON.stringify({ preset: RPX.preset, cam: RPX.cam, fit: RPX.fit, depth: RPX.depth, png: RPX.png, custom: RPX.custom })); } catch (e) { /* bez zapisu */ } };
+const rpExSave = () => { try { localStorage.setItem('kap.rpEx', JSON.stringify({ preset: RPX.preset, cam: RPX.cam, fit: RPX.fit, depth: RPX.depth, png: RPX.png, custom: RPX.custom, whole: RPX.whole, wspeed: RPX.wspeed, overlap: RPX.overlap })); } catch (e) { /* bez zapisu */ } };
 const rpExFmt = () => EX.normFormat(RPX.preset === 'wlasny' ? RPX.custom : EX.presetById(RPX.preset));
-const rpExPlan = () => { const r = RPL.rec; return EX.planClip([RP.recStart(r), RP.recEnd(r)], RPX.start, RPX.speed, rpExFmt()); };
+const rpExPlan = () => { const r = RPL.rec, span = [RP.recStart(r), RP.recEnd(r)]; return RPX.whole ? EX.planSeries(span, RPX.wspeed, rpExFmt(), RPX.overlap) : EX.planClip(span, RPX.start, RPX.speed, rpExFmt()); };
 function rpExFacts() {                                            // opis sceny dla promptu i pliku sceny: z zapisu manewru i ustawień okna
   const m = RPL.rec.meta, P = PORTS.find((q) => q.id === m.port) || PORTS[0], sc = P.scen[m.scen] || {};
   return { shipKey: m.shipKey, shipName: m.shipName, loading: m.loading, L: m.ship.L, B: m.ship.B, port: { id: m.port, name: m.portName }, sceneType: sc.type === 'practice' ? 'basen' : sc.type, missionType: m.mission && m.mission.type,
@@ -5289,21 +5299,41 @@ function rpDownload(name, bytes, type) {
 }
 const rpExStat = (txt, tone) => { const e = $('#rpExStat'); e.textContent = txt || ''; e.dataset.tone = tone || ''; };
 const f1c = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const RPX_BIG = 1 << 30, RPX_MAX = 3.5 * (1 << 30);                // ostrzeżenie od 1 GB, odmowa od 3,5 GB (ZIP bez ZIP64 ma limit 4 GB)
 function rpExSync() {                                             // stan → widok okna: przyciski, pola, podsumowanie
-  const rec = RPL.rec, t0 = RP.recStart(rec), fmt = rpExFmt(), plan = rpExPlan();
+  const rec = RPL.rec, t0 = RP.recStart(rec), fmt = rpExFmt(), plan = rpExPlan(), W = RPX.whole;
   $('#rpExFrom').textContent = fmtT(plan.start - t0);
+  document.querySelectorAll('#rpExRange button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.whole === '1') === W)));
+  for (const id of ['#rpExLfrom', '#rpExFromV', '#rpExLspeed', '#rpExSpeed']) $(id).hidden = W;
+  for (const id of ['#rpExLwspeed', '#rpExWSpeed', '#rpExLov', '#rpExOv']) $(id).hidden = !W;
   document.querySelectorAll('#rpExSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPX.speed)));
+  document.querySelectorAll('#rpExWSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPX.wspeed)));
+  document.querySelectorAll('#rpExOv button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.ov === RPX.overlap)));
   document.querySelectorAll('#rpExCam button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === RPX.cam)));
   document.querySelectorAll('#rpExFit button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fit === RPX.fit)));
   $('#rpExPreset').value = RPX.preset; $('#rpExTod').value = RPX.tod; $('#rpExWx').value = RPX.weather; $('#rpExDepth').checked = RPX.depth; $('#rpExPng').checked = RPX.png;
   const cu = RPX.preset === 'wlasny'; $('#rpExCust').hidden = !cu; $('#rpExLcust').hidden = !cu;
   if (cu) { $('#rpExW').value = RPX.custom.w; $('#rpExH').value = RPX.custom.h; $('#rpExFps').value = RPX.custom.fps; $('#rpExFr').value = RPX.custom.frames; }
-  const mb = EX.estimateSize(fmt, { depth: RPX.depth, png: RPX.png || RPX.codec === null }) / 1048576, notes = [];
-  if (plan.shifted) notes.push('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.');
-  if (plan.slowed) notes.push('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×' + f1c(plan.speed) + '.');
+  const png = RPX.png || RPX.codec === null, bytes = W ? EX.estimateSeries(plan, fmt, { depth: RPX.depth, png }) : EX.estimateSize(fmt, { depth: RPX.depth, png }), mb = bytes / 1048576, notes = []; let block = false;
+  const size = mb < 10 ? f1c(mb) + ' MB' : mb < 1024 ? f0.format(mb) + ' MB' : f1c(mb / 1024) + ' GB';
+  if (W) {
+    if (plan.K > EX.MAX_SEGMENTS) { block = true; notes.push('Za dużo odcinków (' + plan.K + ', limit ' + EX.MAX_SEGMENTS + '): wybierz tempo ×30 albo większy format klipu.'); }
+    if (bytes > RPX_MAX) { block = true; notes.push('Paczka byłaby większa niż 3,5 GB (limit ZIP-a): wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.'); }
+    else if (bytes > RPX_BIG && !block) notes.push('Duża paczka (' + size + '): przeglądarce może zabraknąć pamięci. Wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.');
+    if (plan.adjusted) notes.push('Tempo wyrównane do ×' + f1c(plan.speed) + ', żeby film kończył się dokładnie na końcu zapisu.');
+    if (RPX.cam === 'static') notes.push('Kamera nieruchoma przy całym manewrze: statek może wyjść z kadru. Lepiej „Za statkiem” albo „Obrót”.');
+    if (plan.K === 1) notes.push('Manewr mieści się w jednym odcinku, więc nic nie trzeba sklejać.');
+  } else {
+    if (plan.shifted) notes.push('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.');
+    if (plan.slowed) notes.push('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×' + f1c(plan.speed) + '.');
+  }
   if (RPX.codec === null) notes.push('Ta przeglądarka nie koduje wideo (WebCodecs): w paczce będą klatki PNG zamiast plików .webm.');
-  $('#rpExSum').innerHTML = 'Klip <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, ' + fmt.frames + ' klatek = <b>' + f1c(plan.dur) + ' s</b>. Pokazuje manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0)
-    + '</b> (' + f0.format(plan.len) + ' s) w tempie ×' + f1c(plan.speed) + '. Paczka ok. ' + (mb < 10 ? f1c(mb) : f0.format(mb)) + ' MB.' + notes.map((n) => '<small>' + n + '</small>').join('');
+  $('#rpExSum').innerHTML = (W
+    ? 'Cały manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0) + '</b> (' + f0.format(plan.len) + ' s) jako film <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, <b>' + plan.frames + ' klatek = ' + f1c(plan.dur) + ' s</b> w tempie ×' + f1c(plan.adjusted ? plan.speed : plan.reqSpeed)
+      + '. Pocięty na <b>' + plan.K + (plan.K === 1 ? ' odcinek' : plan.K < 5 ? ' odcinki' : ' odcinków') + '</b>' + (plan.K > 1 ? ' (po ' + plan.N + ' klatek, zakładka ' + plan.O + ' kl.)' : '') + '. Paczka najwyżej ok. ' + size + '.'
+    : 'Klip <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, ' + fmt.frames + ' klatek = <b>' + f1c(plan.dur) + ' s</b>. Pokazuje manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0)
+      + '</b> (' + f0.format(plan.len) + ' s) w tempie ×' + f1c(plan.speed) + '. Paczka najwyżej ok. ' + size + '.') + notes.map((n) => '<small>' + n + '</small>').join('');
+  const go = $('#rpExGo'); go.disabled = block; go.textContent = W ? 'Utwórz paczkę całości (ZIP)' : 'Utwórz paczkę ZIP';
   if (RPX.codec === undefined) { RPX.codec = null; EX.webmCodec(fmt.w, fmt.h, fmt.fps, 4e6).then((c) => { RPX.codec = c; if (RPX.open) rpExSync(); }); }
 }
 function rpExThumbs() {                                           // trzy małe klatki (początek, środek, koniec) w tym samym kadrze co klip
@@ -5337,15 +5367,22 @@ function rpExBusyUi(on) {
 }
 async function rpExRun() {
   if (RPX.busy || !RPL.ctl || !RPX.open) return;
-  const fmt = rpExFmt(), plan = rpExPlan(), t0 = RP.recStart(RPL.rec), prog = $('#rpExProg');
+  const fmt = rpExFmt(), plan = rpExPlan(), t0 = RP.recStart(RPL.rec), prog = $('#rpExProg'), W = RPX.whole;
+  if (W && (plan.K > EX.MAX_SEGMENTS)) return;
   RPX.busy = true; RPX.cancel = false; rpExBusyUi(true); rpExStat('Przygotowuję…'); prog.max = plan.frames; prog.value = 0;
-  const a = performance.now();
+  const a = performance.now(), sz = (n) => n < 1048576 ? f0.format(n / 1024) + ' KB' : n < 1073741824 ? f1c(n / 1048576) + ' MB' : f1c(n / 1073741824) + ' GB';
   try {
-    const res = await EX.buildPackage({ ctl: RPL.ctl, R: RP, rec: RPL.rec, fmt, plan, camMode: RPX.cam, fit: EX.fitOf(RPX.fit), orbitDeg: 60, depth: RPX.depth, png: RPX.png, f: rpExFacts(), look: RPL.look, css: rpCssFor(RPX.tod === 'night'),
-      progress: (d, n) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); }, cancelled: () => RPX.cancel });
-    rpDownload(res.name + '.zip', res.zip, 'application/zip');
-    RPX.start = plan.end; RPL.t = Math.min(plan.end, RP.recEnd(RPL.rec));
-    rpExStat('Gotowe: ' + res.name + '.zip (' + (res.zip.length < 1048576 ? f0.format(res.zip.length / 1024) + ' KB' : f1c(res.zip.length / 1048576) + ' MB') + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). Następny fragment zaczyna się od ' + fmtT(plan.end - t0) + '.');
+    const o = { ctl: RPL.ctl, R: RP, rec: RPL.rec, fmt, plan, camMode: RPX.cam, fit: EX.fitOf(RPX.fit), orbitDeg: 60, depth: RPX.depth, png: RPX.png, f: rpExFacts(), look: RPL.look, css: rpCssFor(RPX.tod === 'night'), cancelled: () => RPX.cancel };
+    if (W) {
+      const res = await EX.buildSeries({ ...o, progress: (d, n, k) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + ', odcinek ' + k + ' z ' + plan.K + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); } });
+      rpDownload(res.name + '.zip', res.blob, 'application/zip');
+      rpExStat('Gotowe: ' + res.name + '.zip (' + sz(res.size) + ', ' + res.segments + (res.segments === 1 ? ' odcinek' : res.segments < 5 ? ' odcinki' : ' odcinków') + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). W środku README.txt z instrukcją ciągłości i sklejania.');
+    } else {
+      const res = await EX.buildPackage({ ...o, progress: (d, n) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); } });
+      rpDownload(res.name + '.zip', res.zip, 'application/zip');
+      RPX.start = plan.end; RPL.t = Math.min(plan.end, RP.recEnd(RPL.rec));
+      rpExStat('Gotowe: ' + res.name + '.zip (' + sz(res.zip.length) + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). Następny fragment zaczyna się od ' + fmtT(plan.end - t0) + '.');
+    }
   } catch (err) {
     if (err && err.message === 'cancelled') rpExStat('Przerwano, nic nie zapisano.');
     else { console.error(err); rpExStat('Nie udało się utworzyć paczki: ' + ((err && err.message) || err), 'bad'); }
@@ -5360,6 +5397,9 @@ function initExport() {
   sel('#rpExTod', EX.TODS).onchange = (e) => { RPX.tod = e.target.value; RPX.touched = true; rpExSync(); rpExThumbs(); };
   sel('#rpExWx', EX.WEATHERS).onchange = (e) => { RPX.weather = e.target.value; RPX.touched = true; rpExSync(); };
   document.querySelectorAll('#rpExSpeed button').forEach((b) => { b.onclick = () => { RPX.speed = +b.dataset.k; rpExChange(); }; });
+  document.querySelectorAll('#rpExRange button').forEach((b) => { b.onclick = () => { RPX.whole = b.dataset.whole === '1'; rpExChange(); }; });
+  document.querySelectorAll('#rpExWSpeed button').forEach((b) => { b.onclick = () => { RPX.wspeed = +b.dataset.k; rpExChange(); }; });
+  document.querySelectorAll('#rpExOv button').forEach((b) => { b.onclick = () => { RPX.overlap = +b.dataset.ov; rpExChange(); }; });
   document.querySelectorAll('#rpExCam button').forEach((b) => { b.onclick = () => { RPX.cam = b.dataset.cam; rpExChange(); }; });
   document.querySelectorAll('#rpExFit button').forEach((b) => { b.onclick = () => { RPX.fit = b.dataset.fit; rpExChange(); }; });
   $('#rpExDepth').onchange = (e) => { RPX.depth = e.target.checked; rpExSave(); rpExSync(); };

@@ -121,5 +121,95 @@ const enc = new TextEncoder();
   ok(/depth\.webm/.test(rd) && /prompt\.txt/.test(rd) && /×10/.test(rd), 'README: pliki i tempo');
   ok(X.estimateSize({ w: 832, h: 480, fps: 16, frames: 81 }, { depth: true, png: false }) > 3e6, 'oszacowanie rozmiaru');
 }
+
+{ // ---------- całość w odcinkach: plan, graf sklejania, skrypty, ZIP z Blobów ----------
+  const fmt = { w: 832, h: 480, fps: 16, frames: 81 };
+  const check = (span, v, O, fm = fmt) => {
+    const p = X.planSeries(span, v, fm, O), tot = span[1] - span[0], tag = '[' + tot + ' s ×' + v + ' O=' + O + ']';
+    ok(p.segs.length === p.K && p.K >= 1, 'plan odcinków: liczba odcinków ' + tag);
+    ok(p.segs[0].start === 0 && p.segs[p.K - 1].end === p.frames - 1, 'plan: odcinki pokrywają cały film od klatki 0 do ostatniej ' + tag);
+    ok(p.segs.every((q, k) => q.frames <= fm.frames && (q.frames - 1) % 4 === 0 && q.frames >= 5 && q.end === q.start + q.frames - 1 && q.n === k + 1), 'plan: długości odcinków 4n+1, nie więcej niż w formacie ' + tag);
+    ok(p.segs.every((q, k) => k === 0 ? q.overlapPrev === 0 : q.overlapPrev === Math.min(O, fm.frames - 1) && q.start === p.segs[k - 1].end + 1 - q.overlapPrev), 'plan: stała zakładka ' + Math.min(O, fm.frames - 1) + ' kl. między kolejnymi odcinkami ' + tag);
+    ok(p.segs.every((q, k) => k === 0 || q.start > p.segs[k - 1].start), 'plan: początki odcinków rosną ' + tag);
+    near(p.speed * (p.frames - 1) / p.fps, tot, 1e-9, 'plan: ostatnia klatka filmu wypada na końcu zapisu ' + tag);
+    const t = X.frameTimes(p); near(t[0], span[0], 1e-12, 'plan: pierwsza klatka na początku zapisu'); near(t[p.frames - 1], span[1], 1e-9, 'plan: ostatnia klatka na końcu zapisu');
+    ok(Math.abs(p.speed - v) / v < 0.06 || p.K === 1, 'plan: tempo skorygowane o ułamek (×' + p.speed.toFixed(2) + ' z ×' + v + ') ' + tag);
+    return p;
+  };
+  const a = check([0, 754], 10, 5); ok(a.K === 16 && a.frames === 1209 && a.segs[15].frames === 69 && a.segs[15].start === 1140, 'plan 12,5 min ×10: 16 odcinków, 1209 klatek, ostatni 69 kl.');
+  const b = check([0, 754], 30, 5); ok(b.K === 6 && b.segs[5].frames === 25, 'plan 12,5 min ×30: 6 odcinków, ostatni 25 kl.');
+  const c = check([0, 60], 30, 5); ok(c.K === 1 && c.frames === 33 && c.segs[0].overlapPrev === 0, 'plan: krótki manewr to jeden odcinek 33 kl.');
+  const d = check([10, 40], 30, 5); ok(d.K === 1 && d.frames === 17, 'plan: 30 s ×30 = 17 klatek, jeden odcinek');
+  for (const O of [1, 5, 9]) for (const v of [10, 30]) for (const tot of [45, 161, 300, 777]) check([20, 20 + tot], v, O);
+  check([0, 300], 10, 5, { w: 768, h: 512, fps: 24, frames: 97 }); check([0, 300], 10, 200);   // zakładka większa niż odcinek zostaje obcięta do N−1
+  const e = X.planSeries([0, 100], 10, fmt, 5); ok(e.frames === 161 && e.K === 3 && e.segs[2].frames === 9 && !e.adjusted, 'plan 100 s ×10: 161 klatek, 3 odcinki (81, 81, 9)');
+  ok(X.planSeries([0, 0], 10, fmt).frames >= 5 && X.planSeries([0, 1000], 0, fmt).speed > 0, 'plan: pusty zapis i tempo 0 nie psują planu');
+  ok(X.planSeries([0, 40000], 10, fmt).K > X.MAX_SEGMENTS, 'plan: bardzo długi manewr przekracza limit odcinków (' + X.MAX_SEGMENTS + ')');
+  ok(JSON.stringify(X.WHOLE_SPEEDS) === '[10,30]' && JSON.stringify(X.OVERLAPS) === '[1,5,9]', 'tempa całości ×10, ×30 i zakładki 1, 5, 9');
+
+  // graf sklejania: wejścia, przenikania, przesunięcia
+  const g = X.stitchGraph(a), gl = g.trim().split('\n');
+  ok(gl.filter((l) => /^\[\d+:v\]fps=16,scale=832:480/.test(l)).length === 16 && gl.filter((l) => /xfade/.test(l)).length === 15, 'graf: 16 wejść, 15 przenikań');
+  ok(gl[16] === '[a0][a1]xfade=transition=fade:duration=0.3125:offset=4.75[x1];' && /\[v\]$/.test(gl[gl.length - 1]) && !/;$/.test(gl[gl.length - 1]), 'graf: pierwsze przenikanie (5 kl. = 0,3125 s od 4,75 s), ostatnie kończy się na [v] bez średnika ' + gl[16]);
+  ok(gl.filter((l) => /xfade/.test(l)).every((l, k) => Math.abs(+/offset=([\d.]+)/.exec(l)[1] - a.segs[k + 1].start / 16) < 1e-9), 'graf: przesunięcia = klatka początku odcinka / kl./s');
+  ok(X.stitchGraph(c).trim() === '[0:v]fps=16,scale=832:480:flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[a0];\n[a0]null[v]', 'graf: jeden odcinek to samo wejście');
+  const sf = X.stitchFiles(a);
+  ok(Object.keys(sf).join() === 'sklej.sh,sklej.bat,sklej-graf.txt' && sf['sklej-graf.txt'] === g, 'skrypty sklejania: trzy pliki');
+  ok(sf['sklej.sh'].startsWith('#!/bin/sh\n') && !/\r/.test(sf['sklej.sh']) && /odcinek-16\.\$EXT/.test(sf['sklej.sh']) && /odcinek-01\/rgb\.webm/.test(sf['sklej.sh']) && /--test/.test(sf['sklej.sh']), 'sklej.sh: LF, wszystkie odcinki, tryb --test');
+  ok(/\r\n/.test(sf['sklej.bat']) && !/[^\r]\n/.test(sf['sklej.bat']) && /odcinek-16\.%EXT%/.test(sf['sklej.bat']) && /odcinek-01\\rgb\.webm/.test(sf['sklej.bat']) && /[\x00-\x7f]/.test(sf['sklej.bat']) && !/[^\x00-\x7f]/.test(sf['sklej.bat']), 'sklej.bat: CRLF, samo ASCII, wszystkie odcinki, tryb --test');
+  ok(X.segDigits(a) === 2 && X.segDigits({ K: 100 }) === 3 && X.segDirName(7, 2) === 'odcinek-07', 'nazwy katalogów odcinków');
+
+  // ZIP z gotowych Blobów daje te same bajty co ZIP z danych
+  const files = [{ name: 'a/x.txt', data: enc.encode('Zażółć') }, { name: 'a/b.bin', data: new Uint8Array(5000).map((_, i) => (i * 7) & 255) }, { name: 'a/pusty', data: new Uint8Array(0) }];
+  const when = new Date(2026, 11, 8, 14, 0, 0), plain = X.zipStore(files, when);
+  const zb = X.zipParts(files.map((f) => ({ name: f.name, blob: new Blob([f.data]), size: f.data.length, crc: X.crc32(f.data) })), when);
+  const bytes = new Uint8Array(await new Blob(zb.parts).arrayBuffer());
+  ok(zb.size === plain.length && bytes.length === plain.length && bytes.every((v, i) => v === plain[i]), 'zipParts z Blobów: te same bajty co zipStore (' + bytes.length + ' B)');
+
+  // prompt przy przyspieszeniu: bez prędkości w węzłach
+  const base = { shipKey: 'feeder', loading: 'laden', L: 150, port: { id: 'rtm', name: 'Rotterdam' }, sceneType: 'entry', missionType: 'berth', wind: [270, 6], tod: 'day', weather: 'clear', clip: { avgKn: 3 } };
+  ok(/knots/.test(X.buildPrompt(base).positive) && !/knots/.test(X.buildPrompt({ ...base, speed: 10 }).positive) && /glides steadily/.test(X.buildPrompt({ ...base, speed: 10 }).positive) && /knots/.test(X.buildPrompt({ ...base, speed: 1 }).positive), 'prompt: przy tempie ≥ ×5 bez prędkości w węzłach, przy ×1 jak dawniej');
+  ok(X.packNameSeries({ port: { name: 'Gdańsk (Port Północny)' }, shipKey: 'vlcc' }, { reqSpeed: 30 }) === 'kapitanat-film-gdansk-port-polnocny-vlcc-calosc-x30', 'nazwa paczki całości');
+  const sz = X.estimateSeries(a, fmt, { depth: true, png: false }), sz1 = X.estimateSeries(a, fmt, { depth: false, png: false }), szp = X.estimateSeries(a, fmt, { depth: true, png: true });
+  ok(sz > sz1 * 1.9 && szp > sz * 3 && sz > X.estimateSize(fmt, { depth: true, png: false }) * 10, 'oszacowanie rozmiaru całości: głębia podwaja, PNG kilkukrotnie zwiększa (' + (sz / 1048576).toFixed(0) + ' MB)');
+
+  // README całości
+  const pr = { ...a, start: 0, end: 754 }, rm = X.readmeSeries({ name: 'x', plan: pr, fmt, hasVideo: true, hasDepth: true, hasPng: false, digits: 2 });
+  ok(/CAŁY MANEWR/.test(rm) && /16 odcinków \(po 81 klatek, ostatni 69\)/.test(rm) && /1209 klatek = 75,6 s/.test(rm) && /×10/.test(rm) && /00m00s do 12m34s/.test(rm), 'README całości: podział, długość, tempo, czas');
+  ok(/TEN SAM seed/.test(rm) && /ostatnią klatkę WYGENEROWANEGO odcinka N/.test(rm) && /zakładką 1 klatka/.test(rm) && /sklej\.sh --test/.test(rm) && /wygenerowane\/odcinek-01\.mp4/.test(rm), 'README całości: ciągłość (seed, ostatnia klatka), zakładka 1, sklejanie i test');
+  ok(rm.split('\n').filter((l) => /^  odcinek-\d\d {3}klatki/.test(l)).length === 16 && /odcinek-16   klatki 1141–1209/.test(rm), 'README całości: tabela 16 odcinków');
+  const r1 = X.readmeSeries({ name: 'x', plan: { ...X.planSeries([0, 4], 10, fmt, 1), start: 0, end: 4 }, fmt, hasVideo: false, hasDepth: true, hasPng: true, digits: 2 });
+  ok(/jednym odcinku/.test(r1) && /nic nie trzeba sklejać/.test(r1) && /WebCodecs/.test(r1) && /frames_depth/.test(r1) && !/\n  calosc\/rgb/.test(r1), 'README: jeden odcinek, brak WebCodecs (klatki PNG)');
+
+  // sklejanie ffmpeg: film podzielony według planu i sklejony skryptem --test ma tyle klatek i ten sam obraz co oryginał
+  if (has('ffmpeg') && has('ffprobe') && spawnSync('sh', ['-c', 'true']).status === 0) {
+    const cases = [{ fm: { w: 128, h: 80, fps: 16, frames: 17 }, span: 35, v: 10, O: 5 }, { fm: { w: 128, h: 80, fps: 24, frames: 25 }, span: 50, v: 30, O: 9 }, { fm: { w: 128, h: 80, fps: 16, frames: 17 }, span: 40, v: 10, O: 1 }];
+    for (const cs of cases) {
+      const p = X.planSeries([0, cs.span], cs.v, cs.fm, cs.O), dd = fs.mkdtempSync(path.join(tmp, 'st-')), F = p.frames;
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=' + cs.fm.w + 'x' + cs.fm.h + ':rate=' + cs.fm.fps + ',trim=end_frame=' + F, '-c:v', 'libvpx-vp9', '-crf', '15', '-b:v', '0', path.join(dd, 'calosc.webm')]);
+      const src = (f) => +execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f]).toString().trim();
+      ok(src(path.join(dd, 'calosc.webm')) === F, 'sklejanie [' + cs.fm.fps + ' kl./s, O=' + cs.O + ']: wzorcowy film ma ' + F + ' klatek');
+      for (const s of p.segs) {
+        const sd = path.join(dd, X.segDirName(s.n, X.segDigits(p))); fs.mkdirSync(sd);
+        execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dd, 'calosc.webm'), '-vf', 'select=between(n\\,' + s.start + '\\,' + s.end + '),setpts=N/(' + cs.fm.fps + '*TB)', '-c:v', 'libvpx-vp9', '-crf', '15', '-b:v', '0', path.join(sd, 'rgb.webm')]);
+        ok(src(path.join(sd, 'rgb.webm')) === s.frames, 'sklejanie: odcinek ' + s.n + ' ma ' + s.frames + ' klatek');
+      }
+      for (const [k, v] of Object.entries(X.stitchFiles(p))) fs.writeFileSync(path.join(dd, k), v);
+      const r = spawnSync('sh', [path.join(dd, 'sklej.sh'), '--test'], { cwd: dd, encoding: 'utf8' });
+      ok(r.status === 0 && fs.existsSync(path.join(dd, 'test-rgb.mp4')), 'sklej.sh --test działa: ' + (r.status === 0 ? 'ok' : r.stderr.slice(-300)));
+      ok(src(path.join(dd, 'test-rgb.mp4')) === F, 'sklejony film ma ' + F + ' klatek (zgodnie z planem), jest ' + src(path.join(dd, 'test-rgb.mp4')));
+      const fp = cs.fm.fps, ps = spawnSync('ffmpeg', ['-v', 'info', '-i', path.join(dd, 'test-rgb.mp4'), '-i', path.join(dd, 'calosc.webm'), '-lavfi', '[0:v]setpts=N/(' + fp + '*TB),format=gbrp[a];[1:v]setpts=N/(' + fp + '*TB),format=gbrp[b];[a][b]psnr', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+      const m = /average:([\d.]+) min:([\d.]+)/.exec(ps); ok(m && +m[1] > 30 && +m[2] > 28, 'sklejony film zgodny z oryginałem klatka w klatkę, także w zakładkach (PSNR średnio ' + (m && m[1]) + ', najgorsza klatka ' + (m && m[2]) + ' dB)');
+      // inne rozszerzenie i inny rozmiar wejść (model zwraca inną rozdzielczość): skrypt skaluje
+      if (cs.O === 5) {
+        const gd = path.join(dd, 'gen'); fs.mkdirSync(gd);
+        for (const s of p.segs) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(dd, X.segDirName(s.n, 2), 'rgb.webm'), '-vf', 'scale=' + cs.fm.w * 2 + ':' + cs.fm.h * 2, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(gd, X.segDirName(s.n, 2) + '.mp4')]);
+        const r2 = spawnSync('sh', [path.join(dd, 'sklej.sh'), 'gen', 'mp4', 'film.mp4'], { cwd: dd, encoding: 'utf8' });
+        const pr2 = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_read_frames', '-of', 'json', path.join(dd, 'film.mp4')]).toString()).streams[0];
+        ok(r2.status === 0 && pr2.width === cs.fm.w && pr2.height === cs.fm.h && +pr2.nb_read_frames === F, 'sklej.sh gen mp4: wejścia 2× większe są skalowane do ' + cs.fm.w + '×' + cs.fm.h + ', ' + pr2.nb_read_frames + ' klatek');
+      }
+    }
+  } else console.log('(brak ffmpeg/sh: pominięto sklejanie)');
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('export.test.mjs: ' + n + ' sprawdzeń OK');

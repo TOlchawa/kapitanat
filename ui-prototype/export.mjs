@@ -14,19 +14,20 @@ export function crc32(u8) {
   let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
-// files: [{ name: 'folder/plik.ext', data: Uint8Array }]. Nazwy w UTF-8 (flaga 0x0800). Bez ZIP64: razem do 4 GB i do 65 535 plików.
-export function zipStore(files, when = new Date()) {
+// files: [{ name: 'folder/plik.ext', data: Uint8Array }] albo [{ name, blob, size, crc }] (gotowy Blob z policzoną sumą: tak odkładam pliki długiej paczki, żeby nie trzymać ich w pamięci
+// skryptów). Nazwy w UTF-8 (flaga 0x0800). Bez ZIP64: razem do 4 GB i do 65 535 plików. `zipParts` zwraca kawałki (Uint8Array albo Blob) do złożenia w Blob, `zipStore` jeden Uint8Array.
+export function zipParts(files, when = new Date()) {
   const dt = ((when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1)) & 0xFFFF;
   const dd = ((Math.max(0, when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate()) & 0xFFFF;
   if (files.length > 65535) throw new Error('za dużo plików w ZIP');
   const parts = [], central = []; let off = 0, cdSize = 0;
   for (const f of files) {
-    const name = TE.encode(f.name), data = f.data, size = data.length, crc = crc32(data);
+    const name = TE.encode(f.name), body = f.blob || f.data, size = f.blob ? f.size : f.data.length, crc = f.blob ? f.crc : crc32(f.data);
     if (size > 0xFFFFFFFF || off > 0xFFFFFFFF) throw new Error('paczka przekracza 4 GB');
     const h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
     h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
-    parts.push(new Uint8Array(h.buffer), name, data);
+    parts.push(new Uint8Array(h.buffer), name, body);
     const c = new DataView(new ArrayBuffer(46));
     c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
     c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true);
@@ -37,8 +38,10 @@ export function zipStore(files, when = new Date()) {
   const e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(4, 0, true); e.setUint16(6, 0, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
   e.setUint32(12, cdSize, true); e.setUint32(16, off, true); e.setUint16(20, 0, true);
-  return cat([...parts, ...central, new Uint8Array(e.buffer)]);
+  if (off + cdSize + 22 > 0xFFFFFFFF) throw new Error('paczka przekracza 4 GB');
+  return { parts: [...parts, ...central, new Uint8Array(e.buffer)], size: off + cdSize + 22 };
 }
+export const zipStore = (files, when) => cat(zipParts(files, when).parts);
 
 // ---------- WebM (Matroska): minimalny muxer jednej ścieżki wideo VP8/VP9 z gotowych fragmentów kodera ----------
 // chunks: [{ ts (µs), key (bool), data (Uint8Array) }] w kolejności wyświetlania. Gromadzi je w klastrach od klatki kluczowej, na końcu dopisuje Cues (przewijanie).
@@ -106,6 +109,66 @@ export function planClip(span, t0, speed, fmt) {
   return { start, end: start + len, len, speed: v, fps, frames: N, dur: N / fps, slowed, shifted, w: fmt.w, h: fmt.h };
 }
 export function frameTimes(plan) { const a = new Float64Array(plan.frames); for (let i = 0; i < plan.frames; i++) a[i] = plan.start + i * plan.speed / plan.fps; return a; }
+
+// ---------- plan całości: cały manewr w odcinkach ----------
+// Model wideo robi za jednym razem kilka sekund (Wan: 81 klatek), więc cały zapis dzielimy na odcinki po N klatek, które zachodzą na siebie o stałą liczbę `overlap` klatek (odcinek k
+// zaczyna się w klatce filmu k·(N−O)). Film jako całość ma F klatek w tempie ×speed (klatka i pokazuje czas span[0] + i·v/fps). Ostatni odcinek jest tylko tak długi, jak trzeba
+// (najbliższe 4n+1), więc F może wyjść o 1–3 klatki więcej niż z samego rachunku, a tempo korygujemy o ten ułamek, żeby ostatnia klatka wypadła dokładnie na końcu zapisu.
+// Krótki manewr (mieści się w jednym odcinku) to jeden odcinek 4n+1 z nieco mniejszym tempem. Odcinek i pokrywa klatki filmu [start, start+frames).
+export const WHOLE_SPEEDS = [10, 30];
+export const OVERLAPS = [1, 5, 9];
+export const MAX_SEGMENTS = 120;
+export function planSeries(span, speed, fmt, overlap = 5) {
+  const N = fmt.frames, fps = fmt.fps, total = Math.max(0.1, span[1] - span[0]), v0 = Math.max(0.05, +speed || 10), O = Math.max(1, Math.min(Math.round(+overlap) || 1, N - 1));
+  const F0 = total * fps / v0 + 1, to4n1 = (x) => Math.min(N, Math.max(5, Math.ceil((x - 1) / 4 - 1e-9) * 4 + 1)); let raw = [];
+  if (F0 <= N) raw.push({ start: 0, frames: to4n1(F0) });
+  else {
+    const K = Math.ceil((F0 - O) / (N - O) - 1e-9), last = (K - 1) * (N - O);
+    for (let k = 0; k < K - 1; k++) raw.push({ start: k * (N - O), frames: N });
+    raw.push({ start: last, frames: to4n1(Math.ceil(F0 - 1e-9) - last) });
+  }
+  const F = raw[raw.length - 1].start + raw[raw.length - 1].frames, v = total * fps / Math.max(1, F - 1), segs = raw.map((r, k) => {
+    const end = r.start + r.frames - 1, prevEnd = k ? raw[k - 1].start + raw[k - 1].frames - 1 : -1;
+    return { n: k + 1, start: r.start, frames: r.frames, end, overlapPrev: k ? prevEnd - r.start + 1 : 0, t0: span[0] + r.start * v / fps, t1: span[0] + end * v / fps };
+  });
+  return { kind: 'series', start: span[0], end: span[1], len: total, speed: v, reqSpeed: v0, adjusted: Math.abs(v - v0) / v0 > 0.02, fps, frames: F, dur: F / fps, w: fmt.w, h: fmt.h, N, O, K: segs.length, segs };
+}
+// Graf filtrów ffmpeg: skleja wygenerowane odcinki, zakładkę (overlapPrev klatek) przenika (xfade). Wejścia podaje skrypt (-i po kolei: odcinek 1, 2, …). Każde wejście najpierw
+// dostaje ten sam rozmiar, tempo i format pikseli (modele bywają niedokładne), potem xfade: przesunięcie = klatka początku odcinka / kl./s, czas przenikania = zakładka / kl./s.
+export function stitchGraph(plan) {
+  const { fps, w, h, segs } = plan, fx = (x) => String(+x.toFixed(6)), L = [];
+  segs.forEach((s, i) => L.push('[' + i + ':v]fps=' + fps + ',scale=' + w + ':' + h + ':flags=lanczos,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[a' + i + '];'));
+  let cur = 'a0';
+  for (let i = 1; i < segs.length; i++) {
+    const out = i === segs.length - 1 ? 'v' : 'x' + i;
+    L.push('[' + cur + '][a' + i + ']xfade=transition=fade:duration=' + fx(segs[i].overlapPrev / fps) + ':offset=' + fx(segs[i].start / fps) + '[' + out + '];'); cur = out;
+  }
+  if (segs.length === 1) L.push('[a0]null[v];');
+  return L.join('\n').replace(/;$/, '') + '\n';
+}
+export const segDirName = (n, digits = 2) => 'odcinek-' + String(n).padStart(digits, '0');
+export const segDigits = (plan) => Math.max(2, String(plan.K).length);
+// Skrypty sklejania (sh i bat) i graf. Tryb `--test` skleja klipy rgb.webm z paczki (powinien dać film jak calosc/rgb.webm: sprawdza, czy podział i sklejanie zgadzają się bez udziału modelu).
+export function stitchFiles(plan) {
+  const dg = segDigits(plan), segs = plan.segs, name = (s) => segDirName(s.n, dg);
+  const shIn = (s, t) => t ? '-i ' + name(s) + '/rgb.webm' : '-i "$DIR/' + name(s) + '.$EXT"';
+  const batIn = (s, t) => t ? '-i ' + name(s) + '\\rgb.webm' : '-i "%DIR%\\' + name(s) + '.%EXT%"';
+  const codec = '-c:v libx264 -pix_fmt yuv420p -crf 14 -preset slow -movflags +faststart';
+  const sh = ['#!/bin/sh', '# Sklejanie wygenerowanych odcinków w jeden film (ffmpeg). Użycie: ./sklej.sh [katalog [rozszerzenie [plik_wyjściowy]]]',
+    '#   domyślnie: katalog „wygenerowane”, pliki wygenerowane/' + name(segs[0]) + '.mp4 … wygenerowane/' + name(segs[segs.length - 1]) + '.mp4, wynik film.mp4',
+    '#   ./sklej.sh --test   skleja klipy rgb.webm z tej paczki do test-rgb.mp4 (sprawdzenie podziału bez modelu)',
+    'set -e', 'cd "$(dirname "$0")"',
+    'if [ "$1" = "--test" ]; then', '  OUT=test-rgb.mp4', '  set -- ffmpeg -y -hide_banner ' + segs.map((s) => shIn(s, true)).join(' '),
+    'else', '  DIR="${1:-wygenerowane}"; EXT="${2:-mp4}"; OUT="${3:-film.mp4}"', '  set -- ffmpeg -y -hide_banner ' + segs.map((s) => shIn(s, false)).join(' '), 'fi',
+    '"$@" -filter_complex_script sklej-graf.txt -map "[v]" ' + codec + ' "$OUT"', 'echo "Gotowe: $OUT"', ''].join('\n');
+  const bat = ['@echo off', 'rem Sklejanie wygenerowanych odcinkow w jeden film (ffmpeg). Uzycie: sklej.bat [katalog [rozszerzenie [plik_wyjsciowy]]]',
+    'rem   domyslnie: katalog "wygenerowane", pliki wygenerowane\\' + name(segs[0]) + '.mp4 ..., wynik film.mp4;  sklej.bat --test  skleja rgb.webm z tej paczki do test-rgb.mp4',
+    'setlocal', 'cd /d "%~dp0"', 'set DIR=%~1', 'set EXT=%~2', 'set OUT=%~3', 'if "%DIR%"=="--test" goto test',
+    'if "%DIR%"=="" set DIR=wygenerowane', 'if "%EXT%"=="" set EXT=mp4', 'if "%OUT%"=="" set OUT=film.mp4',
+    'ffmpeg -y -hide_banner ' + segs.map((s) => batIn(s, false)).join(' ') + ' -filter_complex_script sklej-graf.txt -map "[v]" ' + codec + ' "%OUT%"', 'goto end', ':test',
+    'ffmpeg -y -hide_banner ' + segs.map((s) => batIn(s, true)).join(' ') + ' -filter_complex_script sklej-graf.txt -map "[v]" ' + codec + ' test-rgb.mp4', ':end', 'echo Gotowe', ''].join('\r\n');
+  return { 'sklej.sh': sh, 'sklej.bat': bat, 'sklej-graf.txt': stitchGraph(plan) };
+}
 
 // ---------- fakty z klipu (do opisu sceny) ----------
 // R: replay.mjs. Co robi statek w tym fragmencie: prędkość, zwrot, czy holowniki pracują (widoczne i z nastawą), czy są liny cumownicze.
@@ -193,7 +256,8 @@ export function buildPrompt(f) {
   const nT = (c.tugBow ? (f.tugs ? f.tugs.nF : 1) : 0) + (c.tugStern ? (f.tugs ? f.tugs.nA : 1) : 0);
   if (nT > 0) parts.push(cap(NUM_EN[Math.min(nT, 6)]) + ' small harbour tug' + (nT > 1 ? 's' : '') + (c.tugsPull ? ' tow' + (nT > 1 ? '' : 's') + ' the ship on lines.' : ' push' + (nT > 1 ? '' : 'es') + ' against the hull.'));
   if (c.ropes) parts.push('Mooring lines run from the ship to bollards on the quay.');
-  if (!still) parts.push('The ship moves slowly (about ' + (c.avgKn < 1 ? 'half a knot' : Math.round(c.avgKn * 10) / 10 + ' knots') + ') with a gentle bow wave and a foamy wake.');
+  if (!still) parts.push(f.speed >= 5 ? 'The ship glides steadily along its path with a gentle bow wave and a foamy wake.'          // film przyspieszony: prędkość z gry w węzłach nie pasuje do obrazu
+    : 'The ship moves slowly (about ' + (c.avgKn < 1 ? 'half a knot' : Math.round(c.avgKn * 10) / 10 + ' knots') + ') with a gentle bow wave and a foamy wake.');
   parts.push(seaEN(f.wind ? f.wind[1] : 0));
   parts.push('Realistic water with natural reflections, sharp detail, stable camera, 4K.');
   const negative = 'cartoon, toy model, miniature, tilt-shift, low-poly, flat shading, solid-colour polygons, grid lines on the water, text, subtitles, watermark, logo, user interface, '
@@ -206,6 +270,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const mmss = (s) => { const t = Math.max(0, Math.round(s)); return String(Math.floor(t / 60)).padStart(2, '0') + 'm' + String(t % 60).padStart(2, '0') + 's'; };
 const slug = (s) => String(s).toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const packName = (f, plan) => 'kapitanat-film-' + slug(f.port.name).slice(0, 24) + '-' + f.shipKey + '-' + mmss(plan.start) + '-' + mmss(plan.end);
+export const packNameSeries = (f, plan) => 'kapitanat-film-' + slug(f.port.name).slice(0, 24) + '-' + f.shipKey + '-calosc-x' + Math.round(plan.reqSpeed);
 
 // Plik sceny (scene.json): wszystko, co gra wie o klipie. Układ świata: północ, wschód [m] w układzie portu, wysokość nad wodą [m]; kurs i kąty w stopniach.
 export function sceneJson(o) {
@@ -246,10 +311,57 @@ export function readmeText(o) {
   L.push('     wklej prompt.txt (część pozytywna i negatywna), ustaw wymiary i liczbę klatek jak w tym klipie. Opcjonalnie rgb.webm albo wygenerowany obraz jako obraz odniesienia.');
   L.push('  2. Usługi w chmurze (Runway, Luma, Kling…): zwykle potrzebują MP4. Konwersja: ffmpeg -i rgb.webm -c:v libx264 -pix_fmt yuv420p -crf 14 rgb.mp4');
   L.push('     (to samo dla depth.webm). Do trybu „obraz na wideo” użyj first_frame.png i prompt.txt.');
-  L.push('  3. Dłuższy film: wyeksportuj kolejne fragmenty (okno eksportu samo przesuwa początek o długość poprzedniego), wygeneruj każdy osobno i sklej.');
-  L.push('     Dla ciągłości ostatnią klatkę wygenerowanego odcinka użyj jako pierwszej klatki następnego.', '');
+  L.push('  3. Dłuższy film: w oknie eksportu wybierz „Całość manewru” (gra sama pocina zapis na odcinki, da skrypt sklejania i instrukcję ciągłości) albo eksportuj kolejne fragmenty');
+  L.push('     (okno samo przesuwa początek o długość poprzedniego), wygeneruj każdy osobno i sklej. Dla ciągłości ostatnią klatkę wygenerowanego odcinka użyj jako pierwszej klatki następnego.', '');
   L.push('WAŻNE: wymiary i liczba klatek mają pasować do ustawień generowania (Wan: wymiary podzielne przez 16, liczba klatek 4n+1; LTX: 32 i 8n+1).');
   if (!hasVideo) L.push('Ta przeglądarka nie potrafi kodować wideo (WebCodecs), więc zamiast plików .webm są klatki PNG. Wideo złożysz tak: ffmpeg -framerate ' + fmt.fps + ' -i frames_rgb/%04d.png -c:v libx264 -pix_fmt yuv420p rgb.mp4');
+  return L.join('\n') + '\n';
+}
+
+export function readmeSeries(o) {
+  const { name, plan, fmt, hasVideo, hasDepth, hasPng, digits } = o, L = [], f1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ','), sp = f1(plan.adjusted ? plan.speed : plan.reqSpeed), O = plan.O, segs = plan.segs;
+  const dn = (s) => segDirName(s.n, digits), last = segs[segs.length - 1];
+  L.push('PACZKA DO FILMU, CAŁY MANEWR: ' + name, '');
+  L.push('To jest cały manewr z powtórki w grze Kapitanat, pocięty na odcinki. Modele wideo (Wan, LTX) robią za jednym razem tylko kilka sekund (tu: ' + fmt.frames + ' klatek = ' + f1(fmt.frames / fmt.fps) + ' s),');
+  L.push('więc film powstaje w kawałkach, które na końcu sklejasz. Gra niczego nie wysyła ani nie zna żadnego modelu: sam wybierasz, gdzie to uruchomić (własny serwer z ComfyUI albo usługa w chmurze).', '');
+  L.push('Film: ' + fmt.w + '×' + fmt.h + ', ' + fmt.fps + ' kl./s, ' + plan.frames + ' klatek = ' + f1(plan.dur) + ' s. Pokazuje manewr od ' + mmss(plan.start) + ' do ' + mmss(plan.end) + ' czasu powtórki (' + Math.round(plan.len) + ' s) w tempie ×' + sp + ' (1 s filmu = ' + sp + ' s manewru).');
+  L.push('Podział: ' + plan.K + (plan.K === 1 ? ' odcinek' : plan.K < 5 ? ' odcinki' : ' odcinków') + (plan.K > 1 ? ' (po ' + plan.N + ' klatek' + (last.frames !== plan.N ? ', ostatni ' + last.frames : '') + '); każdy następny zaczyna się ' + O + (O === 1 ? ' klatkę' : ' klatek') + ' przed końcem poprzedniego (zakładka).' : '.'), '');
+  L.push('ZAWARTOŚĆ');
+  L.push('  ' + dn(segs[0]) + '/ … ' + dn(last) + '/   po jednym katalogu na odcinek, w nim:');
+  if (hasVideo) L.push('      rgb.webm          klip z makiety (kolory jak w grze, bez linii siatki i znaczników celu)');
+  if (hasDepth && hasVideo) L.push('      depth.webm        ten sam ruch jako mapa głębi: bliżej = jaśniej, tło = czerń. Tym sterujesz modelem (ControlNet, VACE, IC-LoRA „depth”)');
+  L.push('      first_frame.png   pierwsza klatka odcinka');
+  L.push('      prompt.txt        opis sceny po angielsku (taki sam we wszystkich odcinkach, zmienia się tylko to, co się dzieje: holowniki, liny, postój)');
+  if (hasPng) L.push('      frames_rgb/, frames_depth/   te same klatki jako PNG (0001.png…)');
+  if (hasVideo) L.push('  calosc/rgb.webm' + (hasDepth ? ', calosc/depth.webm' : '') + '   cały film jednym klipem (podgląd; dla modeli, które przyjmą dłuższy klip)');
+  L.push('  sklej.sh, sklej.bat, sklej-graf.txt   sklejanie wygenerowanych odcinków (ffmpeg)');
+  L.push('  prompt.txt        opis sceny dla całości (gdyby odcinki miały mieć dokładnie ten sam)');
+  L.push('  scene.json        dane: tabela odcinków, statek, port, wiatr, tor kamery i statku w każdej klatce, zakres głębi w metrach (jeden dla wszystkich odcinków, więc jasności się zgadzają)', '');
+  L.push('TABELA ODCINKÓW (klatki filmu liczone od 1, czas od początku powtórki)');
+  for (const s of segs) L.push('  ' + dn(s) + '   klatki ' + (s.start + 1) + '–' + (s.end + 1) + '   manewr ' + mmss(s.t0) + '–' + mmss(s.t1) + (s.overlapPrev ? '   (zakładka z poprzednim: ' + s.overlapPrev + ' kl.)' : ''));
+  L.push('', 'JAK TO ZROBIĆ (skrót; pełna instrukcja: docs/eksport-do-filmu.md w repozytorium gry)');
+  L.push('  1. Wszystkie odcinki generuj tak samo: ten sam model i szablon, TEN SAM seed (np. 12345), te same wymiary i liczba klatek (' + fmt.w + '×' + fmt.h + ', ' + plan.N + ' kl.), ten sam prompt. Wtedy statek, woda i światło mają szansę wyglądać jednakowo.');
+  L.push('  2. Odcinek 1: wczytaj ' + dn(segs[0]) + '/depth.webm jako wideo sterujące (ComfyUI: szablon „Wan VACE: Control Video”, „LTX-2: Depth to Video” albo „Wan 2.2 Fun Control”),');
+  L.push('     wklej prompt z ' + dn(segs[0]) + '/prompt.txt i ustaw wymiary oraz liczbę klatek jak w odcinku.');
+  if (plan.K > 1) {
+    const off = (O - 1) * plan.speed / plan.fps;
+    L.push('  3. Ciągłość (odcinek 2, 3, …): kolejny odcinek ma zaczynać się tam, gdzie skończył się poprzedni.');
+    L.push('     a) Model z obrazem początkowym (obraz na wideo): ostatnią klatkę WYGENEROWANEGO odcinka N wstaw jako pierwszą klatkę odcinka N+1, a sterowanie weź z depth.webm odcinka N+1.' + (O > 1 ? ' Sterowanie N+1 zaczyna się o ' + (O - 1) + ' kl. wcześniej niż ta klatka' + (off > 3 ? ' (to ok. ' + f1(off) + ' s manewru; przy tym tempie może być widoczne, wtedy wybierz zakładkę 1 klatka)' : off > 0.05 ? ' (to ok. ' + f1(off) + ' s manewru; zwykle niewidoczne)' : '') + '.' : ' Przy zakładce 1 klatka ta ostatnia klatka dokładnie odpowiada pierwszej klatce sterowania.'));
+    if (O > 1) L.push('        Chcesz zgodności co do klatki? Wyeksportuj ponownie z zakładką 1 klatka: ostatnia klatka odcinka N jest wtedy pierwszą klatką sterowania N+1.');
+    L.push('     b) Model, który przyjmuje kilka klatek początkowych (np. VACE „extend”, LTX z kilkoma klatkami): wstaw ostatnie ' + O + ' kl. odcinka N jako pierwsze ' + O + ' kl. odcinka N+1; te klatki pokazują dokładnie te same chwile co sterowanie.');
+    L.push('  4. Sklejanie: zapisz wygenerowane odcinki jako wygenerowane/' + dn(segs[0]) + '.mp4, ' + dn(segs[1] || segs[0]) + '.mp4, … i uruchom ./sklej.sh (Linux, macOS, Git Bash) albo sklej.bat (Windows). Potrzebny jest ffmpeg.');
+    L.push('     Skrypt przenika zakładkę (xfade), wyrównuje rozmiar i tempo (jeśli model dał inne wymiary, skaluje do ' + fmt.w + '×' + fmt.h + ') i zapisuje film.mp4 (' + plan.frames + ' klatek).');
+    if (hasVideo) L.push('     Sprawdzenie bez modelu: ./sklej.sh --test skleja klipy rgb.webm z tej paczki do test-rgb.mp4 i powinien dać ' + plan.frames + ' klatek, jak calosc/rgb.webm.');
+    L.push('  5. Usługi w chmurze zwykle chcą MP4: ffmpeg -i ' + dn(segs[0]) + '/depth.webm -c:v libx264 -pix_fmt yuv420p -crf 14 ' + dn(segs[0]) + '/depth.mp4 (to samo dla pozostałych odcinków i dla rgb.webm).');
+  } else {
+    L.push('  3. Cały manewr mieści się w jednym odcinku, więc nic nie trzeba sklejać.');
+    L.push('  4. Usługi w chmurze zwykle chcą MP4: ffmpeg -i ' + dn(segs[0]) + '/depth.webm -c:v libx264 -pix_fmt yuv420p -crf 14 ' + dn(segs[0]) + '/depth.mp4');
+  }
+  L.push('', 'UWAGI');
+  L.push('  - Tempo ×' + sp + ': statek na filmie płynie ' + sp + ' razy szybciej niż w rzeczywistości, jak na filmach szkoleniowych. Wodę, fale i światło maluje model.');
+  L.push('  - Pracy jest ' + plan.K + ' × generowanie odcinka (czas jednego zależy od Twojego GPU i modelu). Najpierw sprawdź na jednym odcinku, czy wygląd Ci odpowiada.');
+  L.push('  - WAŻNE: wymiary i liczba klatek mają pasować do ustawień generowania (Wan: wymiary podzielne przez 16, liczba klatek 4n+1; LTX: 32 i 8n+1).');
+  if (!hasVideo) L.push('  - Ta przeglądarka nie potrafi kodować wideo (WebCodecs), więc zamiast plików .webm są klatki PNG w katalogach odcinków (np. ffmpeg -framerate ' + fmt.fps + ' -i ' + dn(segs[0]) + '/frames_depth/%04d.png -c:v libx264 -pix_fmt yuv420p depth.mp4). Tryb sklej.sh --test jest wtedy niedostępny.');
   return L.join('\n') + '\n';
 }
 
@@ -289,6 +401,12 @@ const pad4 = (i) => String(i).padStart(4, '0');
 export function estimateSize(fmt, { depth, png }) {
   const bps = fmt.w * fmt.h * fmt.fps * 0.8, vid = bps * (fmt.frames / fmt.fps) / 8, pngs = fmt.w * fmt.h * 0.45 * fmt.frames;
   return Math.round(vid * (depth ? 2 : 1) + (png ? pngs * (depth ? 2 : 1) : 0) + 60 * 1024);
+}
+
+// To samo dla całości: odcinki (z zakładkami kodowanymi dwa razy) plus cały film jednym klipem.
+export function estimateSeries(plan, fmt, { depth, png }) {
+  const per = fmt.w * fmt.h * 0.1, segF = plan.segs.reduce((a, s) => a + s.frames, 0), d = depth ? 2 : 1;
+  return Math.round(per * (segF + plan.frames) * d + (png ? fmt.w * fmt.h * 0.45 * segF * d : 0) + (120 + 4 * plan.K) * 1024);
 }
 
 // ---------- potok: render klatek → kodowanie → ZIP ----------
@@ -332,11 +450,80 @@ export async function buildPackage(o) {
   if (vA) { out.push({ name: dir + 'rgb.webm', data: await vA.finish() }); names.rgb = 'rgb.webm'; }
   if (vB) { out.push({ name: dir + 'depth.webm', data: await vB.finish() }); names.depth = 'depth.webm'; }
   out.push({ name: dir + 'first_frame.png', data: first }, ...files);
-  const ff = { ...f, clip }, prompt = buildPrompt({ ...ff, camera: { mode: camMode, pitchDeg: ctl.cam.pitch * 180 / Math.PI } });
+  const ff = { ...f, clip, speed: plan.speed }, prompt = buildPrompt({ ...ff, camera: { mode: camMode, pitchDeg: ctl.cam.pitch * 180 / Math.PI } });
   const info = { rgb: names.rgb, depth: names.depth, first_frame: 'first_frame.png', prompt: 'prompt.txt', scene: 'scene.json', frames_rgb: wantPng ? 'frames_rgb/' : null, frames_depth: wantPng && wantDepth ? 'frames_depth/' : null };
   const scene = sceneJson({ f: ff, plan, fmt, prompt, files: info, cams: { poses: ep.poses.map((q) => ({ pos: [+(-q.pos[2]).toFixed(2), +q.pos[0].toFixed(2), +q.pos[1].toFixed(2)], target: [+(-q.target[2]).toFixed(2), +q.target[0].toFixed(2), +q.target[1].toFixed(2)] })), times, fov: ep.fov },
     ship: track, depth: wantDepth ? { near: ep.near, far: ep.far, file: names.depth } : null, look: o.look, dark: night, codec, camMode, orbitDeg, relStart: plan.start - rel0, version: o.version, fit: o.fit == null ? null : o.fit, created: (o.now || new Date()).toISOString() });
   out.push({ name: dir + 'prompt.txt', data: TE.encode(promptText(prompt, fmt, plan)) }, { name: dir + 'scene.json', data: TE.encode(JSON.stringify(scene, null, 1)) },
     { name: dir + 'README.txt', data: TE.encode(readmeText({ name, plan: planRel, fmt, hasVideo: !!codec, hasDepth: wantDepth, hasPng: wantPng, codec })) });
   return { name, zip: zipStore(out, o.now || new Date()), files: out.map((x) => x.name), scene, codec, prompt };
+}
+
+// ---------- potok całości: odcinki → ZIP ----------
+// Każdą klatkę filmu rysujemy raz (kolor i głębia) i kodujemy do wszystkich odcinków, w których leży (zakładki), oraz do klipu całości. Kamera i zakres głębi są liczone raz dla całego filmu,
+// więc odcinki mają jednakowe jasności głębi. Gotowe pliki odkładamy do Blobów od razu po odcinku, a ZIP składa się z kawałków, więc długi manewr nie wymaga jednego wielkiego bufora.
+// o: jak w buildPackage, ale `plan` z planSeries; progress(done, total, nrOdcinka). Zwraca { name, blob, size, files, scene, codec, prompt, segments }.
+export async function buildSeries(o) {
+  const { ctl, R, rec, fmt, plan, f } = o, { w, h } = fmt, F = plan.frames, camMode = o.camMode || 'follow', orbitDeg = o.orbitDeg == null ? 60 : o.orbitDeg;
+  const mk = o.mk || (() => document.createElement('canvas')), progress = o.progress || (() => {}), cancelled = o.cancelled || (() => false);
+  const wantDepth = o.depth !== false, bitrate = Math.max(2e6, Math.min(40e6, Math.round(w * h * fmt.fps * 0.8)));
+  const codec = await webmCodec(w, h, fmt.fps, bitrate), wantPng = !!o.png || !codec, ss = w * h <= 1100000 ? 2 : 1;
+  const times = frameTimes(plan), rel0 = R.recStart(rec), planRel = { ...plan, start: plan.start - rel0, end: plan.end - rel0, segs: plan.segs.map((s) => ({ ...s, t0: s.t0 - rel0, t1: s.t1 - rel0 })) };
+  const name = packNameSeries(f, plan), dir = name + '/', digits = segDigits(plan), dn = (s) => segDirName(s.n, digits) + '/';
+  const mkc = () => { const c = mk(); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return { c, g }; };
+  const A = mkc(), B = wantDepth ? mkc() : null, gl = ctl.renderer.domElement, t0perf = performance.now();
+  const entry = (nm, data) => ({ name: nm, blob: new Blob([data]), size: data.length, crc: crc32(data) });
+  const segFacts = plan.segs.map((s) => clipFacts(R, rec, times.subarray(s.start, s.start + s.frames))), clip = clipFacts(R, rec, times);
+  const sinks = [], mkSink = () => { const k = codec ? videoSink(codec, w, h, fmt.fps, bitrate) : null; if (k) sinks.push(k); return k; };
+  const wA = mkSink(), wB = wantDepth ? mkSink() : null;
+  const S = plan.segs.map((s) => ({ s, a: null, b: null })), body = [], track = [], p = {};
+  let ep = null; const night = f.tod === 'night';
+  ctl.exportBegin({ w, h, ss, dark: night, css: o.css });
+  try {
+    ep = ctl.exportPlan(times, { mode: camMode, orbitRad: orbitDeg * Math.PI / 180, fit: o.fit == null ? null : o.fit });
+    for (let i = 0; i < F; i++) {
+      if (cancelled()) throw new Error('cancelled');
+      ctl.exportFrame({ t: times[i], pose: ep.poses[i], pass: 'rgb' });
+      A.g.drawImage(gl, 0, 0, w * ss, h * ss, 0, 0, w, h);
+      if (wantDepth) { ctl.exportFrame({ t: times[i], pose: ep.poses[i], pass: 'depth', near: ep.near, far: ep.far }); B.g.drawImage(gl, 0, 0, w * ss, h * ss, 0, 0, w, h); }
+      R.poseAt(rec, times[i], p);
+      track.push({ i, t: +times[i].toFixed(2), north_m: +p.x.toFixed(2), east_m: +p.y.toFixed(2), heading_deg: +(((p.psi * 180 / Math.PI) % 360 + 360) % 360).toFixed(1), speed_kn: +(Math.hypot(p.u, p.v) / 0.514444).toFixed(2), rudder_deg: +(p.rud * 180 / Math.PI).toFixed(1), engine: +p.nu.toFixed(2) });
+      const act = S.filter((q) => i >= q.s.start && i <= q.s.end);
+      let pa = null, pb = null;
+      const getA = async () => pa || (pa = await pngOf(A.c)), getB = async () => pb || (pb = await pngOf(B.c));
+      for (const q of act) {
+        const j = i - q.s.start, d = dn(q.s);
+        if (j === 0) { q.a = mkSink(); q.b = wantDepth ? mkSink() : null; body.push(entry(d + 'first_frame.png', await getA())); }
+        if (q.a) { await q.a.add(A.c, j); if (q.b) await q.b.add(B.c, j); }
+        if (wantPng) { body.push(entry(d + 'frames_rgb/' + pad4(j + 1) + '.png', await getA())); if (wantDepth) body.push(entry(d + 'frames_depth/' + pad4(j + 1) + '.png', await getB())); }
+      }
+      if (wA) { await wA.add(A.c, i); if (wB) await wB.add(B.c, i); }
+      for (const q of act) if (i === q.s.end) {                                                // odcinek skończony: zamknij pliki i odłóż do Blobów
+        if (q.a) body.push(entry(dn(q.s) + 'rgb.webm', await q.a.finish())); if (q.b) body.push(entry(dn(q.s) + 'depth.webm', await q.b.finish()));
+      }
+      progress(i + 1, F, act.length ? act[act.length - 1].s.n : plan.K);
+      await yieldUi();
+    }
+  } catch (e) { for (const k of sinks) k.abort(); throw e; } finally { ctl.exportEnd(); }
+  const head = [];
+  if (wA) head.push(entry(dir + 'calosc/rgb.webm', await wA.finish())); if (wB) head.push(entry(dir + 'calosc/depth.webm', await wB.finish()));
+  const camera = { mode: camMode, pitchDeg: ctl.cam.pitch * 180 / Math.PI }, ff = { ...f, clip, speed: plan.speed }, prompt = buildPrompt({ ...ff, camera });
+  const segEntries = [];
+  for (const q of S) {
+    const sp = buildPrompt({ ...f, clip: segFacts[q.s.n - 1], speed: plan.speed, camera });
+    segEntries.push({ name: dir + dn(q.s) + 'prompt.txt', data: TE.encode(promptText(sp, fmt, { frames: q.s.frames, dur: q.s.frames / fmt.fps })) });
+  }
+  const files = { rgb: wA ? 'calosc/rgb.webm' : null, depth: wB ? 'calosc/depth.webm' : null, first_frame: 'odcinek-NN/first_frame.png', prompt: 'prompt.txt', scene: 'scene.json', frames_rgb: wantPng ? 'odcinek-NN/frames_rgb/' : null, frames_depth: wantPng && wantDepth ? 'odcinek-NN/frames_depth/' : null };
+  const scene = sceneJson({ f: ff, plan, fmt, prompt, files, cams: { poses: ep.poses.map((q) => ({ pos: [+(-q.pos[2]).toFixed(2), +q.pos[0].toFixed(2), +q.pos[1].toFixed(2)], target: [+(-q.target[2]).toFixed(2), +q.target[0].toFixed(2), +q.target[1].toFixed(2)] })), times, fov: ep.fov },
+    ship: track, depth: wantDepth ? { near: ep.near, far: ep.far, file: files.depth } : null, look: o.look, dark: night, codec, camMode, orbitDeg, relStart: plan.start - rel0, version: o.version, fit: o.fit == null ? null : o.fit, created: (o.now || new Date()).toISOString() });
+  scene.series = { segments: planRel.segs.map((s) => ({ n: s.n, dir: segDirName(s.n, digits), film_frame_first: s.start, film_frame_last: s.end, frames: s.frames, overlap_with_previous_frames: s.overlapPrev,
+      sim_start_s: +(s.t0 + rel0).toFixed(2), sim_end_s: +(s.t1 + rel0).toFixed(2), replay_start_s: +s.t0.toFixed(2), replay_end_s: +s.t1.toFixed(2), files: { rgb: codec ? 'rgb.webm' : null, depth: codec && wantDepth ? 'depth.webm' : null, first_frame: 'first_frame.png', prompt: 'prompt.txt' } })),
+    segment_frames: plan.N, overlap_frames: plan.O, total_film_frames: F, requested_speed: plan.reqSpeed, effective_speed: +plan.speed.toFixed(4),
+    stitch: { script_sh: 'sklej.sh', script_bat: 'sklej.bat', filter_graph: 'sklej-graf.txt', method: 'xfade: przesunięcie = film_frame_first / fps, czas przenikania = overlap_with_previous_frames / fps' } };
+  const top = [{ name: dir + 'README.txt', data: TE.encode(readmeSeries({ name, plan: planRel, fmt, hasVideo: !!codec, hasDepth: wantDepth, hasPng: wantPng, digits })) },
+    { name: dir + 'prompt.txt', data: TE.encode(promptText(prompt, fmt, { frames: F, dur: plan.dur })) }, { name: dir + 'scene.json', data: TE.encode(JSON.stringify(scene, null, 1)) },
+    ...Object.entries(stitchFiles(plan)).map(([k, v]) => ({ name: dir + k, data: TE.encode(v) }))];
+  const all = [...top, ...head, ...body.map((e) => ({ ...e, name: dir + e.name })), ...segEntries];
+  const z = zipParts(all, o.now || new Date());
+  return { name, blob: new Blob(z.parts, { type: 'application/zip' }), size: z.size, files: all.map((x) => x.name), scene, codec, prompt, segments: plan.K, ms: performance.now() - t0perf };
 }

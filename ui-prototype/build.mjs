@@ -25,6 +25,7 @@ const wrapMod = (file) => {          // moduł z `export` owinięty w funkcję z
 };
 const out = tpl.replace('/*@@CORE@@*/', () => core).replace('/*@@PRESTIGE@@*/', () => prestige).replace('/*@@MISSIONS@@*/', () => missions).replace('/*@@VOYAGES@@*/', () => wrapMod('./voyages.mjs')).replace('/*@@ART@@*/', () => wrapMod('./art.mjs'))
   .replace('/*@@UNLOCKS@@*/', () => wrapMod('./unlocks.mjs'))
+  .replace('/*@@TUGS@@*/', () => wrapMod('./tugs.mjs'))
   .replace('/*@@REPLAY@@*/', () => wrapMod('./replay.mjs')).replace('/*@@REPLAY3D@@*/', () => wrapMod('./replay3d.mjs'))
   .replace('/*@@IND@@*/', () => json(new URL('../ship-sim-prototype/ship-indicators.json', dir).pathname)).replace('/*@@DIFF@@*/', () => json(new URL('./world/difficulty.json', dir).pathname)).replace('/*@@CALIB@@*/', () => json(calibPath))
   .replace('/*@@VESSELS@@*/', () => json(new URL('./world/vessels.json', dir).pathname)).replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));

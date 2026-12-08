@@ -200,7 +200,8 @@ export const tugEffAt = (V) => clamp((3.6 - V) / 1.6, 0, 1);
 export const thrusterEffAt = (u) => 1 / (1 + Math.pow(u / 2.0, 2));
 
 // ---------- jeden krok fizyki ----------
-// ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
+// ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp,k}] }
+// k (domyślnie 1): mnożnik siły holownika od sposobu pracy (pchanie 1, ciągnięcie na linie mniej, brak miejsca 0); wylicza go gra (ui-prototype/tugs.mjs).
 export function step(s, ship, ctl, env, dt) {
   const { L, B, T } = ship;
   // 1) maszyna: ograniczona szybkość zmian; FPP przy nawrocie musi zatrzymać obroty i odczekać
@@ -303,7 +304,7 @@ export function step(s, ship, ctl, env, dt) {
     const eff = tugEffAt(V);
     for (let i = 0; i < ctl.tugs.length; i++) {
       const tg = ctl.tugs[i];
-      const pc = clamp(tg.p, -1, 1) * tg.bp * eff;
+      const pc = clamp(tg.p, -1, 1) * tg.bp * eff * (tg.k ?? 1);
       const prev = s.tugF[i] ?? 0;
       const f = prev + (pc - prev) * (1 - Math.exp(-dt / 12));
       s.tugF[i] = f;

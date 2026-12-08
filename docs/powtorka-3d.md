@@ -12,7 +12,7 @@ Pozostałe dwa wyglądy zostają w grze: użytkownik przełącza je w nakładce 
 ## Jak to działa
 
 1. **Zapis.** Od załadowania scenariusza (też „Od nowa”) gra zapisuje stan statku gracza co 0,1 s czasu symulacji: pozycję, kurs, prędkości wzdłużną i poprzeczną,
-   obrót, ster, obroty maszyny, holowniki dziobowy i rufowy, ciąg steru dziobowego (12 liczb na próbkę). Ruch na wodzie (NPC) zapisuje się co 0,2 s, liny cumownicze
+   obrót, ster, obroty maszyny, holowniki dziobowy i rufowy, ciąg steru dziobowego (12 liczb na próbkę, od 2026-12-08 22: dochodzą po 5 kanałów na rząd holowników, zob. [holowniki.md](holowniki.md)). Ruch na wodzie (NPC) zapisuje się co 0,2 s, liny cumownicze
    (punkty zaczepienia, napięcie) co 0,5 s, a zdarzenia (np. kontakt) osobno. To **stany, nie ponowne liczenie fizyki**, więc powtórka jest dokładna co do metra
    i niezależna od przyszłych zmian modelu.
 2. **Cofnięcie czasu** (`rewind`) ścina zapis do chwili cofnięcia, więc powtórka pokazuje tylko to, co naprawdę zostało. Zapis rośnie dalej bez dziur.

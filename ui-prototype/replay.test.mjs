@@ -52,7 +52,7 @@ const mk = (t) => ({ t, x: 100, y: 5 * t, psi: Math.PI / 2, u: 5, v: 0, r: 0, ru
   ok(R.recEnd(rec) > 4.9, 'zapis idzie dalej po cofnięciu');
   const T = rec.a.length; ok(T > 0, 'bufor');
   // brak podwójnych próbek: czasy rosnące
-  let mono = true; for (let i = 1; i < rec.n; i++) if (!(rec.a[i * 12] > rec.a[(i - 1) * 12])) mono = false;
+  let mono = true; for (let i = 1; i < rec.n; i++) if (!(rec.a[i * R.K] > rec.a[(i - 1) * R.K])) mono = false;
   ok(mono, 'czasy próbek ściśle rosnące po cofnięciu');
 }
 { // koniec przebiegu: ostatnia próbka w chwili zaliczenia
@@ -94,13 +94,27 @@ const mk = (t) => ({ t, x: 100, y: 5 * t, psi: Math.PI / 2, u: 5, v: 0, r: 0, ru
   const rec = R.newRec(); let t = 0;
   for (let k = 0; k < 1500 * 60; k++) { t += 1 / 60; R.recSample(rec, { t, x: 0, y: 0, psi: 0, u: 0, v: 0, r: 0 }, {}); }
   ok(Math.abs(rec.n - 15000) <= 2, 'w 1500 s równo 15000 próbek: ' + rec.n);
-  let worst = 0; for (let i = 2; i < rec.n; i++) worst = Math.max(worst, Math.abs(rec.a[i * 12] - rec.a[(i - 1) * 12] - 0.1));
+  let worst = 0; for (let i = 2; i < rec.n; i++) worst = Math.max(worst, Math.abs(rec.a[i * R.K] - rec.a[(i - 1) * R.K] - 0.1));
   ok(worst < 0.02, 'odstępy między próbkami 0,1 s ±0,02: ' + worst);
 }
 { // wzrost bufora i limit czasu
   const rec = R.newRec();
   for (let k = 0; k < 5000; k++) R.recSample(rec, mk(k * 0.1), {});
-  ok(rec.n === 5000 && rec.a.length >= 5000 * 12, 'bufor rośnie');
+  ok(rec.n === 5000 && rec.a.length >= 5000 * R.K, 'bufor rośnie');
   ok(!R.recSample(rec, mk(R.RC.MAX_T + 5), {}) && rec.over, 'po limicie czasu zapis się zatrzymuje');
+}
+{ // holowniki: pozycja, obrót, przezroczystość i lina grupy w próbce (dziób i rufa), interpolacja, brak grupy = zera
+  const rec = R.newRec(), out = {};
+  R.recSample(rec, mk(0), { tugBow: 0.5, tp: [[1, -30, 57, 1.5, 0], null] });
+  R.recSample(rec, mk(0.1), { tugBow: 0.5, tp: [[0.5, -10, 60, 0.5, 1], [0.2, 20, -57, -1, 0.5]] });
+  ok(rec.n === 2 && R.K === 22 && R.CH.tg1 - R.CH.tg0 === R.TG_N, 'dwie próbki, dwa rzędy po pięć kanałów');
+  let p = R.poseAt(rec, 0, out);
+  ok(p.tg[0].vis === 1 && p.tg[0].lat === -30 && p.tg[0].lon === 57 && p.tg[0].hd === 1.5 && p.tg[0].ln === 0, 'dziób: wartości z próbki');
+  ok(p.tg[1].vis === 0 && p.tg[1].lat === 0, 'brak rzędu rufowego: zera');
+  p = R.poseAt(rec, 0.05, out);
+  near(p.tg[0].vis, 0.75, 1e-9, 'interpolacja przezroczystości'); near(p.tg[0].lat, -20, 1e-9, 'interpolacja położenia poprzecznego'); near(p.tg[0].hd, 1, 1e-9, 'interpolacja kursu holownika'); near(p.tg[0].ln, 0.5, 1e-9, 'interpolacja liny');
+  near(p.tg[1].vis, 0.1, 1e-9, 'rufa: przezroczystość'); ok(p.tg === out.tg, 'obiekt wyniku jest używany ponownie');
+  R.recTrunc(rec, 0.04);
+  ok(rec.n === 1, 'cofnięcie ścina także kanały holowników');
 }
 console.log('replay.test.mjs: ' + n + ' sprawdzeń OK');

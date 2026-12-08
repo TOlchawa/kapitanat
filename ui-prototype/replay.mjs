@@ -5,8 +5,12 @@
 
 export const RC = { DT: 0.1, NDT: 0.2, MAX_T: 3 * 3600, EPS: 1e-6 };     // EPS: tolerancja siatki czasu (suma kroków 1/60 s ma błąd rzędu 1e-10 po kilku minutach)
 // kanały próbki statku gracza (tablica płaska o kroku K)
-export const CH = { t: 0, x: 1, y: 2, psi: 3, u: 4, v: 5, r: 6, rud: 7, nu: 8, tb: 9, ts: 10, thr: 11 };
-const K = 12;
+// Od 2026-12-08 po nastawach tb, ts, thr idzie po pięć liczb na rząd holowników (dziób od 12, rufa od 17): przezroczystość, położenie poprzeczne i wzdłużne środka grupy w układzie statku [m],
+// kurs holownika względem statku [rad] i przezroczystość liny (stan z tugs.mjs: wygaszony albo bez miejsca = 0, ciągnący ma linę).
+export const CH = { t: 0, x: 1, y: 2, psi: 3, u: 4, v: 5, r: 6, rud: 7, nu: 8, tb: 9, ts: 10, thr: 11, tg0: 12, tg1: 17 };
+export const TG_N = 5;
+const K = 22;
+export { K };
 
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
@@ -15,7 +19,8 @@ export function newRec(meta = {}) {
   return { meta, n: 0, a: new Float64Array(K * 1024), next: 0, nextN: 0, npc: new Map(), ev: [], lines: [], over: false, done: false, result: null, lnLast: -1e9, lnCnt: 0 };
 }
 
-// Próbka statku gracza. s: stan z sim.mjs (x, y, psi, u, v, r, rudder, nu, t), c: nastawy poleceń (tugBow, tugStern, thr: −1…1).
+// Próbka statku gracza. s: stan z sim.mjs (x, y, psi, u, v, r, rudder, nu, t), c: nastawy poleceń (tugBow, tugStern, thr: −1…1) i opcjonalnie tp: [dziób, rufa],
+// każdy [vis, lat, lon, hd, ln] albo null (statek nie ma holowników w tej grupie).
 // Zapisujemy co RC.DT s czasu symulacji (na granicy kroku fizyki, więc czasy są równe co do 1/60 s), pierwsza próbka od razu.
 export function recSample(rec, s, c = {}) {
   if (!rec || rec.over || rec.done) return false;
@@ -28,6 +33,7 @@ function push(rec, s, c) {
   const o = rec.n * K, a = rec.a;
   a[o] = s.t; a[o + 1] = s.x; a[o + 2] = s.y; a[o + 3] = s.psi; a[o + 4] = s.u; a[o + 5] = s.v; a[o + 6] = s.r;
   a[o + 7] = s.rudder || 0; a[o + 8] = s.nu || 0; a[o + 9] = c.tugBow || 0; a[o + 10] = c.tugStern || 0; a[o + 11] = c.thr || 0;
+  for (let g = 0; g < 2; g++) { const q = c.tp && c.tp[g]; for (let k = 0; k < TG_N; k++) a[o + 12 + g * TG_N + k] = q ? q[k] : 0; }
   rec.n++;
   rec.next = (Math.floor(s.t / RC.DT + RC.EPS) + 1) * RC.DT;
   return true;
@@ -102,6 +108,8 @@ export function poseAt(rec, t, out = {}) {
   out.x = mix(1); out.y = mix(2); out.psi = a[i + 3] + wrapPi(a[j + 3] - a[i + 3]) * f;
   out.u = mix(4); out.v = mix(5); out.r = mix(6); out.rud = mix(7); out.nu = mix(8);
   out.tb = a[i + 9] + (a[j + 9] - a[i + 9]) * f; out.ts = a[i + 10] + (a[j + 10] - a[i + 10]) * f; out.thr = a[i + 11] + (a[j + 11] - a[i + 11]) * f;
+  const tg = out.tg || (out.tg = [{}, {}]);                   // holowniki: [dziób, rufa] = { vis, lat, lon, hd, ln }
+  for (let g = 0; g < 2; g++) { const q = tg[g], b = 12 + g * TG_N; q.vis = mix(b); q.lat = mix(b + 1); q.lon = mix(b + 2); q.hd = mix(b + 3); q.ln = mix(b + 4); }
   out.i = lo;
   return out;
 }

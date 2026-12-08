@@ -136,6 +136,9 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 .fbar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
 .force.off{opacity:.55}
 .force[data-off]{opacity:.4}
+.force[data-mode="pull"] .force-h strong::after{content:" · na linie";font-weight:400;color:var(--assist)}
+.force[data-mode="none"] .force-h strong::after{content:" · brak miejsca";font-weight:400;color:var(--danger)}
+.force[data-mode="none"]:not([data-off]){opacity:.6}
 .zero{height:22px;padding:0 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;font-size:12px}
 
 /* ---- wiatr ---- */
@@ -176,6 +179,10 @@ details.why li::marker{color:var(--accent)}
 .trow{transition:opacity .4s}
 .trow[data-off]{opacity:.16}
 .trow[data-off],.trow[data-off] .tbtn{pointer-events:none}
+/* tryb pracy holownika: ciągnie na linie (przerywana kreska pod wartością) albo nie ma dla niego miejsca (wartość przekreślona, rząd przygaszony, ale przyciski działają, żeby można było zmienić stronę) */
+.trow[data-mode="pull"] .tbtn.tmid{border-bottom:3px dashed var(--assist)}
+.trow[data-mode="none"]:not([data-off]){opacity:.5}
+.trow[data-mode="none"] .tbtn.tmid .tv{text-decoration:line-through}
 @media (prefers-reduced-motion:reduce){.trow{transition:none}}
 :root[data-touch="on"] .panel{bottom:calc(var(--panel-b,var(--touch-b,0px)) + 2px)}   /* panel stoi nad przyciskami, a gdy są rzędy pomocy bocznej, to nad nimi */
 :root[data-tb="beside"] .berth{bottom:max(8px,env(safe-area-inset-bottom,0px));left:var(--tpl,0px);right:auto;width:min(308px,calc(100% - var(--tpl,0px) - var(--tpr,0px)))}
@@ -1018,6 +1025,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <ul>
       <li>Przycisk z krzyżakiem przy mapie (albo <kbd>K</kbd>) włącza półprzezroczyste przyciski przy dolnej krawędzi: po lewej ster (lewo, prosto, prawo), po prawej maszyna (wstecz, stop, naprzód). Panel sterowania się wtedy chowa.</li>
       <li>Jeśli statek ma ster dziobowy albo holowniki, <b>tuż nad przyciskami maszyny</b> (w prawym dolnym rogu mapy) pojawiają się rzędy: ster dziobowy, holownik dziobowy i holownik rufowy. Każdy rząd to lewo, wartość i prawo: dotknięcie zmienia nastawę o 25 %, przytrzymanie dociąga, a środkowy przycisk zeruje. Rzędy są tylko dla tych urządzeń, które statek ma.</li>
+      <li><b>Holowniki są na rysunku tam, gdzie byłyby naprawdę.</b> Pchający holownik stoi po stronie przeciwnej do siły, dziobem do burty, więc potrzebuje wolnej wody na swoją długość (28 m, z zapasem 33 m). Gdy statek stoi przy nabrzeżu i chcesz go od niego odsunąć, taki holownik nie zmieściłby się między burtą a kei: wtedy staje po stronie wody i <b>ciągnie na linie</b> (z siłą 85 % siły pchania, bo lina idzie pod kątem), a rząd w panelu ma podpis „na linie”. Siła do nabrzeża zostaje pchaniem od strony wody. Gdy statek odejdzie od kei na ponad 45 m, holownik obchodzi go i znów pcha. Gdy brak miejsca po obu burtach, holownik nie pracuje (jest ukryty, a przyciski działają dalej, żebyś mógł zmienić stronę). Powyżej ok. 5,8 kn holowniki są puszczane: znikają z mapy i z powtórki 3D, a nastawa zostaje.</li>
       <li>Gdy na mapie pojawi się okno wyniku (zadanie wykonane albo nieudane), elementy sterujące statkiem i holownikami znikają: przyciski dotykowe oraz sekcje Maszyna, Ster i Pomoc boczna w panelu. Wracają po „Od nowa” albo po cofnięciu czasu.</li>
     </ul>
     <h4>Mapa świata i porty</h4>
@@ -1057,7 +1065,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <li>Mysz: przeciągnij, żeby przesunąć mapę; kółko, żeby przybliżyć. Dotyk: przeciągnięcie i szczypanie.</li>
     </ul>
     <h4>Czego tu jeszcze nie ma</h4>
-    <p>Płytka woda, prąd i squat są w modelu fizyki, ale ten prototyp ich nie włącza: głębokość jest nieograniczona. Brzegi kanału działają. Liny holownicze nie są modelowane: holownik to siła przyłożona w punkcie, z opóźnieniem 12 s.</p>
+    <p>Płytka woda, prąd i squat są w modelu fizyki, ale ten prototyp ich nie włącza: głębokość jest nieograniczona. Brzegi kanału działają. Liny holownicze rysujemy (ciągnący holownik ma linę 25 m), ale nie są modelowane jako sprężyny: holownik to siła przyłożona w punkcie, z opóźnieniem 12 s, a ciągnięcie ma 85 % siły pchania.</p>
     <div class="acts"><button class="btn" id="btnHelpClose">Zamknij</button></div>
   </div>
 </div>
@@ -1265,7 +1273,8 @@ const tugEffAt = (V) => clamp((3.6 - V) / 1.6, 0, 1);
 const thrusterEffAt = (u) => 1 / (1 + Math.pow(u / 2.0, 2));
 
 // ---------- jeden krok fizyki ----------
-// ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp}] }
+// ctl: { nuCmd [-1..1], rudderCmd (rad) albo rotSet (zadany zwrot [rad/s], wtedy ster liczy regulator), thruster [-1..1], tugs:[{x,y,dirDeg,p,bp,k}] }
+// k (domyślnie 1): mnożnik siły holownika od sposobu pracy (pchanie 1, ciągnięcie na linie mniej, brak miejsca 0); wylicza go gra (ui-prototype/tugs.mjs).
 function step(s, ship, ctl, env, dt) {
   const { L, B, T } = ship;
   // 1) maszyna: ograniczona szybkość zmian; FPP przy nawrocie musi zatrzymać obroty i odczekać
@@ -1368,7 +1377,7 @@ function step(s, ship, ctl, env, dt) {
     const eff = tugEffAt(V);
     for (let i = 0; i < ctl.tugs.length; i++) {
       const tg = ctl.tugs[i];
-      const pc = clamp(tg.p, -1, 1) * tg.bp * eff;
+      const pc = clamp(tg.p, -1, 1) * tg.bp * eff * (tg.k ?? 1);
       const prev = s.tugF[i] ?? 0;
       const f = prev + (pc - prev) * (1 - Math.exp(-dt / 12));
       s.tugF[i] = f;
@@ -2668,8 +2677,12 @@ const RP = (() => {
 
 const RC = { DT: 0.1, NDT: 0.2, MAX_T: 3 * 3600, EPS: 1e-6 };     // EPS: tolerancja siatki czasu (suma kroków 1/60 s ma błąd rzędu 1e-10 po kilku minutach)
 // kanały próbki statku gracza (tablica płaska o kroku K)
-const CH = { t: 0, x: 1, y: 2, psi: 3, u: 4, v: 5, r: 6, rud: 7, nu: 8, tb: 9, ts: 10, thr: 11 };
-const K = 12;
+// Od 2026-12-08 po nastawach tb, ts, thr idzie po pięć liczb na rząd holowników (dziób od 12, rufa od 17): przezroczystość, położenie poprzeczne i wzdłużne środka grupy w układzie statku [m],
+// kurs holownika względem statku [rad] i przezroczystość liny (stan z tugs.mjs: wygaszony albo bez miejsca = 0, ciągnący ma linę).
+const CH = { t: 0, x: 1, y: 2, psi: 3, u: 4, v: 5, r: 6, rud: 7, nu: 8, tb: 9, ts: 10, thr: 11, tg0: 12, tg1: 17 };
+const TG_N = 5;
+const K = 22;
+{ K };
 
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
@@ -2678,7 +2691,8 @@ function newRec(meta = {}) {
   return { meta, n: 0, a: new Float64Array(K * 1024), next: 0, nextN: 0, npc: new Map(), ev: [], lines: [], over: false, done: false, result: null, lnLast: -1e9, lnCnt: 0 };
 }
 
-// Próbka statku gracza. s: stan z sim.mjs (x, y, psi, u, v, r, rudder, nu, t), c: nastawy poleceń (tugBow, tugStern, thr: −1…1).
+// Próbka statku gracza. s: stan z sim.mjs (x, y, psi, u, v, r, rudder, nu, t), c: nastawy poleceń (tugBow, tugStern, thr: −1…1) i opcjonalnie tp: [dziób, rufa],
+// każdy [vis, lat, lon, hd, ln] albo null (statek nie ma holowników w tej grupie).
 // Zapisujemy co RC.DT s czasu symulacji (na granicy kroku fizyki, więc czasy są równe co do 1/60 s), pierwsza próbka od razu.
 function recSample(rec, s, c = {}) {
   if (!rec || rec.over || rec.done) return false;
@@ -2691,6 +2705,7 @@ function push(rec, s, c) {
   const o = rec.n * K, a = rec.a;
   a[o] = s.t; a[o + 1] = s.x; a[o + 2] = s.y; a[o + 3] = s.psi; a[o + 4] = s.u; a[o + 5] = s.v; a[o + 6] = s.r;
   a[o + 7] = s.rudder || 0; a[o + 8] = s.nu || 0; a[o + 9] = c.tugBow || 0; a[o + 10] = c.tugStern || 0; a[o + 11] = c.thr || 0;
+  for (let g = 0; g < 2; g++) { const q = c.tp && c.tp[g]; for (let k = 0; k < TG_N; k++) a[o + 12 + g * TG_N + k] = q ? q[k] : 0; }
   rec.n++;
   rec.next = (Math.floor(s.t / RC.DT + RC.EPS) + 1) * RC.DT;
   return true;
@@ -2765,6 +2780,8 @@ function poseAt(rec, t, out = {}) {
   out.x = mix(1); out.y = mix(2); out.psi = a[i + 3] + wrapPi(a[j + 3] - a[i + 3]) * f;
   out.u = mix(4); out.v = mix(5); out.r = mix(6); out.rud = mix(7); out.nu = mix(8);
   out.tb = a[i + 9] + (a[j + 9] - a[i + 9]) * f; out.ts = a[i + 10] + (a[j + 10] - a[i + 10]) * f; out.thr = a[i + 11] + (a[j + 11] - a[i + 11]) * f;
+  const tg = out.tg || (out.tg = [{}, {}]);                   // holowniki: [dziób, rufa] = { vis, lat, lon, hd, ln }
+  for (let g = 0; g < 2; g++) { const q = tg[g], b = 12 + g * TG_N; q.vis = mix(b); q.lat = mix(b + 1); q.lon = mix(b + 2); q.hd = mix(b + 3); q.ln = mix(b + 4); }
   out.i = lo;
   return out;
 }
@@ -2832,7 +2849,7 @@ function recBounds(rec) {
   return rec.n ? [a, b, c, d] : [0, 0, 0, 0];
 }
 
-return { RC, CH, newRec, recSample, recNpc, recEvent, recLines, recFinish, recTrunc, recStart, recEnd, recDur, poseAt, npcAt, linesAt, trailOf, npcTrail, recSummary, recBounds };
+return { RC, CH, TG_N, newRec, recSample, recNpc, recEvent, recLines, recFinish, recTrunc, recStart, recEnd, recDur, poseAt, npcAt, linesAt, trailOf, npcTrail, recSummary, recBounds };
 })();       // powtórka manewru: zapis przebiegu i interpolacja (replay.mjs)
 const RP3 = (() => {
 // Powtórka manewru w 3D (uproszczona): scena Three.js z kamerą orbitalną nad statkiem. Moduł nie zna gry: dostaje Three.js (ładowany leniwie przez przeglądarkę),
@@ -3144,7 +3161,13 @@ function createReplay3D(THREE, canvas, cfg) {
     playerObj = makeVessel(ship, true); stats.tris += playerObj.mesh.geometry.userData.tris;
     playerObj.wake = makeWakeFor(ship.L, ship.B); wakes.push(playerObj.wake);
     if (cfg.tugs && (cfg.tugs.nF || cfg.tugs.nA) && cfg.tugSpec) {
-      const mk = (grp, i, n) => { const v = makeVessel({ ...cfg.tugSpec, variant: 4 }, false); v.root.visible = false; v.m.opacity = 1; v.m.transparent = false; return { v, grp, i, n }; };
+      const tow = look === 'tech' ? pal.line : ((cfg.css && cfg.css.assist) || (dark ? '#a094ff' : '#5a49cf'));       // lina holownicza: kolor pomocy bocznej z gry
+      const mk = (grp, i, n) => {
+        const v = makeVessel({ ...cfg.tugSpec, variant: 4 }, false); v.root.visible = false; v.m.opacity = 1; v.m.transparent = true;
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+        const lm = own(new THREE.LineBasicMaterial({ color: tow, transparent: true, opacity: 1 })), line = new THREE.Line(own(lg), lm); line.frustumCulled = false; line.visible = false; scene.add(line);
+        return { v, grp, i, n, line, lm };
+      };
       for (let i = 0; i < cfg.tugs.nF; i++) tugObjs.push(mk('b', i, cfg.tugs.nF));
       for (let i = 0; i < cfg.tugs.nA; i++) tugObjs.push(mk('s', i, cfg.tugs.nA));
     }
@@ -3179,15 +3202,21 @@ function createReplay3D(THREE, canvas, cfg) {
     playerObj.hm.opacity = Math.min(0.75, Math.max(0, (sp - 0.4) / 3.0) * 0.8);
     playerObj.halo.visible = sp > 0.3;
     R.trailOf(rec, curT, 80, 0.5, trail); fillWake(playerObj.wake.w, trail, ship.L, ship.B, curT, 80, col(pal.foam));
-    // holowniki: stoją po stronie przeciwnej do siły, dziobem do burty (jak w 2D)
-    const half = ship.B / 2, c = Math.cos(p.psi), s = Math.sin(p.psi);
+    // holowniki: położenie, kurs i przezroczystość z zapisu (stan z tugs.mjs w grze, ten sam co w 2D): pchający stoi po stronie przeciwnej do siły dziobem do burty,
+    // ciągnący po stronie siły na linie, wygaszony albo bez miejsca jest ukryty, a obchodząc statek płynie wokół dziobu lub rufy
+    const c = Math.cos(p.psi), s = Math.sin(p.psi), T = cfg.tugs || {}, half = (T.len || 28) / 2;
     for (const t of tugObjs) {
-      const pv = t.grp === 'b' ? p.tb : p.ts, on = Math.abs(pv) > 0.01, o = t.v.root;
-      o.visible = on; if (!on) continue;
-      const side = pv >= 0 ? 1 : -1, bx = (t.grp === 'b' ? 0.38 : -0.38) * ship.L + (t.i - (t.n - 1) / 2) * 14, by = -side * (half + cfg.tugSpec.B / 2 + 1.2);
-      const n = p.x + bx * c - by * s, e = p.y + bx * s + by * c;
-      placeVessel(o, n, e, p.psi + side * Math.PI / 2);
-      t.v.hm.opacity = 0.4 * Math.min(1, Math.abs(pv) + 0.3);
+      const gi = t.grp === 'b' ? 0 : 1, q = p.tg[gi], o = t.v.root, on = q.vis > 0.02;
+      o.visible = on; t.line.visible = false; if (!on) continue;
+      const lon = q.lon + (t.i - (t.n - 1) / 2) * (T.spacing || 14), lat = q.lat;
+      placeVessel(o, p.x + lon * c - lat * s, p.y + lon * s + lat * c, p.psi + q.hd);
+      t.v.m.opacity = q.vis; t.v.hm.opacity = 0;
+      if (q.ln > 0.02) {                                                                // lina: od burty (±połowa szerokości kadłuba) do rufy holownika
+        const hw = (T.hw && T.hw[gi]) || ship.B / 2, ys = Math.sign(lat) * hw, lonS = lon - half * Math.cos(q.hd), latS = lat - half * Math.sin(q.hd);
+        const a = t.line.geometry.attributes.position.array, hy = Math.max(1.2, dm0.F * 0.6 + 0.6);
+        a[0] = p.y + lon * s + ys * c; a[1] = hy; a[2] = -(p.x + lon * c - ys * s); a[3] = p.y + lonS * s + latS * c; a[4] = 2.2; a[5] = -(p.x + lonS * c - latS * s);
+        t.line.geometry.attributes.position.needsUpdate = true; t.lm.opacity = q.ln; t.line.visible = true;
+      }
     }
     // liny
     const ln = R.linesAt(rec, curT);
@@ -3253,6 +3282,132 @@ function createReplay3D(THREE, canvas, cfg) {
 
 return { QUAY_H, shipDims, paletteFor, buildShipGeo, buildTerrain, createReplay3D };
 })();     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
+const TG = (() => {
+// Holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie przy prędkości i stan wizualny holownika (położenie wokół kadłuba, obrót, przezroczystość).
+// Czyste funkcje bez przeglądarki: dane z gry (stan statku, odstępy od lądu) dostają od wywołującego, a ich wynik jest zapisywany w stanie statku (`s.tv`), więc cofnięcie
+// czasu, predykcja i powtórka 3D widzą dokładnie to samo co ekran gry. Układ statku jak w sim.mjs: x w stronę dziobu, y w stronę prawej burty.
+// Fizyka (sim.mjs, `step`) dostaje od tego modułu tylko mnożnik siły `tugK`: pchanie 1, ciągnięcie 0,85, brak miejsca 0.
+
+const TUG = {
+  LEN: 28,            // długość holownika [m]; pchający stoi dziobem do burty, w poprzek statku, więc zajmuje tyle wody
+  PUSH_ROOM: 33,      // pchanie potrzebuje wolnej wody po stronie holownika: długość + zapas 5 m [m]
+  PUSH_BACK: 45,      // z ciągnięcia wraca do pchania dopiero, gdy statek oddali się od przeszkody o tyle [m] (histereza)
+  LINE: 25,           // długość liny holowniczej [m]
+  PULL_ROOM: 58,      // ciągnięcie potrzebuje wolnej wody po stronie siły: lina + długość holownika + zapas [m]
+  PULL_KEEP: 52,      // ciągnięcie trwa, dopóki tej wody jest co najmniej tyle (histereza)
+  PULL_EFF: 0.85,     // siła ciągnięcia względem pchania (lina pod kątem zamienia część siły na pionową)
+  PUSH_DIST: 14.5,    // środek holownika od burty przy pchaniu [m]
+  OFF: 0.4,           // wygaszenie: poniżej tej części pełnej siły holownik jest ukryty
+  ON: 0.45,           // powrót od tej części (histereza, żeby nie migotało)
+  SWING: 0.67,        // jak szybko holownik obchodzi statek [stanowisko/s] (cały obrót ok. 3 s)
+  TURN: 0.67,         // jak szybko zmienia się z pchającego w ciągnącego [1/s]
+  FADE: 1.5,          // pojawianie się i znikanie [1/s]
+  END: 24,            // o ile za dziób albo rufę wychodzi holownik, obchodząc statek [m]
+  SPACING: 14,        // odstęp między holownikami jednej grupy wzdłuż statku [m]
+  RAY_STEP: 2,        // krok pomiaru wolnej wody [m]
+  RAY_CAP: 70,        // dalej niż tyle nie mierzymy [m]
+};
+TUG.PULL_DIST = TUG.LINE + TUG.LEN / 2;       // środek ciągnącego holownika od burty [m]
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+const toward = (v, t, dv) => (t > v ? Math.min(t, v + dv) : Math.max(t, v - dv));
+
+// Wygaszenie z histerezą: `off` to poprzedni stan, `eff` skuteczność przy tej prędkości (0…1 pełnej siły).
+const assistOffNext = (off, eff) => (off ? eff < TUG.ON : eff < TUG.OFF);
+
+// Połowa szerokości kadłuba na wysokości x (obrys [[bx, by]…], symetryczny); 0, gdy x leży poza kadłubem.
+function hullHalfAt(outline, x) {
+  let m = 0;
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    if ((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
+    const t = (x - a[0]) / (b[0] - a[0]);
+    m = Math.max(m, Math.abs(a[1] + (b[1] - a[1]) * t));
+  }
+  return m;
+}
+
+// Wolna woda od burty na wysokości bx po jednej stronie (side −1 lewa, +1 prawa) do pierwszej twardej przeszkody; isLand(n, e) → true, gdy punkt nie jest wodą.
+// Próbkujemy co RAY_STEP, wynik z dokładnością do połowy kroku; nie więcej niż `cap`.
+function tugRoom(isLand, s, bx, hw, side, cap = TUG.RAY_CAP) {
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi);
+  for (let d = 0.5; d <= cap; d += TUG.RAY_STEP) {
+    const by = side * (hw + d), n = s.x + bx * c - by * sn, e = s.y + bx * sn + by * c;
+    if (isLand(n, e)) return Math.max(0, d - TUG.RAY_STEP / 2);
+  }
+  return cap;
+}
+
+// Tryb pracy. prev: poprzedni ('push' | 'pull' | 'none' | null = świeża decyzja), roomOpp: wolna woda po stronie przeciwnej do siły (tam stałby pchający holownik),
+// roomSame: wolna woda po stronie siły (tam stoi ciągnący). Pchanie, gdy się mieści; inaczej ciągnięcie; inaczej holownik nie pracuje.
+// Z ciągnięcia wraca do pchania dopiero po oddaleniu (PUSH_BACK), ciągnięcie zostaje, póki jest dość wody (PULL_KEEP).
+function tugMode(prev, roomOpp, roomSame) {
+  const pushOk = roomOpp >= (prev === 'pull' ? TUG.PUSH_BACK : TUG.PUSH_ROOM);
+  if (pushOk) return 'push';
+  return roomSame >= (prev === 'pull' ? TUG.PULL_KEEP : TUG.PULL_ROOM) ? 'pull' : 'none';
+}
+// Mnożnik siły dla fizyki.
+const tugK = (tv) => (tv.mode === 'none' ? 0 : tv.mode === 'pull' ? TUG.PULL_EFF : 1);
+
+// Stan jednego rzędu holowników (dziób albo rufa). st: stanowisko wokół statku (−1 lewa burta … +1 prawa, 0 = za dziobem/rufą), pf: 0 pchanie … 1 ciągnięcie,
+// vis: przezroczystość holownika pracującego, gh: przezroczystość „duszka” (holownik czeka przy nastawie 0). Pola z T na końcu to cele animacji.
+const tugNew = (st = -1) => ({ mode: null, d: 0, off: false, rP: TUG.RAY_CAP, rS: TUG.RAY_CAP, st, stT: st, pf: 0, pfT: 0, vis: 0, visT: 0, gh: 1, ghT: 1 });
+const tugCopy = (tv) => ({ ...tv });
+
+// Decyzja (kilka razy na sekundę): p nastawa (−1…1, + = siła w prawo), off wygaszony przez prędkość, roomP i roomS wolna woda z lewej i z prawej burty.
+function tugDecide(tv, p, off, roomP, roomS) {
+  tv.rP = roomP; tv.rS = roomS;
+  if (Math.abs(p) < 0.001) {                       // czeka: zostaje na swojej burcie, a gdy tam brak miejsca, przechodzi na drugą
+    tv.mode = null; tv.d = 0;
+    const here = tv.stT < 0 ? roomP : roomS, other = tv.stT < 0 ? roomS : roomP;
+    if (here < TUG.PUSH_ROOM && other > here) tv.stT = tv.stT < 0 ? 1 : -1;
+    tv.pfT = 0; tv.visT = 0; tv.ghT = off ? 0 : 1;
+    return;
+  }
+  const d = p > 0 ? 1 : -1;
+  if (tv.d !== d) tv.mode = null;                  // zmiana kierunku: decyzja od nowa
+  tv.d = d;
+  tv.mode = tugMode(tv.mode, d > 0 ? roomP : roomS, d > 0 ? roomS : roomP);
+  if (tv.mode !== 'none') { tv.stT = tv.mode === 'pull' ? d : -d; tv.pfT = tv.mode === 'pull' ? 1 : 0; }
+  tv.visT = !off && tv.mode !== 'none' ? 1 : 0; tv.ghT = 0;
+}
+
+// Animacja co krok fizyki. Niewidoczny holownik od razu staje na swoim stanowisku (nie pływa niewidzialnie), widoczny płynnie obchodzi statek.
+function tugAnimate(tv, dt) {
+  tv.vis = toward(tv.vis, tv.visT, TUG.FADE * dt);
+  tv.gh = toward(tv.gh, tv.ghT, TUG.FADE * dt);
+  if (tv.vis < 0.02 && tv.gh < 0.02) { tv.st = tv.stT; tv.pf = tv.pfT; return; }
+  tv.st = toward(tv.st, tv.stT, TUG.SWING * dt);
+  tv.pf = toward(tv.pf, tv.pfT, TUG.TURN * dt);
+}
+function tugSnap(tv) { tv.vis = tv.visT; tv.gh = tv.ghT; tv.st = tv.stT; tv.pf = tv.pfT; }
+
+// Przezroczystość do narysowania (pracujący albo duszek).
+const tugAlpha = (tv) => Math.max(tv.vis, 0.35 * tv.gh);
+// Przezroczystość liny: tylko ciągnący holownik stojący już na swoim stanowisku.
+const tugLineAlpha = (tv) => tv.vis * smooth((tv.pf - 0.5) / 0.5) * smooth((Math.abs(tv.st) - 0.85) / 0.15);
+
+// Położenie środka grupy w układzie statku: lat (+ prawa burta), lon (+ dziób), hd (kurs holownika względem statku [rad]; 0 = równolegle z dziobem do przodu).
+// bx0: miejsce przyłożenia grupy (0,38 L dla dziobu, −0,38 L dla rufy), hw: połowa szerokości kadłuba tam, L: długość statku.
+function tugPose(tv, bx0, L, hw) {
+  const dist = TUG.PUSH_DIST + (TUG.PULL_DIST - TUG.PUSH_DIST) * tv.pf;
+  const end = Math.sign(bx0 || 1) * (L / 2 + TUG.END);
+  return { lat: tv.st * (hw + dist), lon: bx0 + (end - bx0) * Math.sqrt(Math.max(0, 1 - Math.abs(tv.st))), hd: (2 * tv.pf - 1) * tv.st * Math.PI / 2 };
+}
+// Punkt w układzie holownika (f do przodu, r w prawo od jego dziobu) → układ statku, dla holownika o środku (lat, lon) i kursie hd.
+function tugPoint(pose, lonOff, f, r) {
+  const c = Math.cos(pose.hd), sn = Math.sin(pose.hd);
+  return [pose.lon + lonOff + f * c - r * sn, pose.lat + f * sn + r * c];
+}
+// Lina: od burty (bx, ±hw) do rufy holownika. Zwraca [x0, y0, x1, y1] w układzie statku.
+function tugLine(pose, lonOff, st, hw) {
+  const a = tugPoint(pose, lonOff, -TUG.LEN / 2, 0);
+  return [pose.lon + lonOff, Math.sign(st) * hw, a[0], a[1]];
+}
+
+return { TUG, assistOffNext, hullHalfAt, tugRoom, tugMode, tugK, tugNew, tugCopy, tugDecide, tugAnimate, tugSnap, tugAlpha, tugLineAlpha, tugPose, tugPoint, tugLine };
+})();          // holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie, stan wizualny (tugs.mjs)
 </script>
 
 <script>
@@ -4313,11 +4468,39 @@ function makeCtl() {
   const sh = app.ship, g = tugGroups(sh);
   const ctl = { nuCmd: app.nu, rudderCmd: app.rudder * DEG, thruster: app.thr, tugs: [] };
   if (app.steerMode === 'rot') ctl.rotSet = app.rotSet * DEG / 60;   // dźwignia zwrotu: ster liczy regulator ROT w kroku fizyki
-  if (g.nF > 0) ctl.tugs.push({ x: 0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugBow, bp: g.nF * g.bp });
-  if (g.nA > 0) ctl.tugs.push({ x: -0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugStern, bp: g.nA * g.bp });
+  if (g.nF > 0) ctl.tugs.push({ x: 0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugBow, bp: g.nF * g.bp, k: TG.tugK(tvOf(app.s, 0)) });
+  if (g.nA > 0) ctl.tugs.push({ x: -0.38 * sh.L, y: -sh.B / 2, dirDeg: 90, p: app.tugStern, bp: g.nA * g.bp, k: TG.tugK(tvOf(app.s, 1)) });
   return ctl;
 }
-const cloneState = (s) => Object.assign({}, s, { tugF: s.tugF.slice() });
+const cloneState = (s) => Object.assign({}, s, { tugF: s.tugF.slice(), tv: s.tv ? s.tv.map(TG.tugCopy) : s.tv });
+
+/* Holowniki przy kadłubie (tugs.mjs). Stan pracy każdego rzędu (dziób, rufa) leży w stanie statku (`s.tv`), więc cofnięcie czasu, predykcja i powtórka widzą to samo co ekran.
+   Co 0,1 s czasu symulacji mierzymy wolną wodę po obu burtach w punkcie przyłożenia holowników (marsz po `landKind`: nabrzeże, pirs, główka i statek stojący są przeszkodą)
+   i wybieramy tryb: pchanie (holownik stoi po stronie przeciwnej do siły, dziobem do burty), ciągnięcie na linie (gdy pchający nie zmieściłby się między burtą a przeszkodą),
+   brak miejsca (holownik wyłączony). Co krok fizyki: wygaszenie przy prędkości (to samo 40 % / 45 % co przyciski) i animacja. Fizyka dostaje mnożnik siły `k`.
+   `app.tvHold` (tylko testy) wstrzymuje decyzje o trybie, żeby wymusić stan ręcznie. */
+const tvOf = (s, i) => (s.tv || (s.tv = [TG.tugNew(), TG.tugNew()]))[i];
+const tvLand = (n, e) => landKind(n, e) !== 0;
+const tvHw = (ship, i) => (ship.tugHw && ship.tugHw[i]) || ship.B / 2 * 0.9;
+function tvStep(s, ctl) {
+  const ship = app.ship, g = tugGroups(ship); if (g.nF + g.nA === 0) return;
+  const eff = tugEffAt(Math.hypot(s.u, s.v)), q = Math.floor(s.t * 10 + 1e-6), meas = q !== s.tvQ;
+  const grp = [{ n: g.nF, x: 0.38 * ship.L, p: app.tugBow }, { n: g.nA, x: -0.38 * ship.L, p: app.tugStern }];
+  let j = 0;
+  for (let i = 0; i < 2; i++) {
+    if (!grp[i].n) continue;
+    const tv = tvOf(s, i);
+    tv.off = TG.assistOffNext(tv.off, eff);
+    if (meas && !app.tvHold) { const hw = tvHw(ship, i); TG.tugDecide(tv, grp[i].p, tv.off, TG.tugRoom(tvLand, s, grp[i].x, hw, -1), TG.tugRoom(tvLand, s, grp[i].x, hw, 1)); }
+    TG.tugAnimate(tv, DT);
+    if (ctl) ctl.tugs[j++].k = TG.tugK(tv);
+  }
+  if (meas) s.tvQ = q;
+}
+function tvSeed(s) {                        // nowy stan statku: holowniki od razu na swoich miejscach (bez animacji wejścia)
+  s.tv = [TG.tugNew(), TG.tugNew()]; s.tvQ = -1; tvStep(s, null);
+  for (const tv of s.tv) TG.tugSnap(tv);
+}
 const snap = (s) => ({ x: s.x, y: s.y, psi: s.psi, u: s.u, v: s.v, r: s.r });
 
 // Predykcja = ten sam krok `step` na kopii stanu, przy zamrożonych nastawach.
@@ -4384,6 +4567,7 @@ function advance(dt) {
   let n = 0, moored = null;
   while (app.acc >= DT && n < 480) {
     step(app.s, app.ship, ctl, env, DT);
+    tvStep(app.s, ctl);
     if (app.pir && !app.pir.done) pirStep(DT);
     if (NPC.list.length) npcStep(DT, app.s.t);
     if (app.wk) wakeEmit(app.wk, app.s.x, app.s.y, app.s.psi, Math.hypot(app.s.u, app.s.v), app.s.t);
@@ -4455,6 +4639,7 @@ function loadScenario() {
   const ship = app.ship;
   ship.outline = makeOutline(ship.L, ship.B, ship.Cb, ship.spec.hull);
   ship.contactPts = makeContactPts(ship.outline, ship.spec.hull ? 10 : 0);   // prosty kadłub: punkty kontaktu co ok. 10 m (siatka lądu ma 12 m)
+  ship.tugHw = [TG.hullHalfAt(ship.outline, 0.38 * ship.L), TG.hullHalfAt(ship.outline, -0.38 * ship.L)];   // połowa szerokości kadłuba tam, gdzie stoją holowniki
   ship.decor = decorFor(app.shipKey);
   ship.lim = M.berthLimits(IND[app.shipKey + '.' + app.loading]);   // limity dobicia i zasięg cumy zależne od statku
   const o = startFor(sc, ship);
@@ -4464,6 +4649,7 @@ function loadScenario() {
   const nu = app.nu;
   app.s = newState(ship, o.x, o.y, o.psi * DEG, Math.max(nu, 0) * ship.vD);
   app.s.nu = nu;
+  tvSeed(app.s);
   app.history = []; app.lastHist = 0; app.acc = 0; app.contact = null; app.lines = []; app.lineMsg = null; app.moorT0 = null; app.moorQ = -1; setPaused(false);
   npcReset(); wakeReset(); app.wk = wakeNew(ship.L, ship.B); WAKE.all.add(app.wk);
   if (!npcOffPort()) npcNav(PORT);                          // siatka wody NPC liczy się tu (kilkanaście ms), a nie przy pierwszym pojawieniu się jednostki      // ruch na wodzie zaczyna się od nowa; ślad statku gracza też
@@ -4633,17 +4819,25 @@ function touchNu(dir) {
 // Przy prędkości, przy której urządzenie traci skuteczność (fizyka: tugEffAt, thrusterEffAt w sim.mjs), jego rząd i blok w panelu blakną i przestają reagować (a.off).
 // Granica to ASSIST_EFF_OFF pełnej siły (ster dziobowy ok. 4,8 kn, holowniki ok. 5,8 kn), powrót od ASSIST_EFF_ON (histereza, żeby nie migotało).
 // Nastawa zostaje, więc po zwolnieniu urządzenie wraca z tą samą wartością; klawisze Q E Z X N M działają zawsze.
-const ASSIST_EFF_OFF = 0.4, ASSIST_EFF_ON = 0.45;
+const ASSIST_EFF_OFF = TG.TUG.OFF, ASSIST_EFF_ON = TG.TUG.ON;      // progi i histereza wspólne z tugs.mjs (rysunek holowników i zapis powtórki używają tej samej funkcji)
 const tugEffNow = (s) => tugEffAt(Math.hypot(s.u, s.v)), tugKnAt = (e) => (3.6 - 1.6 * e) / KN;     // skuteczność w tej chwili i prędkość [kn], przy której spada do e
 const ASSIST = [
   { k: 'thr', row: '#tgThr', panel: '#fThr', slider: '#thrSlider', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: 'Ster dziobowy', has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v),
-    eff: (s) => thrusterEffAt(s.u), kn: (e) => 2 * Math.sqrt(1 / e - 1) / KN },
+    eff: (s) => thrusterEffAt(s.u), kn: (e) => 2 * Math.sqrt(1 / e - 1) / KN, tv: -1 },
   { k: 'bow', row: '#tgBow', panel: '#fBow', slider: '#bowSlider', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: 'Holownik dziobowy', has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v),
-    eff: tugEffNow, kn: tugKnAt },
+    eff: tugEffNow, kn: tugKnAt, tv: 0 },
   { k: 'stern', row: '#tgStern', panel: '#fStern', slider: '#sternSlider', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: 'Holownik rufowy', has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v),
-    eff: tugEffNow, kn: tugKnAt },
+    eff: tugEffNow, kn: tugKnAt, tv: 1 },
 ];
 // Zdanie o wygaszaniu (panel i pomoc „Dlaczego to tak działa”); progi liczone z tych samych funkcji co fizyka.
+// Zdanie o trybie pracy holowników (ciągnie na linie, brak miejsca) do opisu w panelu; puste, gdy wszystkie pchają albo czekają.
+const tugModeNote = () => {
+  const s = app.s, g = app.ship && tugGroups(app.ship); if (!s || !g) return '';
+  const m = [g.nF ? tvOf(s, 0) : null, g.nA ? tvOf(s, 1) : null].filter(Boolean).map((t) => (t.d !== 0 ? t.mode : null));
+  if (m.includes('none')) return ' Brak miejsca na holownik po stronie, z której pracowałby: wyłączony (zmień kierunek albo odejdź od nabrzeża).';
+  if (m.includes('pull')) return ' Przy nabrzeżu holownik nie zmieściłby się między burtą a kei, więc ciągnie na linie (' + f0.format(TG.TUG.PULL_EFF * 100) + ' % siły pchania).';
+  return '';
+};
 const assistFadeNote = () => 'Gdy skuteczność urządzenia spada poniżej ' + f0.format(ASSIST_EFF_OFF * 100) + ' % pełnej siły (ster dziobowy przy ok. ' + f1.format(ASSIST[0].kn(ASSIST_EFF_OFF)) + ' kn, holowniki przy ok. ' + f1.format(ASSIST[1].kn(ASSIST_EFF_OFF)) + ' kn), jego przyciski i suwak blakną i nie reagują; nastawa zostaje i działa znowu po zwolnieniu.';
 const assistOff = (k) => !!ASSIST.find((a) => a.k === k).off;
 const assistStep = (n) => (n === 0 ? 0.25 : n === 1 ? 0.05 : 0.1);
@@ -4651,7 +4845,8 @@ function touchAssist(a, dir) { return (n) => { if (!a.off) a.set(Math.round((a.g
 // Napisy i opisy przycisków jednego rzędu (wartość, tytuły, aria); przy wyłączonym rzędzie dopisują powód.
 function labelAssist(a) {
   const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? 'L' : 'P') + Math.abs(v);
-  const why = a.off ? ' Nieaktywne: przy tej prędkości nie działa skutecznie (zwolnij poniżej ok. ' + f1.format(a.kn(ASSIST_EFF_ON)) + ' kn).' : '';
+  const why = (a.off ? ' Nieaktywne: przy tej prędkości nie działa skutecznie (zwolnij poniżej ok. ' + f1.format(a.kn(ASSIST_EFF_ON)) + ' kn).' : '')
+    + (a.mode === 'pull' ? ' Ciągnie na linie (' + f0.format(TG.TUG.PULL_EFF * 100) + ' % siły pchania): między burtą a nabrzeżem nie ma miejsca na pchający holownik.' : a.mode === 'none' ? ' Wyłączony: po żadnej burcie nie ma miejsca na holownik. Zmień kierunek albo odejdź od nabrzeża.' : '');
   $(a.V).textContent = txt;
   $(a.L).setAttribute('aria-label', a.name + ' w lewo (teraz ' + txt + ' %)' + why); $(a.R).setAttribute('aria-label', a.name + ' w prawo (teraz ' + txt + ' %)' + why);
   $(a.M).setAttribute('aria-label', a.name + ': zeruj (teraz ' + (v === 0 ? '0' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v)) + ' %)' + why);
@@ -4664,7 +4859,12 @@ function syncAssistFade(s) {
   const g = tugGroups(sh);
   for (const a of ASSIST) {
     const has = a.has(sh, g), eff = has ? a.eff(s) : 1;
-    const off = has && (a.off ? eff < ASSIST_EFF_ON : eff < ASSIST_EFF_OFF);
+    // holowniki: stan wygaszenia żyje w stanie statku (tugs.mjs), jedyny taki sam dla przycisków, rysunku i powtórki; ster dziobowy liczymy tu
+    const tv = a.tv >= 0 && has ? tvOf(s, a.tv) : null;
+    if (tv) tv.off = TG.assistOffNext(tv.off, eff);
+    const mode = tv && Math.abs(a.get()) > 0.001 && (tv.mode === 'pull' || tv.mode === 'none') ? tv.mode : null;        // tryb pracy dla etykiety (ciągnie na linie, brak miejsca); pchanie i czekanie bez znaczka
+    const off = has && (tv ? tv.off : TG.assistOffNext(!!a.off, eff));
+    if (mode !== a.mode) { a.mode = mode; $(a.row).dataset.mode = mode || ''; $(a.panel).dataset.mode = mode || ''; labelAssist(a); }
     if (off === !!a.off) continue;
     a.off = off;
     const row = $(a.row), pan = $(a.panel);
@@ -5035,7 +5235,7 @@ function renderShipInfo() {
     '<b>' + (sp.rudderRateDeg ? 'Ster jest tu bardzo szybki' : 'Ster ma ograniczoną szybkość') + '</b> (' + f1.format(sh.rudderRate * 180 / Math.PI) + '°/s: ' + f0.format(sh.deltaMax * 180 / Math.PI) + '° zajmuje ' + f0.format(sh.deltaMax / sh.rudderRate) + ' s' + (sp.rudderRateDeg ? ', bo ster jest tu pędnikiem obrotowym lub silnikiem zaburtowym' : '') + ') i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
     (g.nF + g.nA + (sp.thrusterW > 0 ? 1 : 0) === 0
       ? '<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: ' + (sp.xWindFrac < 0 ? 'wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.' : 'plan podejścia musi uwzględniać dryf od pierwszej chwili.')
-      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. ' + assistFadeNote() + ' Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
+      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. ' + assistFadeNote() + ' Przy nabrzeżu pchający holownik nie zmieści się między burtą a kei, więc ciągnie na linie (85 % siły), a gdy nie ma miejsca po żadnej burcie, nie pracuje. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
     '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit dla tego statku to ' + f2.format(limOf(sh).v) + ' m/s.',
     '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
   ].filter(Boolean).map((t) => '<li>' + t + '</li>').join('');
@@ -5541,29 +5741,31 @@ function drawAssist(g, ship, s, ctl) {
     g.lineStyle(px * 3, pal.assist, 1); g.fillStyle(pal.assist, 1);
     arrow(g, p0.x, p0.y, p0.x + dir.x * len, p0.y + dir.y * len, px * 6, px * 12);
   }
-  // holowniki
+  // holowniki: pozycję, obrót i przezroczystość daje stan z tugs.mjs (s.tv), więc 2D i powtórka 3D pokazują to samo;
+  // ukryty (wygaszony przy prędkości albo bez miejsca) nie jest rysowany, czekający przy nastawie 0 to blady duszek, ciągnący ma linę
   const gr = tugGroups(ship);
   const groups = [];
-  if (gr.nF > 0) groups.push({ n: gr.nF, x: 0.38 * ship.L, p: ctl.tugs[0].p, bp: ctl.tugs[0].bp, idx: 0 });
-  if (gr.nA > 0) groups.push({ n: gr.nA, x: -0.38 * ship.L, p: ctl.tugs[ctl.tugs.length - 1].p, bp: ctl.tugs[ctl.tugs.length - 1].bp, idx: ctl.tugs.length - 1 });
-  const eff = tugEffAt(Math.hypot(s.u, s.v));
+  if (gr.nF > 0) groups.push({ i: 0, n: gr.nF, x: 0.38 * ship.L, p: ctl.tugs[0].p, bp: ctl.tugs[0].bp, idx: 0 });
+  if (gr.nA > 0) groups.push({ i: 1, n: gr.nA, x: -0.38 * ship.L, p: ctl.tugs[ctl.tugs.length - 1].p, bp: ctl.tugs[ctl.tugs.length - 1].bp, idx: ctl.tugs.length - 1 });
   for (const t of groups) {
-    const active = Math.abs(t.p) > 0.001;
-    const sideDir = t.p >= 0 ? 1 : -1;             // kierunek siły na statek w osi y statku
-    const byc = -sideDir * (half + 15);
-    const alpha = active ? (eff > 0.01 ? 1 : 0.35) : 0.35;
+    const tv = tvOf(s, t.i), alpha = TG.tugAlpha(tv); if (alpha < 0.02) continue;
+    const hw = tvHw(ship, t.i), pose = TG.tugPose(tv, t.x, ship.L, hw), la = TG.tugLineAlpha(tv);
+    const loc = [[-14, -4.5], [9, -4.5], [14, -2.4], [14, 2.4], [9, 4.5], [-14, 4.5]];        // obrys holownika 28 × 9 m: f do przodu, r w prawo od dziobu
     for (let i = 0; i < t.n; i++) {
-      const bx = t.x + (i - (t.n - 1) / 2) * 14;
-      const loc = [[-15, -5], [10, -5], [15, -2.5], [15, 2.5], [10, 5], [-15, 5]];
-      const poly = loc.map(([u, w]) => bw(s, bx + w, byc + sideDir * u));
+      const off = (i - (t.n - 1) / 2) * TG.TUG.SPACING;
+      const poly = loc.map(([f, r]) => { const q = TG.tugPoint(pose, off, f, r); return bw(s, q[0], q[1]); });
+      if (la > 0.02) {                                                                         // lina od burty do rufy holownika
+        const ln = TG.tugLine(pose, off, tv.st, hw), a0 = bw(s, ln[0], ln[1]), a1 = bw(s, ln[2], ln[3]);
+        g.lineStyle(px * 1.8, pal.assist, la * 0.9); g.lineBetween(a0.x, a0.y, a1.x, a1.y);
+      }
       g.fillStyle(pal.assist, alpha * 0.9); g.fillPoints(poly, true, true);
       g.lineStyle(px * 1.2, pal.hulledge, alpha); g.strokePoints(poly, true, true);
     }
-    const F = (s.tugF[t.idx] ?? 0) / (t.bp || 1);   // siła rzeczywista (z opóźnieniem), znak: + w prawo
+    const F = tv.vis > 0.2 ? (s.tugF[t.idx] ?? 0) / (t.bp || 1) : 0;   // siła rzeczywista (z opóźnieniem), znak: + w prawo; ukryty holownik nie pokazuje strzałki
     if (Math.abs(F) > 0.01) {
       const a = bw(s, t.x, -Math.sign(F) * half), dirp = bw(s, t.x, Math.sign(F)), dx = dirp.x - bw(s, t.x, 0).x, dy = dirp.y - bw(s, t.x, 0).y;
       const len = px * (16 + 56 * Math.abs(F));
-      g.lineStyle(px * 3, pal.assist, 1); g.fillStyle(pal.assist, 1);
+      g.lineStyle(px * 3, pal.assist, tv.vis); g.fillStyle(pal.assist, tv.vis);
       arrow(g, a.x, a.y, a.x + dx * len, a.y + dy * len, px * 6, px * 12);
     }
   }
@@ -5852,7 +6054,7 @@ function updateHud(now) {
   if (gr.nF) { setBar('#bowBar', ix, gr.nF * gr.bp); $('#bowInfo').textContent = gr.nF + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; ix++; }
   if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
   if (ship.thrusterF > 0) { const te = thrusterEffAt(s.u); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
-  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s. ' + assistFadeNote();
+  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s. ' + assistFadeNote() + tugModeNote();
   // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m (nie w zadaniu „wyjście”, tam liczy się odbijanie);
   // karta odbijania: przy nabrzeżu w zasięgu liny albo gdy liny są podane
   const bi = app.berthIdx, box = $('#berth'), bb = $('#berthBody'), lb = $('#linesBox');
@@ -7120,7 +7322,13 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module
 const RPL = { open: false, three: null, loading: null, ctl: null, rec: null, t: 0, playing: false, speed: 5, raf: 0, last: 0, dirty: true, look: 'maket', chase: false, pts: new Map(), pd: 0, ro: 0, seekDrag: false, err: null };
 try { const l = localStorage.getItem('kap.rpLook'); if (l === 'maket' || l === 'real' || l === 'tech') RPL.look = l; const sp = +localStorage.getItem('kap.rpSpeed'); if ([1, 2, 5, 10, 30].includes(sp)) RPL.speed = sp; } catch (e) { /* pamięć przeglądarki niedostępna */ }
 
-const rpCmd = () => ({ tugBow: app.tugBow, tugStern: app.tugStern, thr: app.thr });
+// Holowniki do zapisu: [przezroczystość, położenie poprzeczne, wzdłużne, kurs względem statku, przezroczystość liny] każdego rzędu (stan z tugs.mjs), null, gdy statek nie ma tego rzędu.
+function rpTug(i) {
+  const sh = app.ship, g = tugGroups(sh); if (!(i ? g.nA : g.nF)) return null;
+  const tv = tvOf(app.s, i), pose = TG.tugPose(tv, (i ? -0.38 : 0.38) * sh.L, sh.L, tvHw(sh, i));
+  return [tv.vis, pose.lat, pose.lon, pose.hd, TG.tugLineAlpha(tv)];
+}
+const rpCmd = () => ({ tugBow: app.tugBow, tugStern: app.tugStern, thr: app.thr, tp: [rpTug(0), rpTug(1)] });
 function rpStart() {                                              // nowy zapis przy każdym załadowaniu scenariusza (też „Od nowa”)
   if (!PORT || PORT.id === 'sea' || app.pir || !app.s) { app.rec = null; return; }
   const m = app.mission || {};
@@ -7154,7 +7362,7 @@ function rpTugSpec() { const s = SHIPS.holownik, T = s.loading.laden.T; return {
 const rpDark = () => { const th = document.documentElement.dataset.theme; return th === 'dark' || (th !== 'light' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
 function rpCss() {
   const cs = getComputedStyle(document.documentElement), g = (n) => cs.getPropertyValue(n).trim();
-  return { sea: g('--sea'), land: g('--land'), stone: g('--stone'), hull: g('--hull'), deck: g('--deck'), bridge: g('--bridge'), accent: g('--accent') };
+  return { sea: g('--sea'), land: g('--land'), stone: g('--stone'), hull: g('--hull'), deck: g('--deck'), bridge: g('--bridge'), accent: g('--accent'), assist: g('--assist') };
 }
 
 function rpMsg(txt, tone) { const m = $('#rpMsg'); m.hidden = !txt; if (txt) { m.textContent = txt; m.dataset.tone = tone || 'info'; } }
@@ -7186,7 +7394,7 @@ function rpBuild(THREE) {
   RPL.ctl = RP3.createReplay3D(THREE, cv, {
     R: RP, rec, port: P, kindAt: (n, e) => exactKind(P, n, e), KV: K_VESSEL,
     ship: { key: m.shipKey, L: ship.L, B: ship.B, T: ship.T, Tl: ship.spec.loading.laden.T, outline: ship.outline, decor: ship.decor },
-    vesselSpec: rpVesselSpec, npcSpec: rpNpcSpec, tugSpec: rpTugSpec(), tugs: { nF: g.nF, nA: g.nA }, mission: m.mission,
+    vesselSpec: rpVesselSpec, npcSpec: rpNpcSpec, tugSpec: rpTugSpec(), tugs: { nF: g.nF, nA: g.nA, hw: [tvHw(ship, 0), tvHw(ship, 1)], len: TG.TUG.LEN, spacing: TG.TUG.SPACING }, mission: m.mission,
     look: RPL.look, css: rpCss(), dark: rpDark(), dpr: Math.min(dpr, 2), w, h,
   });
   RPL.ctl.setChase(RPL.chase); $('#rpChase').setAttribute('aria-pressed', String(RPL.chase));
@@ -7229,7 +7437,9 @@ function rpSyncUi(now) {
   ln.push('Prędkość <b>' + f1.format(sog) + ' kn</b>' + (p.u < -0.05 ? ' (wstecz)' : ''));
   ln.push('Kurs <b>' + String(Math.round(wrap360(p.psi / DEG)) % 360).padStart(3, '0') + '°</b> · zwrot ' + (Math.abs(rot) < 0.05 ? '0' : (rot > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rot))) + '°/min');
   ln.push('Ster <b>' + (Math.abs(rd) < 0.05 ? 'środek' : (rd > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rd)) + '°') + '</b> · obroty <b>' + f0.format(Math.abs(p.nu) * 100) + ' %</b>');
-  if (Math.abs(p.tb) > 0.01 || Math.abs(p.ts) > 0.01) ln.push('Holowniki: dziób <b>' + (Math.abs(p.tb) < 0.01 ? '0' : (p.tb > 0 ? 'P ' : 'L ') + f0.format(Math.abs(p.tb) * 100)) + '</b> · rufa <b>' + (Math.abs(p.ts) < 0.01 ? '0' : (p.ts > 0 ? 'P ' : 'L ') + f0.format(Math.abs(p.ts) * 100)) + '</b>');
+  // holowniki: tylko rzędy, które statek ma, z krótką uwagą: ukryty (wygaszony przy prędkości albo bez miejsca) i ciągnie na linie
+  const tgv = RPL.rec.meta.ship, tgg = tugGroups(tgv), tgTxt = (v, q) => (Math.abs(v) < 0.01 ? '0' : (v > 0 ? 'P ' : 'L ') + f0.format(Math.abs(v) * 100)) + '</b>' + (Math.abs(v) < 0.01 ? '' : q.vis < 0.05 ? ' <small>(wył.)</small>' : q.ln > 0.5 ? ' <small>(lina)</small>' : '');
+  if ((tgg.nF && Math.abs(p.tb) > 0.01) || (tgg.nA && Math.abs(p.ts) > 0.01)) ln.push('Holowniki: ' + [tgg.nF ? 'dziób <b>' + tgTxt(p.tb, p.tg[0]) : '', tgg.nA ? 'rufa <b>' + tgTxt(p.ts, p.tg[1]) : ''].filter(Boolean).join(' · '));
   $('#rpRead').innerHTML = ln.join('<br>');
 }
 function rpTopH() { const h = Math.ceil($('#rpTop').getBoundingClientRect().height); $('#rp').style.setProperty('--rp-top-h', h + 'px'); }
@@ -7334,7 +7544,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { setMark, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

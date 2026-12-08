@@ -307,7 +307,13 @@ export function createReplay3D(THREE, canvas, cfg) {
     playerObj = makeVessel(ship, true); stats.tris += playerObj.mesh.geometry.userData.tris;
     playerObj.wake = makeWakeFor(ship.L, ship.B); wakes.push(playerObj.wake);
     if (cfg.tugs && (cfg.tugs.nF || cfg.tugs.nA) && cfg.tugSpec) {
-      const mk = (grp, i, n) => { const v = makeVessel({ ...cfg.tugSpec, variant: 4 }, false); v.root.visible = false; v.m.opacity = 1; v.m.transparent = false; return { v, grp, i, n }; };
+      const tow = look === 'tech' ? pal.line : ((cfg.css && cfg.css.assist) || (dark ? '#a094ff' : '#5a49cf'));       // lina holownicza: kolor pomocy bocznej z gry
+      const mk = (grp, i, n) => {
+        const v = makeVessel({ ...cfg.tugSpec, variant: 4 }, false); v.root.visible = false; v.m.opacity = 1; v.m.transparent = true;
+        const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+        const lm = own(new THREE.LineBasicMaterial({ color: tow, transparent: true, opacity: 1 })), line = new THREE.Line(own(lg), lm); line.frustumCulled = false; line.visible = false; scene.add(line);
+        return { v, grp, i, n, line, lm };
+      };
       for (let i = 0; i < cfg.tugs.nF; i++) tugObjs.push(mk('b', i, cfg.tugs.nF));
       for (let i = 0; i < cfg.tugs.nA; i++) tugObjs.push(mk('s', i, cfg.tugs.nA));
     }
@@ -342,15 +348,21 @@ export function createReplay3D(THREE, canvas, cfg) {
     playerObj.hm.opacity = Math.min(0.75, Math.max(0, (sp - 0.4) / 3.0) * 0.8);
     playerObj.halo.visible = sp > 0.3;
     R.trailOf(rec, curT, 80, 0.5, trail); fillWake(playerObj.wake.w, trail, ship.L, ship.B, curT, 80, col(pal.foam));
-    // holowniki: stoją po stronie przeciwnej do siły, dziobem do burty (jak w 2D)
-    const half = ship.B / 2, c = Math.cos(p.psi), s = Math.sin(p.psi);
+    // holowniki: położenie, kurs i przezroczystość z zapisu (stan z tugs.mjs w grze, ten sam co w 2D): pchający stoi po stronie przeciwnej do siły dziobem do burty,
+    // ciągnący po stronie siły na linie, wygaszony albo bez miejsca jest ukryty, a obchodząc statek płynie wokół dziobu lub rufy
+    const c = Math.cos(p.psi), s = Math.sin(p.psi), T = cfg.tugs || {}, half = (T.len || 28) / 2;
     for (const t of tugObjs) {
-      const pv = t.grp === 'b' ? p.tb : p.ts, on = Math.abs(pv) > 0.01, o = t.v.root;
-      o.visible = on; if (!on) continue;
-      const side = pv >= 0 ? 1 : -1, bx = (t.grp === 'b' ? 0.38 : -0.38) * ship.L + (t.i - (t.n - 1) / 2) * 14, by = -side * (half + cfg.tugSpec.B / 2 + 1.2);
-      const n = p.x + bx * c - by * s, e = p.y + bx * s + by * c;
-      placeVessel(o, n, e, p.psi + side * Math.PI / 2);
-      t.v.hm.opacity = 0.4 * Math.min(1, Math.abs(pv) + 0.3);
+      const gi = t.grp === 'b' ? 0 : 1, q = p.tg[gi], o = t.v.root, on = q.vis > 0.02;
+      o.visible = on; t.line.visible = false; if (!on) continue;
+      const lon = q.lon + (t.i - (t.n - 1) / 2) * (T.spacing || 14), lat = q.lat;
+      placeVessel(o, p.x + lon * c - lat * s, p.y + lon * s + lat * c, p.psi + q.hd);
+      t.v.m.opacity = q.vis; t.v.hm.opacity = 0;
+      if (q.ln > 0.02) {                                                                // lina: od burty (±połowa szerokości kadłuba) do rufy holownika
+        const hw = (T.hw && T.hw[gi]) || ship.B / 2, ys = Math.sign(lat) * hw, lonS = lon - half * Math.cos(q.hd), latS = lat - half * Math.sin(q.hd);
+        const a = t.line.geometry.attributes.position.array, hy = Math.max(1.2, dm0.F * 0.6 + 0.6);
+        a[0] = p.y + lon * s + ys * c; a[1] = hy; a[2] = -(p.x + lon * c - ys * s); a[3] = p.y + lonS * s + latS * c; a[4] = 2.2; a[5] = -(p.x + lonS * c - latS * s);
+        t.line.geometry.attributes.position.needsUpdate = true; t.lm.opacity = q.ln; t.line.visible = true;
+      }
     }
     // liny
     const ln = R.linesAt(rec, curT);

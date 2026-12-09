@@ -8,7 +8,7 @@ wybierasz port, statek i zadanie, potem przechodzisz na mostek.
 - `build.mjs`: wkleja do szablonu `../ship-sim-prototype/sim.mjs` (bez zmian, tylko bez słowa `export`), `calib_all.json`, `world/world-land.json`, `world/ports.json`, `../ship-sim-prototype/ship-indicators.json`, `world/difficulty.json` i `prestige.mjs` (zamknięty w funkcji, dostępny jako `M`)
 - `prestige.mjs`: model prestiżu i rankingu (czyste funkcje, bez przeglądarki); testy: `node prestige.test.mjs`
 - `missions.mjs`: misje (cztery losowe, trasa z–do, ładunek, zapłata; czyste funkcje); testy: `node missions.test.mjs`
-- `voyages.mjs`: rejsy (zadania złożone: wyjście, rejs po morzu, kanały, dokowanie; piraci; czyste funkcje); testy: `node voyages.test.mjs`
+- `voyages.mjs`: rejsy (zadania złożone: wyjście, rejs po morzu, kanały, dokowanie; piraci; czyste funkcje); testy: `node voyages.test.mjs`. Tablica trzech rejsów odświeża się, gdy odblokuje się nowy rodzaj (`openTiers`, pole `voyOpen` w karierze; wcześniej stare krótkie karty zostawały na zawsze), a nad kartami jest podpowiedź o następnym rodzaju i brakujących punktach (`nextTier`)
 - `art.mjs`: ilustracje (statki, porty, plakaty rodzajów rejsów i zdarzeń) dla okna gratulacji i kart rejsów; testy: `node art.test.mjs`
 - `unlocks.mjs`: odblokowania i okno gratulacji (katalog odblokowań, wykrywanie nowych, kolejka, rysunek rangi; czyste funkcje); testy: `node unlocks.test.mjs`
 - `replay.mjs`: zapis trasy i odczyt do powtórki (próbki statku co 0,1 s, ślady NPC co 0,2 s, liny, zdarzenia; interpolacja; czyste funkcje); testy: `node replay.test.mjs`

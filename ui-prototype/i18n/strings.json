@@ -8410,5 +8410,11 @@
   "fr": "Les captures d'écran et le film montrent la version polonaise de l'interface. Le jeu lui-même fonctionne aussi en anglais, en français et en allemand (le sélecteur de langue se trouve dans la barre du haut).",
   "de": "Die Screenshots und der Film zeigen die polnische Version der Oberfläche. Das Spiel selbst funktioniert auch auf Englisch, Französisch und Deutsch (der Sprachschalter befindet sich in der oberen Leiste).",
   "u": "l"
+ },
+ "<p class=\"jm vnote\">🔒 Następny rodzaj rejsów: <b>{0}</b>. Odblokuje się przy {1} pkt prestiżu (poziom {2}), brakuje jeszcze {3} pkt. Do tego czasu na tablicy są tylko rodzaje, które już masz.</p>": {
+  "en": "<p class=\"jm vnote\">🔒 Next kind of voyage: <b>{0}</b>. It unlocks at {1} pts of prestige (level {2}); you still need {3} pts. Until then the board only shows the kinds you already have.</p>",
+  "fr": "<p class=\"jm vnote\">🔒 Prochain type de voyage : <b>{0}</b>. Il se débloque à {1} pts de prestige (niveau {2}) ; il vous manque encore {3} pts. D'ici là, le tableau ne propose que les types que vous avez déjà.</p>",
+  "de": "<p class=\"jm vnote\">🔒 Nächste Reiseart: <b>{0}</b>. Sie wird bei {1} Pkt. Prestige freigeschaltet (Stufe {2}); es fehlen noch {3} Pkt. Bis dahin zeigt die Tafel nur die Arten, die du schon hast.</p>",
+  "u": "g"
  }
 }

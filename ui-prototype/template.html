@@ -442,6 +442,7 @@ select option:disabled{color:var(--muted)}
 .voy-lv li{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
 .voy-lv li.on{color:var(--stbd)}
 .vnext{margin:12px 0 0}
+.vnote{margin:0 0 8px}
 .vart{margin:6px 0 4px}
 .vart svg,.voyfin svg{display:block;width:100%;height:auto;border-radius:6px}
 @media (max-height:520px){.vart svg,.voyfin svg{width:auto;max-width:100%;max-height:84px;margin:0 auto}}   /* poziomy telefon: rysunek niski, żeby postęp i przyciski rejsu były na ekranie */
@@ -4340,7 +4341,7 @@ function shipRefInfo(k) {
 
 const Career = {
   d: null, cheat: false,
-  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || __('Kapitan'), prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voy: null, voyDone: 0 }; },
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || __('Kapitan'), prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voyOpen: 0, voy: null, voyDone: 0 }; },
   load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; if (!Array.isArray(this.d.voyages)) this.d.voyages = []; if (!this.d.voy || !this.d.voy.v) this.d.voy = null; this.d.voyDone = +this.d.voyDone || 0; },
   save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
   get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
@@ -4478,6 +4479,11 @@ const voyName = (id) => (VOY_CTX.ports.get(id) || { name: id }).name;
 function ensureVoyages() {                        // trzy rejsy na tablicy (od odblokowania krótkich); rejs w toku zostaje, dopóki jest ważny
   const d = Career.d;
   if (!voyTierOpen('short')) { d.voyages = []; return d.voyages; }
+  const open = VY.openTiers(VOY_CTX, VOY_MU0, Career.prestige);
+  if (d.voyOpen !== open) {                       // odblokował się nowy rodzaj rejsów (albo to zapis sprzed tej zmiany): karty wylosowane wcześniej, bez nowego rodzaju, wymieniamy; zostaje tylko rejs w toku
+    const act = d.voy && d.voy.v.id;
+    d.voyages = d.voyages.filter((v) => v.id === act); d.voyOpen = open;
+  }
   d.voyages = d.voyages.filter((v) => VY.voyageValid(v, VOY_CTX, Career.prestige, VOY_MU0)).slice(0, VY.VOY.N);
   if (d.voyages.length < VY.VOY.N) d.voyages.push(...VY.drawVoyages({ ctx: VOY_CTX, prestige: Career.prestige, mu0: VOY_MU0, rng: Math.random, n: VY.VOY.N - d.voyages.length, avoid: d.voyages.map(voySig) }));
   Career.save();
@@ -4529,8 +4535,14 @@ function voyFinish(V) {
 const stageShort = (s) => (s.t === 'exit' ? __('Wyjście') : s.t === 'dock' ? __('Dokowanie') : s.t === 'canal' ? __(s.canal) : __('Morze {0} km{1}', f0.format(s.km), s.ev ? __(' · piraci') : ''));
 const voyMaxPts = (v) => v.keys.reduce((a, k) => a + CAT.get(k).R1, 0) * (1 + VY.VOY.BONUS);
 const TIER_ICON = { short: __('krótki'), long: __('daleki'), canal: __('kanał'), pirates: __('piraci') };
+const voyTierNames = () => ({ short: __('Rejsy krótkie (do 3000 km)'), long: __('Rejsy dalekie'), canal: __('Kanały Sueski i Panamski'), pirates: __('Zdarzenia z piratami') });
+function voyNextNote() {                          // jedno zdanie nad kartami: jaki rodzaj rejsów odblokuje się następny i ile punktów brakuje (bez tego gracz widział tylko „krótkie” i nie wiedział dlaczego)
+  const nx = VY.nextTier(VOY_CTX, VOY_MU0, Career.prestige); if (!nx) return '';
+  const need = M.threshold(nx.level);
+  return __('<p class="jm vnote">🔒 Następny rodzaj rejsów: <b>{0}</b>. Odblokuje się przy {1} pkt prestiżu (poziom {2}), brakuje jeszcze {3} pkt. Do tego czasu na tablicy są tylko rodzaje, które już masz.</p>', voyTierNames()[nx.tier], M.fmtPts(need), f1.format(nx.level), M.fmtPts(Math.max(0, need - Career.prestige)));
+}
 function voyRoadmap() {
-  const lv = voyLevels(), nm = { short: __('Rejsy krótkie (do 3000 km)'), long: __('Rejsy dalekie'), canal: __('Kanały Sueski i Panamski'), pirates: __('Zdarzenia z piratami') };
+  const lv = voyLevels(), nm = voyTierNames();
   return '<ul class="voy-lv">' + VY.TIERS.map((t) => __('<li class="{0}"><span>{1}{2}</span><span class="num">poziom {3} · {4} pkt</span></li>', voyTierOpen(t) ? 'on' : '', voyTierOpen(t) ? '✓ ' : '🔒 ', nm[t], f1.format(lv[t]), M.fmtPts(M.threshold(lv[t])))).join('') + '</ul>';
 }
 function voyCard(v, i) {
@@ -4549,7 +4561,7 @@ function voyagesHtml() {
     return __('{0}<p>Odblokują się razem ze statkami dalekomorskimi (pierwszy to <b>{1}</b>). Wtedy wyjdziesz z portu, przepłyniesz morze do drugiego portu i tam zacumujesz. Na początek krótkie dystanse, potem dalekie, kanały i piraci.</p>{2}</div>', h, SHIP_NAMES.pctc, voyRoadmap());
   }
   const vs = ensureVoyages();
-  h += __('<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>');
+  h += __('<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>') + voyNextNote();
   if (act) {
     const st = act.v.stages[act.i];
     h += __('<div class="voy-act"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>', __(act.v.from.name), __(act.v.to.name), SHIP_NAMES[act.v.k], act.i + 1, act.v.stages.length, st ? VY.stageLabel(st, VOY_CTX.ports) : '');

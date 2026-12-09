@@ -146,6 +146,34 @@ const shown = (page, sel) => K(page, (s) => { const e = document.querySelector(s
   const ids1 = await K(page, () => window.__kap.Career.d.voyages.map((v) => v.id));
   ok(ids1.length === 3 && ids1.every((i) => !ids0.includes(i)), '„Losuj nowe” wymienia rejsy');
 
+  // ---------- 9. podpowiedź „brakuje X pkt” i odświeżenie tablicy po odblokowaniu nowego rodzaju (zgłoszenie: „losują się tylko krótkie”) ----------
+  const note = await K(page, () => { const k = window.__kap; k.renderJobs(); const e = document.querySelector('#jobBoard .vnote'); return e && e.textContent.replace(/\s+/g, ' '); });
+  ok(note && /Następny rodzaj rejsów: Rejsy dalekie/.test(note) && /brakuje jeszcze/.test(note) && /poziom 4,7/.test(note), 'nad kartami jest podpowiedź, co odblokuje się następne i ile brakuje: ' + note);
+  const stale = await K(page, () => {
+    // Gracz miał na tablicy trzy krótkie rejsy (zapis sprzed odblokowania dalekich albo z poprzedniej wersji gry, bez pola voyOpen), po czym przekroczył próg rejsów dalekich.
+    const k = window.__kap, lv = k.voyLevels(), keep = k.Career.d.voyages.slice(), realRandom = Math.random;
+    const res = { replaced: 0, withLong: 0, runs: 30, openAfter: [], keptActive: 0 };
+    for (let s = 1; s <= res.runs; s++) {
+      let x = s * 7919 >>> 0; Math.random = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
+      k.Career.d.prestige = k.M.threshold(lv.long) * 1.02;                                                  // tuż nad progiem rejsów dalekich
+      k.Career.d.voyages = keep.slice(); k.Career.d.voyOpen = s % 2 ? 1 : undefined;                         // połowa zapisów bez pola voyOpen (sprzed tej zmiany)
+      k.Career.d.voy = s % 5 === 0 ? { v: { id: keep[0].id } } : null;                                      // co piąty raz trwa rejs, którego karta ma zostać
+      const vs = k.ensureVoyages(), ids = keep.map((v) => v.id);
+      const act = k.Career.d.voy && k.Career.d.voy.v.id;
+      if (vs.filter((v) => ids.includes(v.id)).every((v) => v.id === act)) res.replaced++;
+      if (act && vs.some((v) => v.id === act)) res.keptActive++;
+      if (vs.some((v) => v.tier === 'long')) res.withLong++;
+      res.openAfter.push(k.Career.d.voyOpen);
+    }
+    Math.random = realRandom; k.Career.d.voy = null;
+    return res;
+  });
+  ok(stale.replaced === stale.runs, 'po przekroczeniu progu rejsów dalekich stare krótkie karty znikają (zostaje tylko karta rejsu w toku): ' + stale.replaced + ' z ' + stale.runs);
+  ok(stale.keptActive === 6, 'karta rejsu w toku zostaje po odświeżeniu tablicy (' + stale.keptActive + ' z 6)');
+  ok(stale.withLong >= 24 && stale.openAfter.every((n) => n === 2), 'nowa tablica ma rejsy dalekie (' + stale.withLong + ' z ' + stale.runs + ' tablic), a zapamiętana liczba rodzajów to 2');
+  await K(page, () => { const k = window.__kap; k.Career.d.prestige = k.M.threshold(k.voyLevels().pirates) * 1.1; k.Career.save(); k.renderJobs(); });
+  ok(await K(page, () => !document.querySelector('#jobBoard .vnote') && !document.querySelector('#jobBoard .vnext')), 'gdy odblokowane są wszystkie rodzaje, podpowiedź i lista „Kolejne rodzaje” znikają');
+
   const errs = logs.filter((l) => (l.startsWith('error') || l.startsWith('PAGEERROR')) && !noise(l));
   ok(errs.length === 0, 'brak błędów w konsoli', errs.join(' | '));
   await browser.close();

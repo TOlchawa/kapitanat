@@ -142,6 +142,17 @@ export function tierLevels(ctx, mu0) {
   return out;
 }
 export const tierOpen = (levels, t, mu) => mu >= levels[t] - 1e-9;
+// Ile rodzajów rejsów (0..4) jest otwartych przy danym prestiżu. Gra zapamiętuje tę liczbę przy losowaniu tablicy: gdy wzrośnie (odblokował się
+// nowy rodzaj), karty wylosowane wcześniej, wśród których nie ma nowego rodzaju, są wymieniane (inaczej gracz widziałby stare krótkie rejsy w nieskończoność).
+export function openTiers(ctx, mu0, prestige) {
+  const lv = tierLevels(ctx, mu0), mu = Math.max(ctx.level(prestige), ctx.M0);
+  return TIERS.filter((t) => tierOpen(lv, t, mu)).length;
+}
+// Kolejny zablokowany rodzaj rejsów: { tier, level } (poziom prestiżu, od którego się odblokuje) albo null, gdy odblokowane są wszystkie.
+export function nextTier(ctx, mu0, prestige) {
+  const lv = tierLevels(ctx, mu0), mu = Math.max(ctx.level(prestige), ctx.M0), t = TIERS.find((x) => !tierOpen(lv, x, mu));
+  return t ? { tier: t, level: lv[t] } : null;
+}
 
 // Pełny rejs z kandydata: ładunek (dla załadowanego), zapłata za całą trasę i flaga zdarzenia. Atak piratów jest zapisany w etapie (stage.ev),
 // a czy do niego dojdzie, rozstrzyga się dopiero na morzu (VOY.PIRATE_P), żeby powtórzony rejs nie był taki sam.

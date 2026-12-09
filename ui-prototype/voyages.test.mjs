@@ -84,6 +84,29 @@ const P = (id) => ports.get(id);
   ok(cs.every((c) => c.route.km <= (J.RANGE_KM[c.k] || Infinity)), 'kabotażowiec i feeder nie przekraczają swojego zasięgu');
   ok(V.tierOpen(lv, 'short', mu0) && !V.tierOpen(lv, 'long', mu0), 'na poziomie pierwszego statku dalekomorskiego otwarte tylko rejsy krótkie');
 }
+// --- ile rodzajów otwartych i który odblokuje się następny (odświeżanie tablicy, podpowiedź „brakuje”) ---
+{
+  const lv = V.tierLevels(ctx, mu0), pts = (mu) => M.threshold(mu), eps = 1e-6;
+  const n = (mu) => V.openTiers(ctx, mu0, pts(mu));
+  ok(V.openTiers(ctx, mu0, 0) === 0 && n(lv.short - eps) === 0 && n(lv.short) === 1 && n(lv.long - eps) === 1 && n(lv.long) === 2, 'openTiers rośnie dokładnie na progach rodzajów (0 → 1 → 2)');
+  ok(n(lv.canal) === 3 && n(lv.pirates) === 4 && n(9) === 4, 'openTiers: kanały 3, piraci 4, nie więcej niż 4');
+  const nx = (mu) => V.nextTier(ctx, mu0, pts(mu));
+  ok(nx(lv.short).tier === 'long' && Math.abs(nx(lv.short).level - lv.long) < 1e-9, 'po odblokowaniu krótkich następne są dalekie, z poziomem ' + lv.long.toFixed(2));
+  ok(nx(lv.long).tier === 'canal' && nx(lv.canal).tier === 'pirates' && nx(lv.pirates) === null, 'kolejność następnych: dalekie → kanały → piraci → nic');
+  ok(V.nextTier(ctx, mu0, 0).tier === 'short', 'przed odblokowaniem pierwszy zablokowany rodzaj to krótkie');
+}
+// --- tablica po odblokowaniu dalekich: losowanie daje dalekie rejsy (w 2000 tablic nie brakuje ich na poziomie tuż nad progiem) ---
+{
+  const lv = V.tierLevels(ctx, mu0), at = (mu) => M.threshold(mu) * 1.0001;
+  let withLong = 0, longs = 0, n = 0;
+  for (let s = 1; s <= 600; s++) {
+    const vs = V.drawVoyages({ ctx, prestige: at(lv.long), mu0, rng: rng(s), n: V.VOY.N });
+    n += vs.length; if (vs.some((v) => v.tier === 'long')) withLong++; longs += vs.filter((v) => v.tier === 'long').length;
+  }
+  ok(n === 600 * V.VOY.N && withLong / 600 > 0.7 && longs / n > 0.25, 'tuż nad progiem dalekich: ' + Math.round(100 * withLong / 600) + ' % tablic ma co najmniej jeden rejs daleki, ' + Math.round(100 * longs / n) + ' % kart to dalekie');
+  const shortOnly = V.drawVoyages({ ctx, prestige: at(lv.short), mu0, rng: rng(7), n: 30 });
+  ok(shortOnly.length > 0 && shortOnly.every((v) => v.tier === 'short'), 'przed progiem dalekich losują się wyłącznie krótkie');
+}
 // --- deskryptory odblokowań (interfejs okna gratulacji) ---
 {
   const ds = V.voyageUnlocks(ctx, mu0), lv = V.tierLevels(ctx, mu0), at = (mu) => ({ prestige: 20 * Math.pow(100, mu) * 1.0001 });

@@ -11,6 +11,8 @@
 //
 // Uwaga o danych: nazwy sąsiednich przystani i odległości rzeczne/morskie są ORIENTACYJNE (z pamięci autora, nie z map).
 
+const __ = typeof globalThis.__kapT === 'function' ? globalThis.__kapT : (k, ...a) => (a.length ? k.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : k);   // i18n-prelude: w grze podstawia się globalne __ (build.mjs usuwa tę linię), w testach w Node działa jako tożsamość
+const KAP_NUM = globalThis.__kapNum || { dec: ',', grp: '\u00a0' };   // i18n-prelude: w grze podstawia się globalne KAP_NUM (build.mjs usuwa tę linię), w testach w Node: zapis polski
 export const JOB = {
   N: 4,                 // tyle misji gracz ma do wyboru
   SEA_K: 1.2,           // droga morska = odległość po kuli ziemskiej × tyle
@@ -125,13 +127,13 @@ const NB = ' ';
 const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
 export function fmtMoney(x) {
   if (!isFinite(x)) return '∞';
-  if (x >= 1e9) return (x / 1e9).toFixed(1).replace('.', ',') + NB + 'mld' + NB + '$';
-  if (x >= 1e6) return (x / 1e6).toFixed(1).replace('.', ',') + NB + 'mln' + NB + '$';
+  if (x >= 1e9) return (x / 1e9).toFixed(1).replace('.', KAP_NUM.dec) + NB + __('mld') + NB + '$';
+  if (x >= 1e6) return (x / 1e6).toFixed(1).replace('.', KAP_NUM.dec) + NB + __('mln') + NB + '$';
   return grp(Math.round(x)) + NB + '$';
 }
 export function fmtQty(q, u) {
-  const s = q < 10 && u === 't' && !Number.isInteger(q) ? String(q).replace('.', ',') : grp(Math.round(q));
-  return s + NB + u;
+  const s = q < 10 && u === 't' && !Number.isInteger(q) ? String(q).replace('.', KAP_NUM.dec) : grp(Math.round(q));
+  return s + NB + __(u);
 }
 
 // Czy manewr może być misją: statki śródlądowe tylko na rzekach z mapą, a tor, który pilot skryptowy przeszedł tylko z uderzeniem w brzeg
@@ -175,12 +177,12 @@ const roleOf = (e) => {
   return 'pass';                                                                   // przejście kanału
 };
 
-const LABEL = {
+export const LABEL = {
   arrive: { laden: 'Dostawa ładunku', ballast: 'Dojazd po ładunek' },
   depart: { laden: 'Rejs z ładunkiem', ballast: 'Wyjście w balaście' },
   pass: { laden: 'Przejście kanału z ładunkiem', ballast: 'Przejście kanału w balaście' },
 };
-const TASK = { dock: 'wejście do portu i zacumowanie', exit: 'wyjście z portu od nabrzeża', transit: 'przejście toru' };
+export const TASK = { dock: 'wejście do portu i zacumowanie', exit: 'wyjście z portu od nabrzeża', transit: 'przejście toru' };
 
 // Pełna misja dla wpisu katalogu: { id, key, port, sc, k, ld, type, m, R1, from, to, via, km, label, cargo, pay, kind, task }.
 export function makeJob(e, ctx, rng) {

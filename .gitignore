@@ -6,3 +6,6 @@ __pycache__/
 ui-prototype/tests-e2e/*.png
 ui-prototype/tests-e2e/wrapped.html
 ui-prototype/world/vessel-plots/
+ui-prototype/tests-e2e/node_modules/
+ui-prototype/tests-e2e/.extract-wrapped.html
+ui-prototype/i18n/missing.json

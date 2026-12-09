@@ -4,7 +4,7 @@ const TH = process.env.THREE_DIR || new URL('./node_modules/three/build/', impor
 const PH = process.env.PHASER_JS || new URL('./node_modules/phaser/dist/phaser.min.js', import.meta.url).pathname;   // lokalna instalacja: npm i phaser@4.2.1 w tests-e2e/ (albo PHASER_JS=ścieżka)
 export async function open({ w = 1440, h = 900, dsf = 1, scheme = 'light', file = 'wrapped.html', launchArgs = [], world = false, unlock = true, ship = 'pctc', load = 'laden', headUp = false, ctxOptions = {} } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...launchArgs] });
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, colorScheme: scheme, ...ctxOptions });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, colorScheme: scheme, locale: 'pl-PL', ...ctxOptions });   // język gry wynika z przeglądarki (pl, en, fr, de; inaczej angielski), testy działają domyślnie po polsku
   const page = await ctx.newPage();
   const logs = [];
   page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));

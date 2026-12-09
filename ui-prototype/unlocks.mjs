@@ -10,16 +10,19 @@
 // art to opis obrazka: { type: 'rank', n } | { type: 'ship', key, laden } | { type: 'port', id } | { type: 'ports', ids } | { type: 'poster', key };
 // obrazek rysuje Art.render(spec, { w, h }) (rysunki statków i portów), a rangi i atrapy rysuje ten plik.
 
+const __ = typeof globalThis.__kapT === 'function' ? globalThis.__kapT : (k, ...a) => (a.length ? k.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : k);   // i18n-prelude: w grze podstawia się globalne __ (build.mjs usuwa tę linię), w testach w Node działa jako tożsamość
+const KAP_LANG = globalThis.__kapLang || 'pl';   // i18n-prelude: w grze globalny KAP_LANG (patrz wyżej)
+const KAP_NUM = globalThis.__kapNum || { dec: ',', grp: '\u00a0' };   // i18n-prelude: w grze podstawia się globalne KAP_NUM (build.mjs usuwa tę linię), w testach w Node: zapis polski
 export const KINDS = {
-  rank:   { label: 'Awans',                order: 0 },
-  ship:   { label: 'Nowy statek',          order: 1 },
-  load:   { label: 'Rejsy z ładunkiem',    order: 2 },
-  port:   { label: 'Nowy port',            order: 3 },
-  voyage: { label: 'Nowy rodzaj rejsu',    order: 4 },
-  canal:  { label: 'Nowy kanał',           order: 5 },
-  event:  { label: 'Nowe wydarzenie',      order: 6 },
+  rank:   { label: __('Awans'),                order: 0 },
+  ship:   { label: __('Nowy statek'),          order: 1 },
+  load:   { label: __('Rejsy z ładunkiem'),    order: 2 },
+  port:   { label: __('Nowy port'),            order: 3 },
+  voyage: { label: __('Nowy rodzaj rejsu'),    order: 4 },
+  canal:  { label: __('Nowy kanał'),           order: 5 },
+  event:  { label: __('Nowe wydarzenie'),      order: 6 },
 };
-const KIND_OTHER = { label: 'Nowa możliwość', order: 9 };
+const KIND_OTHER = { label: __('Nowa możliwość'), order: 9 };
 export const kindOf = (k) => KINDS[k] || KIND_OTHER;
 
 // Statki szkoleniowe są otwarte od początku gry; „dalekomorskie” to wszystkie pozostałe (od kabotażowca).
@@ -27,31 +30,32 @@ export const TRAINING_SHIPS = ['motorowka', 'kuterek', 'barka', 'holownik', 'kut
 export const isSeagoing = (k) => !TRAINING_SHIPS.includes(k);
 
 /* ---------- drobne narzędzia ---------- */
-export const fmtNum = (x, d = 0) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+export const fmtNum = (x, d = 0) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace('.', KAP_NUM.dec);
 export function joinPl(list) {            // „A”, „A i B”, „A, B i C”
   if (list.length <= 1) return list.join('');
-  return list.slice(0, -1).join(', ') + ' i ' + list[list.length - 1];
+  return list.slice(0, -1).join(', ') + __(' i ') + list[list.length - 1];
 }
 export function pl(n, one, few, many) {   // polska liczba: 1 port, 2–4 porty (poza 12–14), 5+ portów
   const a = Math.abs(n), t = a % 10, h = a % 100;
+  if (KAP_LANG !== 'pl') return a === 1 ? one : many;           // en/fr/de: liczba pojedyncza albo mnoga
   return a === 1 ? one : t >= 2 && t <= 4 && !(h >= 12 && h <= 14) ? few : many;
 }
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* ---------- opisy statków (z pamięci autora, ostrożne liczby; wymiary, prędkość i drogę hamowania podaje model gry) ---------- */
 const SHIP_BLURB = {
-  coaster: 'Mały statek handlowy do rejsów przybrzeżnych: wozi nawozy, zboże i drobnicę od portu do portu wzdłuż wybrzeży. To pierwszy statek morski w Twojej karierze, a od niego zaczynają się porty, które dotąd były poza zasięgiem.',
-  feeder: 'Kontenerowiec zasilający wozi kontenery między wielkimi portami przeładunkowymi a mniejszymi. Dłuższy i cięższy od kabotażowca: droga hamowania liczy się już w kilometrach, więc na wejście do portu trzeba zacząć zwalniać wcześniej.',
-  pctc: 'Samochodowiec: wysoki, pudełkowaty kadłub mieści na pokładach kilka tysięcy aut. Ma ogromną nawiewność, więc boczny wiatr znosi go znacznie mocniej niż inne statki tej wielkości. Ma za to ster dziobowy i holowniki do pomocy.',
-  carrier: 'Lotniskowiec: ponad 330 m długości, ale lekki i zwrotny jak na swoje rozmiary. Szybki, jednak do dobicia wymaga dużo miejsca i spokojnej ręki.',
-  panamax: 'Kontenerowiec typu Panamax: największy statek, który mieścił się w dawnych śluzach Kanału Panamskiego. Długi, cięższy od feedera i wymagający na krętych torach.',
-  ulcv: 'Jeden z największych kontenerowców świata: około 400 m długości i ponad 20 tysięcy kontenerów. Przyjmują go tylko największe porty, a każdy błąd na torze kosztuje dużo miejsca.',
-  vlcc: 'Supertankowiec VLCC: 330 m i około 320 tysięcy ton nośności. Rozpędzony zatrzymuje się dopiero po kilku kilometrach, więc o manewrze decyduje się dużo wcześniej niż w porcie.',
-  ulcc: 'Supertankowiec ULCC: największy typ statku w grze (440 tysięcy ton nośności, 380 m). Powolny, ciężki i bardzo trudny w ciasnych torach; to szczyt drabiny statków.',
+  coaster: __('Mały statek handlowy do rejsów przybrzeżnych: wozi nawozy, zboże i drobnicę od portu do portu wzdłuż wybrzeży. To pierwszy statek morski w Twojej karierze, a od niego zaczynają się porty, które dotąd były poza zasięgiem.'),
+  feeder: __('Kontenerowiec zasilający wozi kontenery między wielkimi portami przeładunkowymi a mniejszymi. Dłuższy i cięższy od kabotażowca: droga hamowania liczy się już w kilometrach, więc na wejście do portu trzeba zacząć zwalniać wcześniej.'),
+  pctc: __('Samochodowiec: wysoki, pudełkowaty kadłub mieści na pokładach kilka tysięcy aut. Ma ogromną nawiewność, więc boczny wiatr znosi go znacznie mocniej niż inne statki tej wielkości. Ma za to ster dziobowy i holowniki do pomocy.'),
+  carrier: __('Lotniskowiec: ponad 330 m długości, ale lekki i zwrotny jak na swoje rozmiary. Szybki, jednak do dobicia wymaga dużo miejsca i spokojnej ręki.'),
+  panamax: __('Kontenerowiec typu Panamax: największy statek, który mieścił się w dawnych śluzach Kanału Panamskiego. Długi, cięższy od feedera i wymagający na krętych torach.'),
+  ulcv: __('Jeden z największych kontenerowców świata: około 400 m długości i ponad 20 tysięcy kontenerów. Przyjmują go tylko największe porty, a każdy błąd na torze kosztuje dużo miejsca.'),
+  vlcc: __('Supertankowiec VLCC: 330 m i około 320 tysięcy ton nośności. Rozpędzony zatrzymuje się dopiero po kilku kilometrach, więc o manewrze decyduje się dużo wcześniej niż w porcie.'),
+  ulcc: __('Supertankowiec ULCC: największy typ statku w grze (440 tysięcy ton nośności, 380 m). Powolny, ciężki i bardzo trudny w ciasnych torach; to szczyt drabiny statków.'),
 };
-const SHIP_BLURB_OTHER = 'Nowy statek w Twojej flocie. Sprawdź jego możliwości na liście statków i w misjach.';
+const SHIP_BLURB_OTHER = __('Nowy statek w Twojej flocie. Sprawdź jego możliwości na liście statków i w misjach.');
 
-const TYPE_NAME_LONG = { dock: 'dokowanie', exit: 'wyjście z portu', transit: 'przejście toru' };
+const TYPE_NAME_LONG = { dock: __('dokowanie'), exit: __('wyjście z portu'), transit: __('przejście toru') };
 
 /* ---------- katalog odblokowań gry ---------- */
 // ctx: { ships: [{ key, name, L, B, vKn, stopKm }], shipMin: { 'klucz.ballast'|'klucz.laden': m },
@@ -67,9 +71,8 @@ export function buildCatalogue(ctx) {
       id: 'rank:' + n, kind: 'rank', order: n, title: name, art: { type: 'rank', n, name },
       open: (st) => Math.floor(st.mu) >= n,
       body: () => ({
-        text: 'Awansujesz na rangę ' + name + '. Twój prestiż przekroczył ' + fmtPts(levelPts(n)) + ' punktów: każdy kolejny poziom to sto razy więcej punktów i coraz trudniejsze statki oraz porty.'
-          + (next ? ' Następna ranga, ' + next + ', czeka przy ' + fmtPts(levelPts(n + 1)) + ' punktach.' : ' To najwyższa ranga w grze.'),
-        chips: ['poziom ' + n, fmtPts(levelPts(n)) + ' pkt'],
+        text: __('Awansujesz na rangę {0}. Twój prestiż przekroczył {1} punktów: każdy kolejny poziom to sto razy więcej punktów i coraz trudniejsze statki oraz porty.{2}', name, fmtPts(levelPts(n)), next ? __(' Następna ranga, {0}, czeka przy {1} punktach.', next, fmtPts(levelPts(n + 1))) : __(' To najwyższa ranga w grze.')),
+        chips: [__('poziom {0}', n), __('{0} pkt', fmtPts(levelPts(n)))],
       }),
     });
   });
@@ -88,23 +91,23 @@ export function buildCatalogue(ctx) {
         const n = ctx.maneuversOpen(s.key, st.prestige);
         return {
           text: (SHIP_BLURB[s.key] || SHIP_BLURB_OTHER)
-            + (both ? ' Możesz nim pływać zarówno w balaście, jak i załadowanym.' : ' Na razie w balaście (bez ładunku); załadowany odblokuje się wyżej.'),
-          chips: ['długość ' + fmtNum(s.L) + ' m', 'szerokość ' + fmtNum(s.B) + ' m', fmtNum(s.vKn, s.vKn % 1 ? 1 : 0) + ' węzłów',
-            's. hamowania ok. ' + (s.stopKm >= 1 ? fmtNum(s.stopKm, 1) + ' km' : fmtNum(Math.round(s.stopKm * 100) * 10) + ' m'), 'manewry: ' + n],
+            + (both ? __(' Możesz nim pływać zarówno w balaście, jak i załadowanym.') : __(' Na razie w balaście (bez ładunku); załadowany odblokuje się wyżej.')),
+          chips: [__('długość {0} m', fmtNum(s.L)), __('szerokość {0} m', fmtNum(s.B)), __('{0} węzłów', fmtNum(s.vKn, s.vKn % 1 ? 1 : 0)),
+            __('s. hamowania ok. {0}', s.stopKm >= 1 ? fmtNum(s.stopKm, 1) + ' km' : fmtNum(Math.round(s.stopKm * 100) * 10) + ' m'), __('manewry: {0}', n)],
         };
       },
     });
     if (mB !== mL) {                                              // drugie załadowanie otwiera się wyżej: osobne, mniejsze gratulacje
       const first = mB < mL ? 'ballast' : 'laden', second = mB < mL ? 'laden' : 'ballast', mSecond = Math.max(mB, mL);
       out.push({
-        id: 'load:' + s.key, kind: 'load', order: mSecond, title: s.name + (second === 'laden' ? ': załadowany' : ': w balaście'),
+        id: 'load:' + s.key, kind: 'load', order: mSecond, title: s.name + (second === 'laden' ? __(': załadowany') : __(': w balaście')),
         art: { type: 'ship', key: s.key, name: s.name, laden: second === 'laden' },
         open: (st) => ctx.isOpen(mSecond, st.prestige),
         body: (st) => ({
           text: second === 'laden'
-            ? 'Możesz teraz prowadzić ' + s.name + ' z pełnym ładunkiem. Ładunek to większy statek w ruchu, trudniejsze hamowanie i pełna stawka w misjach (w balaście płaci się tylko za podstawienie).'
-            : 'Możesz teraz prowadzić ' + s.name + ' także w balaście, czyli bez ładunku: lżejszego, wyżej na wodzie i bardziej podatnego na wiatr.',
-          chips: ['manewry: ' + ctx.maneuversOpen(s.key, st.prestige)],
+            ? __('Możesz teraz prowadzić {0} z pełnym ładunkiem. Ładunek to większy statek w ruchu, trudniejsze hamowanie i pełna stawka w misjach (w balaście płaci się tylko za podstawienie).', s.name)
+            : __('Możesz teraz prowadzić {0} także w balaście, czyli bez ładunku: lżejszego, wyżej na wodzie i bardziej podatnego na wiatr.', s.name),
+          chips: [__('manewry: {0}', ctx.maneuversOpen(s.key, st.prestige))],
         }),
       });
     }
@@ -116,8 +119,7 @@ export function buildCatalogue(ctx) {
       id: 'port:' + p.id, kind: 'port', order: m, title: p.name, art: { type: 'port', id: p.id, name: p.name },
       open: (st) => ctx.isOpen(m, st.prestige),
       body: () => ({
-        text: (p.country ? p.country + '. ' : '') + (p.note ? p.note.replace(/\s*Kontury z OpenStreetMap\.?$/, '') + ' ' : '')
-          + 'Port otwiera się dla statków morskich' + (p.types && p.types.length ? ': dostępne manewry to ' + joinPl(p.types.map((t) => TYPE_NAME_LONG[t] || t)) + '.' : '.'),
+        text: __('{0}Port otwiera się dla statków morskich{1}', (p.country ? p.country + '. ' : '') + (p.note ? (p.noteShort != null ? p.noteShort : p.note.replace(/\s*Kontury z OpenStreetMap\.?$/, '')) + ' ' : ''), p.types && p.types.length ? __(': dostępne manewry to {0}.', joinPl(p.types.map((t) => TYPE_NAME_LONG[t] || t))) : '.'),
         chips: p.types ? p.types.map((t) => TYPE_NAME_LONG[t] || t) : [],
       }),
     });
@@ -163,8 +165,8 @@ export function buildQueue(fresh, st, opts = {}) {
       if (d !== ports[0]) continue;                                // pierwszy port niesie całą grupę
       const names = ports.map((p) => p.title);
       cards.push({
-        ids: ports.map((p) => p.id), kind: 'port', label: 'Nowe porty', title: names.length <= 3 ? joinPl(names) : names.length + ' ' + pl(names.length, 'port', 'nowe porty', 'nowych portów'),
-        text: 'Odblokowano ' + names.length + ' ' + pl(names.length, 'port', 'porty', 'portów') + ' dla statków morskich: ' + joinPl(names) + '. Każdy ma własny tor, nabrzeża i trudności; wybierz je na mapie świata.',
+        ids: ports.map((p) => p.id), kind: 'port', label: __('Nowe porty'), title: names.length <= 3 ? joinPl(names) : names.length + ' ' + pl(names.length, __('port'), __('nowe porty'), __('nowych portów')),
+        text: __('Odblokowano {0} {1} dla statków morskich: {2}. Każdy ma własny tor, nabrzeża i trudności; wybierz je na mapie świata.', names.length, pl(names.length, __('port'), __('porty'), __('portów')), joinPl(names)),
         chips: names.slice(0, 6), art: { type: 'ports', ids: ports.slice(0, 3).map((p) => p.art.id), names: names.slice(0, 3) },
       });
       continue;
@@ -222,7 +224,7 @@ export function fallbackShipArt(spec, { w = 480, h = 270 } = {}) {
   const id = uid('fs'), laden = !!spec.laden, hy = Math.round(h * 0.64), len = Math.max(150, Math.min(520, (spec.L ? Math.log10(spec.L) - 0.9 : 1) * 260)), x0 = (w - len) / 2, hh = 38;
   let cont = '';
   if (laden) { const cols = ['#d9534f', '#e0a526', '#3f88c5', '#5ba85b', '#c9d3d8']; for (let i = 0; i < Math.floor((len - 120) / 22); i++) for (let r = 0; r < 2; r++) cont += '<rect x="' + (x0 + 50 + i * 22) + '" y="' + (hy - hh - 22 - r * 18) + '" width="20" height="16" fill="' + cols[(i * 3 + r) % cols.length] + '"/>'; }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(spec.name || 'Statek') + '">'
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(spec.name || __('Statek')) + '">'
     + sceneBg(w, h, id)
     + '<path d="M' + x0 + ' ' + (hy - hh) + 'H' + (x0 + len) + 'L' + (x0 + len - 36) + ' ' + hy + 'H' + (x0 + 14) + 'Z" fill="#1d2d38" stroke="#0b141a" stroke-width="2"/>'
     + '<rect x="' + (x0 + 14) + '" y="' + (hy - hh - 56) + '" width="44" height="56" fill="#e8eff1" stroke="#0b141a" stroke-width="2"/>'
@@ -233,10 +235,10 @@ export function fallbackShipArt(spec, { w = 480, h = 270 } = {}) {
 // Atrapa portu: mapa-miniatura bez danych (kotwica na wodzie przy lądzie).
 export function fallbackPortArt(spec, { w = 480, h = 270 } = {}) {
   const id = uid('fp');
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(spec.name || 'Port') + '">'
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(spec.name || __('Port')) + '">'
     + '<rect width="' + w + '" height="' + h + '" fill="#1d6a86"/><path d="M0 0H' + w * 0.45 + 'L' + w * 0.35 + ' ' + h * 0.55 + 'L' + w * 0.5 + ' ' + h + 'H0Z" fill="#e6dfc8"/>'
     + '<g transform="translate(' + (w / 2 - 30) + ' ' + (h / 2 - 40) + ') scale(2.5)" fill="none" stroke="#f5f8f8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.3"/><path d="M12 7.3V21M7.5 11.5h9M4.5 14.5c.6 4 3.7 6.5 7.5 6.5s6.9-2.5 7.5-6.5"/></g>'
-    + '<title id="' + id + '">' + esc(spec.name || 'Port') + '</title></svg>';
+    + '<title id="' + id + '">' + esc(spec.name || __('Port')) + '</title></svg>';
 }
 // Kolaż kilku portów obok siebie (jedno okno dla kilku nowych portów jednocześnie).
 export function portsCollage(spec, { w = 480, h = 270 } = {}, Art) {

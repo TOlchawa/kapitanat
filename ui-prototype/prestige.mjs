@@ -7,6 +7,8 @@
 //   R = R0 · 100^m · f(C)  nagroda za zaliczenie, C: czystość 0..1
 //   θ = K · R0 · 100^m     próg prestiżu, od którego manewr się odblokowuje (poniżej M0 otwarty od startu)
 
+const __ = typeof globalThis.__kapT === 'function' ? globalThis.__kapT : (k, ...a) => (a.length ? k.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : k);   // i18n-prelude: w grze podstawia się globalne __ (build.mjs usuwa tę linię), w testach w Node działa jako tożsamość
+const KAP_NUM = globalThis.__kapNum || { dec: ',', grp: '\u00a0' };   // i18n-prelude: w grze podstawia się globalne KAP_NUM (build.mjs usuwa tę linię), w testach w Node: zapis polski
 export const PARAMS = {
   R0: 10,            // nagroda bazowa [pkt] dla manewru o trudności 0
   KAPPA: 100,        // mnożnik punktów na stopień trudności (zasada „2 razy trudniej = 100 razy więcej punktów”)
@@ -67,7 +69,7 @@ export const threshold = (m, P = PARAMS) => (m <= P.M0 ? 0 : P.K * P.R0 * Math.p
 export const isOpen = (m, prestige, P = PARAMS) => prestige >= threshold(m, P);
 // Poziom prestiżu μ: największa trudność manewru, która jest już otwarta (ciągły; 0 na starcie).
 export const level = (prestige, P = PARAMS) => (prestige <= 0 ? 0 : Math.max(0, Math.log(prestige / (P.K * P.R0)) / Math.log(P.KAPPA)));
-export const RANKS = ['Kadet', 'Marynarz', 'Sternik', 'Oficer', 'Starszy oficer', 'Kapitan', 'Kapitan portowy', 'Starszy kapitan', 'Komandor', 'Kontradmirał', 'Admirał', 'Admirał floty'];
+export const RANKS = [__('Kadet'), __('Marynarz'), __('Sternik'), __('Oficer'), __('Starszy oficer'), __('Kapitan'), __('Kapitan portowy'), __('Starszy kapitan'), __('Komandor'), __('Kontradmirał'), __('Admirał'), __('Admirał floty')];
 export const rankName = (mu) => RANKS[Math.min(RANKS.length - 1, Math.floor(mu))];
 
 /* ---------- katalog manewrów ---------- */
@@ -196,8 +198,8 @@ const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵
 export function fmtPts(x) {
   if (!isFinite(x)) return '∞';
   if (x <= 0) return '0';
-  const sci = () => { const e = Math.floor(Math.log10(x)), mant = x / Math.pow(10, e); return mant.toFixed(1).replace('.', ',') + '·10' + String(e).split('').map((c) => SUP[c]).join(''); };
+  const sci = () => { const e = Math.floor(Math.log10(x)), mant = x / Math.pow(10, e); return mant.toFixed(1).replace('.', KAP_NUM.dec) + '·10' + String(e).split('').map((c) => SUP[c]).join(''); };
   if (x < 0.1) return sci();                                  // samouczki: punkty rzędu 10⁻⁴
-  if (x < 100000) return (x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : String(Math.round(x))).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+  if (x < 100000) return (x < 1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : String(Math.round(x))).replace('.', KAP_NUM.dec).replace(/\B(?=(\d{3})+(?!\d))/g, KAP_NUM.grp);
   return sci();
 }

@@ -2,6 +2,7 @@
 
 Skrypty, którymi sprawdzano prototyp. To testy robocze, nie zestaw CI: odwołują się do `window.__kap` (uchwyt diagnostyczny w stronie).
 
+- `i18n-scan.mjs`: skan polskich resztek w grze w wersjach EN/FR/DE (`node i18n-scan.mjs de-DE`). Wszystkie pozostałe testy działają domyślnie po polsku (`locale: 'pl-PL'` w `shot.mjs`); inny język: `open({ ctxOptions: { locale: 'fr-FR' } })`.
 - `wrap.mjs`: z `mostek.html` robi `wrapped.html` z doctype (artefakt jest fragmentem bez `<html>`).
 - `shot.mjs`: wspólny start (`open()`): Chromium z SwiftShader, Phaser i Three.js (powtórka 3D) serwowane lokalnie przez przechwycenie żądań do jsDelivr (Three.js: `THREE_DIR` albo `tests-e2e/node_modules/three/build/`, `npm i three@0.187.0`) (ścieżka `PH` na górze pliku, trzeba ją ustawić na `phaser.min.js` z `npm i phaser@4.2.1`). Gra startuje na mapie świata, a symulacja stoi, dopóki mapa jest otwarta, więc `open()` domyślnie ją zamyka; `open({ world: true })` zostawia ją otwartą. Domyślnie `open()` włącza tryb „cheat” kariery (wszystko odblokowane, nic nie jest zapisywane) i wybiera PCTC załadowany, na którym pisano starsze testy; `open({ unlock: false })` zostawia świeżą karierę i kutra, a `ship`/`load` zmieniają statek.
 

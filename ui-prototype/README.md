@@ -268,6 +268,14 @@ Ikona kamery w pasku powtórki albo klawisz `E` otwiera okno, które składa pac
 - **Pułapki.** (1) Klatkę trzeba skopiować z canvasu WebGL do canvasu 2D w tym samym zadaniu co rysowanie (bufor nie jest zachowany), dopiero potem kodować; (2) całość: kamera i zakres głębi liczone raz dla całego filmu (inaczej jasności głębi różnią się między odcinkami), a klatkę kodujemy do każdego odcinka, w którym leży; porównania obrazu w testach tylko w RGB (klip z WebCodecs ma pełny zakres `pc`, a skrypt zapisuje `tv`, więc PSNR liczony na płaszczyznach YUV kłamie); (3) w czasie eksportu `rpLoop` nie rysuje (`RPX.busy`), bo renderer ma rozmiar klipu; zamknięcie powtórki w trakcie przerywa eksport i zamyka po jego końcu; (4) kolory sceny pochodzą ze zmiennych CSS motywu, więc „noc” musi podać kolory ciemnego motywu (`rpCssFor`), a sama flaga `dark` nie wystarcza; (5) czas bloku w WebM jest 16-bitowy względem klastra, stąd nowy klaster od każdej klatki kluczowej; (6) test w sandboxie (SwiftShader, Chromium) ma WebCodecs VP9/VP8, ale prawdziwych modeli wideo nie uruchomiono.
 - **Testy:** `node export.test.mjs` (412 sprawdzeń: ZIP, WebM, plan, prompty, plan odcinków, graf i skrypty sklejania sprawdzone prawdziwym `ffmpeg` dla 16 i 24 kl./s i zakładek 1, 5, 9; ffprobe i python do odczytu ZIP-a i WebM), `tests-e2e/export-ui.mjs` (139 sprawdzeń: komputer 108, telefon 31).
 
+## Wersje językowe: pl, en, fr, de (2026-12-09)
+
+Gra i strona startowa mają przełącznik języka (PL / EN / FR / DE): nagłówek mapy świata i okno pomocy w grze, pasek nawigacji na stronie. Wybór: `?lang=`, zapamiętany `kap.lang`, język przeglądarki (inaczej angielski).
+Mechanizm (klucz = tekst polski, `__()`, przejście po DOM, słownik `i18n/strings.json`, dane zapisane kanonicznie po polsku), jak dopisać tekst oraz ograniczenia (tłumaczenia bez weryfikacji przez rodzimych użytkowników, zrzuty na stronie po polsku): `../docs/wersje-jezykowe.md`.
+
+- **Pliki:** `i18n/runtime.js` (wklejany do gry i strony), `i18n/dict.mjs`, `i18n/extract.mjs` (zbiera klucze), `i18n/tr.mjs` (lista, wczytywanie i kontrola tłumaczeń), `i18n/strings.json` (słownik, 1402 hasła), `landing/keys.mjs` (klucze strony startowej).
+- **Testy:** domyślny język testów e2e to polski (`locale: 'pl-PL'` w `tests-e2e/shot.mjs`); `node i18n/tr.mjs check`; `landing/landing.test.mjs` sprawdza stronę we wszystkich czterech językach; `tests-e2e/i18n-scan.mjs` szuka polskich resztek w grze po EN/FR/DE.
+
 ## Co jest sprawdzone, a co nie
 
 - Wszystkie kombinacje port × scenariusz × statek × załadowanie (864) startują bez kontaktu; predykcja ≤ 25 ms, przygotowanie portu ≤ 20 ms.

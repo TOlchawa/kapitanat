@@ -14,6 +14,7 @@
 //
 // ctx: { J (missions.mjs), ports: Map id → port { id, name, lat, lon }, cat: Map klucz → wpis katalogu { m, k, ld, port, type }, isOpen(m, prestiż), level(prestiż), M0 }.
 
+const __ = typeof globalThis.__kapT === 'function' ? globalThis.__kapT : (k, ...a) => (a.length ? k.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : k);   // i18n-prelude: w grze podstawia się globalne __ (build.mjs usuwa tę linię), w testach w Node działa jako tożsamość
 export const VOY = {
   DEEP: ['pctc', 'panamax', 'carrier', 'vlcc', 'ulcv', 'ulcc'],   // statki dalekomorskie (poniżej to kabotaż i żegluga bliska)
   SHORT_KM: 3000,        // rejs krótki: do 3000 km (po drodze morskiej)
@@ -29,7 +30,7 @@ export const VOY = {
   SEA_DAYS_PER_KM: 1 / 700,   // czas rejsu w dniach na kilometr (ok. 15 węzłów = 650 km/dobę), do pokazania graczowi
 };
 export const TIERS = ['short', 'long', 'canal', 'pirates'];
-export const TIER_NAME = { short: 'Rejs krótki', long: 'Rejs daleki', canal: 'Rejs przez kanał', pirates: 'Rejs z ryzykiem piratów' };
+export const TIER_NAME = { short: 'Rejs krótki', long: 'Rejs daleki', canal: 'Rejs przez kanał', pirates: 'Rejs z ryzykiem piratów' };   // kanoniczne (polskie), tłumaczone przy wyświetlaniu (__)
 
 // Porty końcowe rejsów: bez portów kanałowych (psd, suz, cri, bal): te są końcami kanałów i mają własne misje przejścia toru.
 export const ENDPOINTS = ['rtm', 'ham', 'gdn', 'gdy', 'alg', 'pir', 'nyc', 'sts', 'cpt', 'jea', 'sin', 'sha', 'lax', 'syd'];
@@ -45,7 +46,7 @@ const CANALS = [
   { key: 'suez', name: 'Kanał Sueski', len: 193, sides: ['N', 'S'], ends: { N: 'psd', S: 'suz' } },
   { key: 'panama', name: 'Kanał Panamski', len: 82, sides: ['A', 'P'], ends: { A: 'cri', P: 'bal' } },
 ];
-export const GULF = 'Zatoka Adeńska i Morze Arabskie';
+export const GULF = 'Zatoka Adeńska i Morze Arabskie';   // kanoniczne (polskie): trafia do zapisu rejsu, tłumaczone przy wyświetlaniu
 
 // Trasa A → B (obiekty portów z lat/lon): { km, canals: [{ key, name, entry, exit, len }], path: [id...], legs: [km1, km2] | null } albo null.
 export function routeBetween(a, b, ctx) {
@@ -193,10 +194,10 @@ export function drawVoyages({ ctx, prestige, mu0, rng, n = VOY.N, avoid = [] }) 
 export function voyageUnlocks(ctx, mu0) {
   const lv = tierLevels(ctx, mu0);
   const T = {
-    short: ['voyage', 'Zadania złożone: rejsy krótkie', 'Odblokowałeś statki dalekomorskie, więc od teraz możesz podjąć zadanie złożone: wyjść z portu, przepłynąć morze do drugiego portu i tam zacumować. Na początek krótkie dystanse, do 3000 km. Za ukończenie całego rejsu dostajesz premię do prestiżu.'],
-    long: ['voyage', 'Rejsy dalekie', 'Rejsy ponad 3000 km: przez Atlantyk, wzdłuż Afryki, przez Pacyfik. Dłuższa trasa to więcej ładunku w drodze i więcej punktów, ale też statki, które wymagają większej wprawy w portach.'],
-    canal: ['canal', 'Kanały Sueski i Panamski', 'Rejsy przez kanały: po drodze przechodzisz tor kanału jako osobny etap, a morze przedziela wyjście z portu, kanał i dokowanie. Kanał Sueski łączy Europę z Azją, Panamski Atlantyk z Pacyfikiem.'],
-    pirates: ['event', 'Piraci!', 'W niebezpiecznych rejonach (Zatoka Adeńska, Cieśnina Malakka, Zatoka Gwinejska) statek może zostać zaatakowany. Utrzymaj prędkość, rób uniki i użyj armatek wodnych. Tankowce są najbardziej narażone, bo płyną wolno.'],
+    short: ['voyage', __('Zadania złożone: rejsy krótkie'), __('Odblokowałeś statki dalekomorskie, więc od teraz możesz podjąć zadanie złożone: wyjść z portu, przepłynąć morze do drugiego portu i tam zacumować. Na początek krótkie dystanse, do 3000 km. Za ukończenie całego rejsu dostajesz premię do prestiżu.')],
+    long: ['voyage', __('Rejsy dalekie'), __('Rejsy ponad 3000 km: przez Atlantyk, wzdłuż Afryki, przez Pacyfik. Dłuższa trasa to więcej ładunku w drodze i więcej punktów, ale też statki, które wymagają większej wprawy w portach.')],
+    canal: ['canal', __('Kanały Sueski i Panamski'), __('Rejsy przez kanały: po drodze przechodzisz tor kanału jako osobny etap, a morze przedziela wyjście z portu, kanał i dokowanie. Kanał Sueski łączy Europę z Azją, Panamski Atlantyk z Pacyfikiem.')],
+    pirates: ['event', __('Piraci!'), __('W niebezpiecznych rejonach (Zatoka Adeńska, Cieśnina Malakka, Zatoka Gwinejska) statek może zostać zaatakowany. Utrzymaj prędkość, rób uniki i użyj armatek wodnych. Tankowce są najbardziej narażone, bo płyną wolno.')],
   };
   return TIERS.map((t) => ({ id: 'voyage:' + t, kind: T[t][0], title: T[t][1], text: T[t][2], art: { type: 'poster', key: t }, level: lv[t], open: (career) => tierOpen(lv, t, ctx.level(career.prestige)) }));
 }
@@ -219,11 +220,11 @@ export const voyageBonus = (points) => points * VOY.BONUS;
 
 // Podpis etapu dla gracza.
 export function stageLabel(s, ports) {
-  const nm = (id) => (ports.get(id) ? ports.get(id).name : id);
-  if (s.t === 'exit') return 'Wyjście z portu: ' + nm(s.port);
-  if (s.t === 'dock') return 'Wejście i dobicie: ' + nm(s.port);
-  if (s.t === 'canal') return s.canal + ' (' + nm(s.port) + ')';
-  return 'Rejs: ' + nm(s.from) + ' → ' + nm(s.to) + (s.ev ? ' (strefa piratów)' : '');
+  const nm = (id) => (ports.get(id) ? __(ports.get(id).name) : id);   // nazwy w zapisie są polskie (kanoniczne), tłumaczymy przy wyświetlaniu
+  if (s.t === 'exit') return __('Wyjście z portu: {0}', nm(s.port));
+  if (s.t === 'dock') return __('Wejście i dobicie: {0}', nm(s.port));
+  if (s.t === 'canal') return __(s.canal) + ' (' + nm(s.port) + ')';
+  return __('Rejs: {0} → {1}{2}', nm(s.from), nm(s.to), s.ev ? __(' (strefa piratów)') : '');
 }
 
 

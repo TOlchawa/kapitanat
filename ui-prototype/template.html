@@ -45,6 +45,8 @@ button,select,input{font:inherit;color:inherit}
 .hdr-sel{display:flex;flex-wrap:wrap;gap:8px 12px;min-width:0}
 .fld{display:flex;flex-direction:column;gap:1px;min-width:0}
 .fld span{font-family:var(--font-cond);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.langsel{height:30px;padding:0 4px;font-weight:600;font-size:12px;cursor:pointer;width:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel2)}
+.langrow{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--muted)}
 select{height:30px;padding:0 26px 0 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);max-width:100%}
 .hdr-time{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
 .btn{height:30px;min-width:30px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
@@ -907,6 +909,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <div class="brand"><span class="brand-name">Kapitanat</span><span class="brand-sub">mapa świata</span></div>
     <span class="world-tag" id="worldTag">Wybierz misję albo port</span>
     <div class="career" id="careerBox" aria-label="Kariera kapitana"></div>
+    <select class="langsel" id="selLang" translate="no" aria-label="Język / Language" title="Język / Language"><option value="pl">PL</option><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select>
     <button class="btn" id="btnRank" title="Ranking kapitanów i rekordy torów">Ranking</button>
     <button class="btn" id="btnWorldBack" hidden>← Wróć do mostka</button>
   </header>
@@ -1042,6 +1045,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 <div class="help" id="help" hidden>
   <div class="help-in" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h3 id="helpTitle">Jak czytać ten ekran</h3>
+    <p class="langrow"><span translate="no">Język / Language:</span> <select class="langsel" id="selLang2" translate="no" aria-label="Język / Language" title="Język / Language"><option value="pl">PL</option><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select></p>
     <p>Widok jest z góry, północ u góry. Statek jest schematyczny: kadłub, nadbudówka, ster z tyłu, światła burtowe (czerwone z lewej, zielone z prawej; z daleka znikają, bo są większe od kadłuba).</p>
     <h4>Statek z daleka i wektor ruchu</h4>
     <ul>
@@ -1146,10 +1150,43 @@ select:disabled{opacity:.6;cursor:not-allowed}
 </div>
 
 <script>
+/*@@I18N@@*/
 /*@@CORE@@*/
 const CALIB = /*@@CALIB@@*/;
 const WORLD_LAND = /*@@WORLD@@*/;
 const PORTS = /*@@PORTS@@*/;
+/* ---- Lokalizacja danych w miejscu ----
+   Dane portów (world/ports.json) i statków (sim.mjs) są po polsku, a polski tekst jest kluczem słownika (__). Przy starcie podmieniamy je na język
+   strony. Polskie oryginały zostają w plName, bo zapis kariery (misje, rejsy) i losowanie używają nazw kanonicznych (polskich); tłumaczymy je dopiero
+   przy wyświetlaniu (__). Podpisy z nazwą nabrzeża mają wzorzec „Nabrzeże {0}” albo „{0}, nabrzeże {1}”, więc nie trzeba tłumaczyć każdego numeru z osobna. */
+const OSM_NOTE = 'Kontury z OpenStreetMap.';
+const locBerth = (s) => { let m = /^(.*), nabrzeże (\S+)$/.exec(s); if (m) return __('{0}, nabrzeże {1}', __(m[1]), m[2]); m = /^Nabrzeże (\S+)$/.exec(s); return m ? __('Nabrzeże {0}', m[1]) : __(s); };
+// Treść scenariusza składa się z szablonu, nazwy portu, nabrzeża i opisu portu (note); szablony są w słowniku w całości, bo szyk zdania zależy od języka.
+const locHint = (p, hint, noteFull) => {
+  let m = /^Wejdź do portu (.+?) i zacumuj przy: (.+?)\. Limit dobicia zależy od statku \(podaje go karta Dobijanie\)\.(?: (.*))?$/s.exec(hint);
+  if (m) return __('Wejdź do portu {0} i zacumuj przy: {1}. Limit dobicia zależy od statku (podaje go karta Dobijanie). {2}', __(m[1]), locBerth(m[2]), noteFull).trim();
+  m = /^Statek stoi przy: (.+), burtą (lewą|prawą) do nabrzeża\. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na torze lub na morzu bez kolizji\.(?: (.*))?$/s.exec(hint);
+  if (m) return (m[2] === 'lewą' ? __('Statek stoi przy: {0}, burtą lewą do nabrzeża. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na torze lub na morzu bez kolizji. {1}', locBerth(m[1]), noteFull)
+    : __('Statek stoi przy: {0}, burtą prawą do nabrzeża. Odejdź od nabrzeża, wyprowadź statek i przekrocz zieloną linię na torze lub na morzu bez kolizji. {1}', locBerth(m[1]), noteFull)).trim();
+  m = /^Przejdź tor do zielonej linii na jego końcu, trzymając środek\. Blisko brzegu statek jest przyciągany do niego, a dziób odpychany, a efekt rośnie z prędkością\.(?: (.*))?$/s.exec(hint);
+  if (m) return __('Przejdź tor do zielonej linii na jego końcu, trzymając środek. Blisko brzegu statek jest przyciągany do niego, a dziób odpychany, a efekt rośnie z prędkością. {0}', noteFull).trim();
+  return __(hint);
+};
+(function localizeData() {
+  for (const k of Object.keys(SHIPS)) { SHIPS[k].plName = SHIPS[k].name; if (KAP_LANG !== 'pl') SHIPS[k].name = __(SHIPS[k].name); }
+  for (const p of PORTS) {
+    p.plName = p.name;
+    const osm = p.note.endsWith(OSM_NOTE), base = (osm ? p.note.slice(0, -OSM_NOTE.length) : p.note).trim();
+    p.noteShort = base;                                                    // opis bez dopisku o OpenStreetMap (okno odblokowania go nie pokazuje)
+    if (KAP_LANG === 'pl') continue;
+    p.noteShort = __(base);
+    const noteFull = osm ? (p.noteShort ? p.noteShort + ' ' : '') + __(OSM_NOTE) : p.noteShort;
+    for (const s of p.scen) { s.name = __(s.name); s.hint = locHint(p, s.hint, noteFull); }
+    p.name = __(p.name); p.country = __(p.country); p.kind = __(p.kind); p.rec = __(p.rec); p.note = noteFull;
+    for (const b of p.berths) b.name = locBerth(b.name);
+    for (const l of p.labels) l.text = __(l.text);
+  }
+})();
 const IND = /*@@IND@@*/;      // wskaźniki manewrowe statków (masa, droga hamowania, T') do trudności statku
 const DIFF = /*@@DIFF@@*/;    // miary trudności portów (zapas toru, zakręty, długość osi, wiatr)
 const VESSELS = /*@@VESSELS@@*/;   // statki stojące: nabrzeża, kotwicowiska, mariny (world/make-vessels.py): [klasa, n, e, kurs°, L, B, wariant, miejsce]
@@ -1172,22 +1209,35 @@ const TG = /*@@TUGS@@*/;          // holowniki: tryb pracy (pchanie, ciągnięci
    ============================================================ */
 const DEG = Math.PI / 180, DT = 1 / 60;
 const $ = (s, root = document) => root.querySelector(s);
-const nf = (d) => new Intl.NumberFormat('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+// Język strony wybiera się raz na ładowanie (kapSetLang zapisuje wybór i przeładowuje stronę). Statyczny HTML tłumaczy przebieg po drzewie DOM (i18n/runtime.js).
+if (KAP_LANG !== 'pl') kapStatic();
+document.title = __('Kapitanat');
+{ const md = document.querySelector('meta[name="description"]'); if (md) md.content = __('Kapitanat: prowadź statek do portu, z portu i przez kanały. Symulator manewrów portowych w przeglądarce.'); }
+for (const sel of document.querySelectorAll('.langsel')) {
+  sel.value = KAP_LANG;
+  sel.onchange = () => {
+    const l = sel.value, running = !document.querySelector('#world') || document.querySelector('#world').hidden;
+    if (l === KAP_LANG) return;
+    if (running && app.s && app.s.t > 20 && document.documentElement.dataset.ended !== 'on' && !confirm(__('Zmiana języka wczyta grę od nowa, a bieżący manewr zacznie się od początku. Zmienić język?'))) { sel.value = KAP_LANG; return; }
+    kapSetLang(l);
+  };
+}
+const nf = (d) => new Intl.NumberFormat(KAP_LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 const f0 = nf(0), f1 = nf(1), f2 = nf(2);
 const wrap360 = (a) => ((a % 360) + 360) % 360;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // Telegraf: rząd = polecenie maszynie, nu = obroty względne (−1..1). Ciąg ~ nu², prędkość ustalona naprzód ≈ nu · v_proj.
 const TELE = [
-  { nu: -1.00, name: 'Cała wstecz' },
-  { nu: -0.65, name: 'Pół wstecz' },
-  { nu: -0.45, name: 'Mała wstecz' },
-  { nu: -0.25, name: 'Bardzo mała wstecz' },
-  { nu: 0, name: 'Stop' },
-  { nu: 0.25, name: 'Bardzo mała naprzód' },
-  { nu: 0.45, name: 'Mała naprzód' },
-  { nu: 0.65, name: 'Pół naprzód' },
-  { nu: 1.00, name: 'Cała naprzód' },
+  { nu: -1.00, name: __('Cała wstecz') },
+  { nu: -0.65, name: __('Pół wstecz') },
+  { nu: -0.45, name: __('Mała wstecz') },
+  { nu: -0.25, name: __('Bardzo mała wstecz') },
+  { nu: 0, name: __('Stop') },
+  { nu: 0.25, name: __('Bardzo mała naprzód') },
+  { nu: 0.45, name: __('Mała naprzód') },
+  { nu: 0.65, name: __('Pół naprzód') },
+  { nu: 1.00, name: __('Cała naprzód') },
 ];
 const TELE_STOP = 4;
 const HORIZONS = [30, 60, 90];
@@ -1588,33 +1638,26 @@ function berthHtml(m, P, name) {
   const chip = (cls, txt) => '<span class="chip ' + cls + '">' + txt + '</span>';
   const S = berthStatus(app.ship, app.s, m), L = S.L, reach = S.reach, distOk = S.distOk, spdOk = S.spdOk, alongOk = S.alongOk, angOk = S.angOk;
   const moors = !!(app.mission && app.mission.type === 'berth' && app.run && !app.run.done);   // przy zadaniu „dobicie” cumy podają się same po L.hold s w limitach
-  const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? 'oddala się ' + f2.format(-m.closing) : '0,00 m/s');
+  const closingTxt = m.closing > 0.005 ? f2.format(m.closing) + ' m/s' : (m.closing < -0.005 ? __('oddala się {0}', f2.format(-m.closing)) : '0,00 m/s');
   const why = [];
-  if (!distOk) why.push('za daleko (' + f1.format(m.gap) + ' m)');
-  if (!spdOk) why.push('za duża prędkość (' + f2.format(m.closing) + ' m/s)');
-  if (!alongOk) why.push('za duża prędkość wzdłuż nabrzeża (' + f2.format(Math.abs(m.along)) + ' m/s)');
-  if (!angOk) why.push('za duży kąt (' + f0.format(m.ang) + '°)');
-  if (!m.inBerth) why.push('poza polem dobijania');
+  if (!distOk) why.push(__('za daleko ({0} m)', f1.format(m.gap)));
+  if (!spdOk) why.push(__('za duża prędkość ({0} m/s)', f2.format(m.closing)));
+  if (!alongOk) why.push(__('za duża prędkość wzdłuż nabrzeża ({0} m/s)', f2.format(Math.abs(m.along))));
+  if (!angOk) why.push(__('za duży kąt ({0}°)', f0.format(m.ang)));
+  if (!m.inBerth) why.push(__('poza polem dobijania'));
   const all = why.length === 0;
   const tone = all ? 'ok' : (!spdOk || !angOk ? 'bad' : 'warn');
   const left = Math.max(0, L.hold - (app.moorT0 != null ? app.s.t - app.moorT0 : 0));       // ile jeszcze trwa podawanie lin
-  const verdict = all ? (moors ? 'Można zacumować: cumy za ' + f0.format(Math.max(1, Math.round(left))) + ' s' : 'Można zacumować') : (tone === 'bad' ? 'Nie dobijaj teraz: ' : 'Jeszcze nie można zacumować: ') + why.join(', ');
+  const verdict = all ? (moors ? __('Można zacumować: cumy za {0} s', f0.format(Math.max(1, Math.round(left)))) : __('Można zacumować')) : (tone === 'bad' ? __('Nie dobijaj teraz: ') : __('Jeszcze nie można zacumować: ')) + why.join(', ');
   let fc;
   if (P && P.contact && P.contact.hit.kind === 'quay') {
     const h = P.contact.hit;
-    fc = h.moored ? '<p class="fc ok">Prognoza: <b>zacumowanie</b> za ' + P.contact.t + ' s (cumy podane, ' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
-      : h.ok ? '<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>'
-      : '<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za ' + P.contact.t + ' s (' + f2.format(h.vin) + ' m/s, ' + f0.format(h.angle) + '°)</p>';
-  } else if (P && P.contact) fc = '<p class="fc bad">Prognoza: <b>kolizja</b> ' + (P.contact.hit.kind === 'vessel' ? 'ze statkiem stojącym' : 'z brzegiem') + ' za ' + P.contact.t + ' s</p>';
-  else fc = '<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>';
-  return '<h3>Dobijanie' + (name ? ' · ' + name : '') + '</h3><p class="verdict" data-tone="' + tone + '">' + verdict + '</p><table>' +
-    '<tr><td>Odległość od nabrzeża</td><td class="v">' + f1.format(Math.max(m.gap, 0)) + ' m</td><td class="s">' + chip(distOk ? 'ok' : 'warn', distOk ? 'przy nabrzeżu' : 'za daleko') + '</td></tr>' +
-    '<tr><td>Prędkość zbliżania</td><td class="v">' + closingTxt + '</td><td class="s">' + chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? 'oddala się' : 'w limicie') : 'za szybko') + '</td></tr>' +
-    '<tr><td>Prędkość wzdłuż nabrzeża</td><td class="v">' + f2.format(Math.abs(m.along)) + ' m/s</td><td class="s">' + chip(alongOk ? 'ok' : 'warn', alongOk ? 'w limicie' : 'za szybko') + '</td></tr>' +
-    '<tr><td>Kąt do nabrzeża</td><td class="v">' + f0.format(m.ang) + '°</td><td class="s">' + chip(angOk ? 'ok' : 'bad', angOk ? 'w limicie' : 'za duży kąt') + '</td></tr>' +
-    '<tr><td>Pole dobijania</td><td class="v">' + (m.inBerth ? 'w polu' : 'poza') + '</td><td class="s">' + chip(m.inBerth ? 'ok' : 'warn', m.inBerth ? 'OK' : 'przesuń się') + '</td></tr>' +
-    '</table>' + fc + '<p class="fc lim">Limity dla tego statku: ' + f2.format(L.v) + ' m/s (do kei i wzdłuż niej), ' + f0.format(L.ang) + '°, odległość do ' + f1.format(reach) + ' m' + (reach < L.reach - 0.05 ? ' (wiatr od kei znosi linkę)' : '') +
-    (moors ? '. W limitach przez ' + f0.format(L.hold) + ' s cumy zostaną podane i zadanie się kończy, nie trzeba dotykać nabrzeża' : '') + '.</p>';
+    fc = h.moored ? __('<p class="fc ok">Prognoza: <b>zacumowanie</b> za {0} s (cumy podane, {1} m/s, {2}°)</p>', P.contact.t, f2.format(h.vin), f0.format(h.angle))
+      : h.ok ? __('<p class="fc ok">Prognoza: <b>dobicie w limicie</b> za {0} s ({1} m/s, {2}°)</p>', P.contact.t, f2.format(h.vin), f0.format(h.angle))
+      : __('<p class="fc bad">Prognoza: <b>za mocne dobicie</b> za {0} s ({1} m/s, {2}°)</p>', P.contact.t, f2.format(h.vin), f0.format(h.angle));
+  } else if (P && P.contact) fc = __('<p class="fc bad">Prognoza: <b>kolizja</b> {0} za {1} s</p>', P.contact.hit.kind === 'vessel' ? __('ze statkiem stojącym') : __('z brzegiem'), P.contact.t);
+  else fc = __('<p class="fc">Prognoza: brak kontaktu w ciągu 90 s</p>');
+  return __('<h3>Dobijanie{0}</h3><p class="verdict" data-tone="{1}">{2}</p><table><tr><td>Odległość od nabrzeża</td><td class="v">{3} m</td><td class="s">{4}</td></tr><tr><td>Prędkość zbliżania</td><td class="v">{5}</td><td class="s">{6}</td></tr><tr><td>Prędkość wzdłuż nabrzeża</td><td class="v">{7} m/s</td><td class="s">{8}</td></tr><tr><td>Kąt do nabrzeża</td><td class="v">{9}°</td><td class="s">{10}</td></tr><tr><td>Pole dobijania</td><td class="v">{11}</td><td class="s">{12}</td></tr></table>{13}<p class="fc lim">Limity dla tego statku: {14} m/s (do kei i wzdłuż niej), {15}°, odległość do {16} m{17}{18}.</p>', name ? ' · ' + name : '', tone, verdict, f1.format(Math.max(m.gap, 0)), chip(distOk ? 'ok' : 'warn', distOk ? __('przy nabrzeżu') : __('za daleko')), closingTxt, chip(spdOk ? (m.closing < -0.005 ? 'warn' : 'ok') : 'bad', spdOk ? (m.closing < -0.005 ? __('oddala się') : __('w limicie')) : __('za szybko')), f2.format(Math.abs(m.along)), chip(alongOk ? 'ok' : 'warn', alongOk ? __('w limicie') : __('za szybko')), f0.format(m.ang), chip(angOk ? 'ok' : 'bad', angOk ? __('w limicie') : __('za duży kąt')), m.inBerth ? __('w polu') : 'poza', chip(m.inBerth ? 'ok' : 'warn', m.inBerth ? 'OK' : __('przesuń się')), fc, f2.format(L.v), f0.format(L.ang), f1.format(reach), reach < L.reach - 0.05 ? __(' (wiatr od kei znosi linkę)') : '', moors ? __('. W limitach przez {0} s cumy zostaną podane i zadanie się kończy, nie trzeba dotykać nabrzeża', f0.format(L.hold)) : '');
 }
 
 /* ============================================================
@@ -1696,10 +1739,10 @@ function quayState(s, ship) {
 function attachLine(kind) {
   const s = app.s, ship = app.ship, st = quayState(s, ship);
   const say = (txt) => { app.lineMsg = { txt, until: performance.now() + 5000 }; };
-  if (!st) { say('Za daleko od nabrzeża, żeby podać linię.'); return false; }
+  if (!st) { say(__('Za daleko od nabrzeża, żeby podać linię.')); return false; }
   const reach = reachEff(ship, windPress(s, st.q.w));
-  if (st.gap > reach) { say('Za daleko, żeby podać linię (' + f1.format(st.gap) + ' m, najwyżej ' + f1.format(reach) + ' m' + (reach < limOf(ship).reach - 0.05 ? ': wiatr od kei znosi linkę' : '') + ').'); return false; }
-  if (Math.hypot(s.u, s.v) > 1.5) { say('Statek płynie za szybko, żeby podać linię.'); return false; }
+  if (st.gap > reach) { say(__('Za daleko, żeby podać linię ({0} m, najwyżej {1} m{2}).', f1.format(st.gap), f1.format(reach), reach < limOf(ship).reach - 0.05 ? __(': wiatr od kei znosi linkę') : '')); return false; }
+  if (Math.hypot(s.u, s.v) > 1.5) { say(__('Statek płynie za szybko, żeby podać linię.')); return false; }
   app.lines = app.lines.filter((l) => l.kind !== kind);
   app.lines.push(buildLine(kind, st, ship, LINE.along));
   app.lineMsg = null; rec('lin', 1); markDirty();
@@ -1727,15 +1770,15 @@ function lineHint(qs, s, ship, press, reach) {
   const bow = app.lines.find((l) => l.kind === 'bow'), stern = app.lines.find((l) => l.kind === 'stern');
   const a = f0.format(Math.abs(qs.ang)), ang = qs.ang;
   if (bow) {
-    if (app.nu <= 0.03) return ['warn', 'Szpring dziobowy podany. Daj maszynę lekko naprzód i ster w stronę kei: dziób oprze się na odbijaczu, a rufa wyjdzie.'];
-    if (ang < 25) return ['warn', 'Szpring trzyma dziób. Trzymaj maszynę naprzód i ster w stronę kei, aż rufa odejdzie o około 30° (teraz ' + (ang > 0 ? a : '0') + '°).'];
-    return ['ok', 'Rufa odeszła o ' + a + '°. Puść liny, daj wstecz i cofaj, aż burta będzie ponad 3 m od kei; potem naprzód.'];
+    if (app.nu <= 0.03) return ['warn', __('Szpring dziobowy podany. Daj maszynę lekko naprzód i ster w stronę kei: dziób oprze się na odbijaczu, a rufa wyjdzie.')];
+    if (ang < 25) return ['warn', __('Szpring trzyma dziób. Trzymaj maszynę naprzód i ster w stronę kei, aż rufa odejdzie o około 30° (teraz {0}°).', ang > 0 ? a : '0')];
+    return ['ok', __('Rufa odeszła o {0}°. Puść liny, daj wstecz i cofaj, aż burta będzie ponad 3 m od kei; potem naprzód.', a)];
   }
-  if (stern) return ['warn', 'Szpring rufowy trzyma rufę przy kei. Dziób odejdzie dopiero, gdy ster albo wiatr go odepchną. Zwykle łatwiej odejść na szpringu dziobowym.'];
-  if (qs.gap > reach) return qs.gap > reach + 2 ? ['ok', 'Burta jest ' + f0.format(qs.gap) + ' m od kei. Płyń naprzód i skręć od nabrzeża, jeśli droga wolna.'] : ['warn', 'Burta jest ' + f1.format(qs.gap) + ' m od kei. Linę podasz z odległości do ' + f1.format(reach) + ' m.'];
-  if (ang >= 12 && qs.gap < 3) return ['ok', 'Rufa jest odsunięta o ' + a + '°. Daj wstecz, aż burta będzie ponad 3 m od kei, potem naprzód.'];
-  if (press >= 1) return ['warn', 'Wiatr dociska statek do nabrzeża (' + f1.format(press) + ' m/s). Podaj szpring dziobowy: maszyna naprzód ze sterem w stronę kei odsunie rufę.'];
-  return ['ok', 'Wiatr nie dociska statku do nabrzeża. Szpring dziobowy odsuwa rufę od kei; możesz też odejść bez liny, powoli i bez ostrego steru.'];
+  if (stern) return ['warn', __('Szpring rufowy trzyma rufę przy kei. Dziób odejdzie dopiero, gdy ster albo wiatr go odepchną. Zwykle łatwiej odejść na szpringu dziobowym.')];
+  if (qs.gap > reach) return qs.gap > reach + 2 ? ['ok', __('Burta jest {0} m od kei. Płyń naprzód i skręć od nabrzeża, jeśli droga wolna.', f0.format(qs.gap))] : ['warn', __('Burta jest {0} m od kei. Linę podasz z odległości do {1} m.', f1.format(qs.gap), f1.format(reach))];
+  if (ang >= 12 && qs.gap < 3) return ['ok', __('Rufa jest odsunięta o {0}°. Daj wstecz, aż burta będzie ponad 3 m od kei, potem naprzód.', a)];
+  if (press >= 1) return ['warn', __('Wiatr dociska statek do nabrzeża ({0} m/s). Podaj szpring dziobowy: maszyna naprzód ze sterem w stronę kei odsunie rufę.', f1.format(press))];
+  return ['ok', __('Wiatr nie dociska statku do nabrzeża. Szpring dziobowy odsuwa rufę od kei; możesz też odejść bez liny, powoli i bez ostrego steru.')];
 }
 function updateLinesCard(qs, s, ship) {
   const set = (sel, t) => { const el = $(sel); if (el.textContent !== t) el.textContent = t; };
@@ -1744,13 +1787,13 @@ function updateLinesCard(qs, s, ship) {
   if (hint.dataset.tone !== tone) hint.dataset.tone = tone;
   set('#lnHint', txt);
   set('#lnGap', f1.format(Math.max(0, qs.gap)) + ' m');
-  set('#lnAng', (qs.ang > 0.5 ? '' : qs.ang < -0.5 ? '−' : '') + f0.format(Math.abs(qs.ang)) + '°' + (qs.ang > 0.5 ? ' rufa na zewnątrz' : qs.ang < -0.5 ? ' dziób na zewnątrz' : ''));
-  set('#lnWind', (press >= 0 ? 'dociska ' : 'odpycha ') + f1.format(Math.abs(press)) + ' m/s');
-  set('#lnFend', qs.fender > 50 ? f0.format(qs.fender / 1000) + ' kN' : (qs.gap < 0.3 ? 'przy odbijaczach' : '0 kN'));
-  set('#lnTen', app.lines.length ? app.lines.map((l) => { const T = lineTension(s, ship, l).T; return (l.kind === 'bow' ? 'dziobowa ' : 'rufowa ') + f0.format(T / 1000) + ' kN (' + f0.format(100 * T / l.mbl) + ' %)'; }).join(', ') : 'brak liny');
-  for (const [id, kind, nm] of [['#lnBow', 'bow', 'dziobowy'], ['#lnStern', 'stern', 'rufowy']]) {
+  set('#lnAng', (qs.ang > 0.5 ? '' : qs.ang < -0.5 ? '−' : '') + f0.format(Math.abs(qs.ang)) + '°' + (qs.ang > 0.5 ? __(' rufa na zewnątrz') : qs.ang < -0.5 ? __(' dziób na zewnątrz') : ''));
+  set('#lnWind', press >= 0 ? __('dociska {0} m/s', f1.format(Math.abs(press))) : __('odpycha {0} m/s', f1.format(Math.abs(press))));
+  set('#lnFend', qs.fender > 50 ? f0.format(qs.fender / 1000) + ' kN' : (qs.gap < 0.3 ? __('przy odbijaczach') : '0 kN'));
+  set('#lnTen', app.lines.length ? app.lines.map((l) => { const T = lineTension(s, ship, l).T; return (l.kind === 'bow' ? __('dziobowa {0} kN ({1} %)', f0.format(T / 1000), f0.format(100 * T / l.mbl)) : __('rufowa {0} kN ({1} %)', f0.format(T / 1000), f0.format(100 * T / l.mbl))); }).join(', ') : __('brak liny'));
+  for (const [id, kind] of [['#lnBow', 'bow'], ['#lnStern', 'stern']]) {
     const on = app.lines.some((l) => l.kind === kind), b = $(id);
-    set(id, (on ? 'Puść szpring ' : 'Szpring ') + nm);
+    set(id, kind === 'bow' ? (on ? __('Puść szpring dziobowy') : __('Szpring dziobowy')) : (on ? __('Puść szpring rufowy') : __('Szpring rufowy')));
     if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
   }
   const off = $('#lnOff'); if (off.hidden === (app.lines.length > 0)) off.hidden = app.lines.length === 0;
@@ -2430,7 +2473,7 @@ const ui = {};
 function buildUI() {
   const selShip = $('#selShip'), selLoad = $('#selLoad'), selScen = $('#selScen');
   SHIP_LIST.forEach(([k, n]) => selShip.add(new Option(n, k)));
-  selLoad.add(new Option('Załadowany', 'laden')); selLoad.add(new Option('Balast', 'ballast'));
+  selLoad.add(new Option(__('Załadowany'), 'laden')); selLoad.add(new Option(__('Balast'), 'ballast'));
   selShip.value = app.shipKey; selLoad.value = app.loading;
   // Zablokowane kombinacje są wyszarzone (refreshLocks); zmiana statku przełącza załadowanie, jeśli tylko drugie jest otwarte.
   selShip.onchange = () => { if (app.job) { selShip.value = app.shipKey; return; } app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
@@ -2442,7 +2485,7 @@ function buildUI() {
   const seg = $('#segSpeed');
   [1, 2, 5, 10].forEach((k) => {
     const b = document.createElement('button'); b.textContent = '×' + k; b.dataset.k = k; b.setAttribute('aria-pressed', k === 1 ? 'true' : 'false');
-    b.title = 'Czas płynie ' + k + ' razy szybciej. Predykcja nadal liczy 30/60/90 s czasu statku.';
+    b.title = __('Czas płynie {0} razy szybciej. Predykcja nadal liczy 30/60/90 s czasu statku.', k);
     b.onclick = () => setTimeScale(k);
     seg.appendChild(b);
   });
@@ -2500,9 +2543,9 @@ function buildUI() {
   ws.onchange = () => ws.blur(); wd.onchange = () => wd.blur();
 
   // podpowiedzi (w trybie kompaktowym nie ma opisów, nazwy są w dymkach)
-  $('#rudSlider').title = 'Ster: lewo / prawo'; $('#thrSlider').title = 'Ster dziobowy: lewo / prawo';
-  $('#bowSlider').title = 'Holownik dziobowy: siła na lewo / na prawo'; $('#sternSlider').title = 'Holownik rufowy: siła na lewo / na prawo';
-  $('#windSpd').title = 'Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)'; $('#windDir').title = 'Kierunek, z którego wieje wiatr';
+  $('#rudSlider').title = __('Ster: lewo / prawo'); $('#thrSlider').title = __('Ster dziobowy: lewo / prawo');
+  $('#bowSlider').title = __('Holownik dziobowy: siła na lewo / na prawo'); $('#sternSlider').title = __('Holownik rufowy: siła na lewo / na prawo');
+  $('#windSpd').title = __('Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)'); $('#windDir').title = __('Kierunek, z którego wieje wiatr');
   // panel: pełny, kompaktowy albo ukryty; kafelki: pasek u góry, przyrządy, sama mapa
   $('#btnPanel').onclick = cyclePanel;
   $('#btnAll').onclick = () => { UI.min = !UI.min; applyUi(); };
@@ -2576,11 +2619,11 @@ function touchNu(dir) {
 const ASSIST_EFF_OFF = TG.TUG.OFF, ASSIST_EFF_ON = TG.TUG.ON;      // progi i histereza wspólne z tugs.mjs (rysunek holowników i zapis powtórki używają tej samej funkcji)
 const tugEffNow = (s) => tugEffAt(Math.hypot(s.u, s.v)), tugKnAt = (e) => (3.6 - 1.6 * e) / KN;     // skuteczność w tej chwili i prędkość [kn], przy której spada do e
 const ASSIST = [
-  { k: 'thr', row: '#tgThr', panel: '#fThr', slider: '#thrSlider', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: 'Ster dziobowy', has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v),
+  { k: 'thr', row: '#tgThr', panel: '#fThr', slider: '#thrSlider', L: '#aThrL', M: '#aThrM', R: '#aThrR', V: '#aThrV', name: __('Ster dziobowy'), has: (sh) => sh.thrusterF > 0, get: () => app.thr, set: (v) => setThr(v),
     eff: (s) => thrusterEffAt(s.u), kn: (e) => 2 * Math.sqrt(1 / e - 1) / KN, tv: -1 },
-  { k: 'bow', row: '#tgBow', panel: '#fBow', slider: '#bowSlider', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: 'Holownik dziobowy', has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v),
+  { k: 'bow', row: '#tgBow', panel: '#fBow', slider: '#bowSlider', L: '#aBowL', M: '#aBowM', R: '#aBowR', V: '#aBowV', name: __('Holownik dziobowy'), has: (sh, g) => g.nF > 0, get: () => app.tugBow, set: (v) => setTug('bow', v),
     eff: tugEffNow, kn: tugKnAt, tv: 0 },
-  { k: 'stern', row: '#tgStern', panel: '#fStern', slider: '#sternSlider', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: 'Holownik rufowy', has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v),
+  { k: 'stern', row: '#tgStern', panel: '#fStern', slider: '#sternSlider', L: '#aSternL', M: '#aSternM', R: '#aSternR', V: '#aSternV', name: __('Holownik rufowy'), has: (sh, g) => g.nA > 0, get: () => app.tugStern, set: (v) => setTug('stern', v),
     eff: tugEffNow, kn: tugKnAt, tv: 1 },
 ];
 // Zdanie o wygaszaniu (panel i pomoc „Dlaczego to tak działa”); progi liczone z tych samych funkcji co fizyka.
@@ -2588,24 +2631,24 @@ const ASSIST = [
 const tugModeNote = () => {
   const s = app.s, g = app.ship && tugGroups(app.ship); if (!s || !g) return '';
   const m = [g.nF ? tvOf(s, 0) : null, g.nA ? tvOf(s, 1) : null].filter(Boolean).map((t) => (t.d !== 0 ? t.mode : null));
-  if (m.includes('none')) return ' Brak miejsca na holownik po stronie, z której pracowałby: wyłączony (zmień kierunek albo odejdź od nabrzeża).';
-  if (m.includes('pull')) return ' Przy nabrzeżu holownik nie zmieściłby się między burtą a kei, więc ciągnie na linie (' + f0.format(TG.TUG.PULL_EFF * 100) + ' % siły pchania).';
+  if (m.includes('none')) return __(' Brak miejsca na holownik po stronie, z której pracowałby: wyłączony (zmień kierunek albo odejdź od nabrzeża).');
+  if (m.includes('pull')) return __(' Przy nabrzeżu holownik nie zmieściłby się między burtą a kei, więc ciągnie na linie ({0} % siły pchania).', f0.format(TG.TUG.PULL_EFF * 100));
   return '';
 };
-const assistFadeNote = () => 'Gdy skuteczność urządzenia spada poniżej ' + f0.format(ASSIST_EFF_OFF * 100) + ' % pełnej siły (ster dziobowy przy ok. ' + f1.format(ASSIST[0].kn(ASSIST_EFF_OFF)) + ' kn, holowniki przy ok. ' + f1.format(ASSIST[1].kn(ASSIST_EFF_OFF)) + ' kn), jego przyciski i suwak blakną i nie reagują; nastawa zostaje i działa znowu po zwolnieniu.';
+const assistFadeNote = () => __('Gdy skuteczność urządzenia spada poniżej {0} % pełnej siły (ster dziobowy przy ok. {1} kn, holowniki przy ok. {2} kn), jego przyciski i suwak blakną i nie reagują; nastawa zostaje i działa znowu po zwolnieniu.', f0.format(ASSIST_EFF_OFF * 100), f1.format(ASSIST[0].kn(ASSIST_EFF_OFF)), f1.format(ASSIST[1].kn(ASSIST_EFF_OFF)));
 const assistOff = (k) => !!ASSIST.find((a) => a.k === k).off;
 const assistStep = (n) => (n === 0 ? 0.25 : n === 1 ? 0.05 : 0.1);
 function touchAssist(a, dir) { return (n) => { if (!a.off) a.set(Math.round((a.get() + dir * assistStep(n)) * 100) / 100); }; }
 // Napisy i opisy przycisków jednego rzędu (wartość, tytuły, aria); przy wyłączonym rzędzie dopisują powód.
 function labelAssist(a) {
-  const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? 'L' : 'P') + Math.abs(v);
-  const why = (a.off ? ' Nieaktywne: przy tej prędkości nie działa skutecznie (zwolnij poniżej ok. ' + f1.format(a.kn(ASSIST_EFF_ON)) + ' kn).' : '')
-    + (a.mode === 'pull' ? ' Ciągnie na linie (' + f0.format(TG.TUG.PULL_EFF * 100) + ' % siły pchania): między burtą a nabrzeżem nie ma miejsca na pchający holownik.' : a.mode === 'none' ? ' Wyłączony: po żadnej burcie nie ma miejsca na holownik. Zmień kierunek albo odejdź od nabrzeża.' : '');
+  const v = Math.round(a.get() * 100), txt = v === 0 ? '0' : (v < 0 ? __('L') : __('P')) + Math.abs(v);
+  const why = (a.off ? __(' Nieaktywne: przy tej prędkości nie działa skutecznie (zwolnij poniżej ok. {0} kn).', f1.format(a.kn(ASSIST_EFF_ON))) : '')
+    + (a.mode === 'pull' ? __(' Ciągnie na linie ({0} % siły pchania): między burtą a nabrzeżem nie ma miejsca na pchający holownik.', f0.format(TG.TUG.PULL_EFF * 100)) : a.mode === 'none' ? __(' Wyłączony: po żadnej burcie nie ma miejsca na holownik. Zmień kierunek albo odejdź od nabrzeża.') : '');
   $(a.V).textContent = txt;
-  $(a.L).setAttribute('aria-label', a.name + ' w lewo (teraz ' + txt + ' %)' + why); $(a.R).setAttribute('aria-label', a.name + ' w prawo (teraz ' + txt + ' %)' + why);
-  $(a.M).setAttribute('aria-label', a.name + ': zeruj (teraz ' + (v === 0 ? '0' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v)) + ' %)' + why);
-  $(a.M).title = a.name + ': ' + (v === 0 ? 'wyłączony' : (v < 0 ? 'lewo ' : 'prawo ') + Math.abs(v) + ' %') + '. Kliknij, aby wyzerować' + why;
-  $(a.L).title = a.name + ': w lewo (dotknięcie 25 %, przytrzymanie dociąga)' + why; $(a.R).title = a.name + ': w prawo (dotknięcie 25 %, przytrzymanie dociąga)' + why;
+  $(a.L).setAttribute('aria-label', __('{0} w lewo (teraz {1} %){2}', a.name, txt, why)); $(a.R).setAttribute('aria-label', __('{0} w prawo (teraz {1} %){2}', a.name, txt, why));
+  $(a.M).setAttribute('aria-label', __('{0}: zeruj (teraz {1} %){2}', a.name, v === 0 ? '0' : (v < 0 ? __('lewo ') : __('prawo ')) + Math.abs(v), why));
+  $(a.M).title = __('{0}: {1}. Kliknij, aby wyzerować{2}', a.name, v === 0 ? __('wyłączony') : (v < 0 ? __('lewo ') : __('prawo ')) + Math.abs(v) + ' %', why);
+  $(a.L).title = __('{0}: w lewo (dotknięcie 25 %, przytrzymanie dociąga){1}', a.name, why); $(a.R).title = __('{0}: w prawo (dotknięcie 25 %, przytrzymanie dociąga){1}', a.name, why);
 }
 // Co klatkę HUD-u: wygaszanie i przywracanie rzędów (i bloków panelu) według skuteczności urządzenia przy bieżącej prędkości.
 function syncAssistFade(s) {
@@ -2646,12 +2689,12 @@ function syncTouch() {
   if (!$('#tRud') || !app.ship) return;
   syncAssist();
   const cur = steerCur(), rot = steerRot(), kn = app.nu * app.ship.vD / KN;
-  $('#tRud').textContent = cur === 0 ? '0°' : (cur < 0 ? 'L ' : 'P ') + (Number.isInteger(cur) ? f0 : f1).format(Math.abs(cur)) + (rot ? '' : '°');
+  $('#tRud').textContent = cur === 0 ? '0°' : (cur < 0 ? __('L ') : __('P ')) + (Number.isInteger(cur) ? f0 : f1).format(Math.abs(cur)) + (rot ? '' : '°');
   $('#tSpd').textContent = (kn < 0 ? '−' : '') + (Math.abs(kn) < 9.95 ? f1 : f0).format(Math.abs(kn));
-  $('#tLeft').setAttribute('aria-label', (rot ? 'Zwrot w lewo' : 'Ster w lewo') + ' o ' + touchRudStep() + (rot ? '°/min' : '°'));
-  $('#tRight').setAttribute('aria-label', (rot ? 'Zwrot w prawo' : 'Ster w prawo') + ' o ' + touchRudStep() + (rot ? '°/min' : '°'));
-  $('#tMid').setAttribute('aria-label', 'Ster prosto (teraz ' + $('#tRud').textContent + ')');
-  $('#tStop').setAttribute('aria-label', 'Maszyna stop (zadane ' + $('#tSpd').textContent + ' kn)');
+  $('#tLeft').setAttribute('aria-label', rot ? __('Zwrot w lewo o {0}°/min', touchRudStep()) : __('Ster w lewo o {0}°', touchRudStep()));
+  $('#tRight').setAttribute('aria-label', rot ? __('Zwrot w prawo o {0}°/min', touchRudStep()) : __('Ster w prawo o {0}°', touchRudStep()));
+  $('#tMid').setAttribute('aria-label', __('Ster prosto (teraz {0})', $('#tRud').textContent));
+  $('#tStop').setAttribute('aria-label', __('Maszyna stop (zadane {0} kn)', $('#tSpd').textContent));
 }
 function setTouch(v, remember = true) {
   document.documentElement.dataset.touch = v ? 'on' : 'off';
@@ -2694,7 +2737,7 @@ function setPanel(mode) {
   document.documentElement.dataset.panel = mode;
   const b = $('#btnPanel');
   b.setAttribute('aria-pressed', String(mode !== 'hidden'));
-  b.title = mode === 'full' ? 'Panel sterowania jest pełny: kliknij, żeby zwinąć do wersji kompaktowej (P)' : mode === 'compact' ? 'Panel sterowania jest kompaktowy: kliknij, żeby go ukryć (P)' : 'Panel sterowania jest ukryty: kliknij, żeby go pokazać (P)';
+  b.title = mode === 'full' ? __('Panel sterowania jest pełny: kliknij, żeby zwinąć do wersji kompaktowej (P)') : mode === 'compact' ? __('Panel sterowania jest kompaktowy: kliknij, żeby go ukryć (P)') : __('Panel sterowania jest ukryty: kliknij, żeby go pokazać (P)');
   try { localStorage.setItem('kap.panel', mode); } catch (e) { /* bez zapamiętania */ }
   layoutTiles();
 }
@@ -2708,12 +2751,12 @@ function applyUi() {
   layoutTiles();
 }
 // Ruch na wodzie (NPC i ich ślady): wyłączony, mały (3 jednostki naraz), średni (5), duży (8). Przycisk przy mapie i klawisz J; wybór jest zapamiętany w przeglądarce.
-const TRAFFIC = ['wyłączony', 'mały', 'średni', 'duży'];
+const TRAFFIC = [__('wyłączony'), __('mały'), __('średni'), __('duży')];
 function setTraffic(n, save = true) {
   n = Math.max(0, Math.min(3, Math.round(+n) || 0)); NPC.density = n;
   if (n === 0) for (const q of NPC.list) q.fo = true;          // wyłączenie: jednostki znikają płynnie, ślady wygasają same
   const b = $('#btnTraffic');
-  if (b) { b.dataset.lv = String(n); b.setAttribute('aria-pressed', String(n > 0)); b.title = 'Ruch na wodzie: ' + TRAFFIC[n] + ' (J). Kliknij, żeby zmienić: wyłączony, mały, średni, duży'; }
+  if (b) { b.dataset.lv = String(n); b.setAttribute('aria-pressed', String(n > 0)); b.title = __('Ruch na wodzie: {0} (J). Kliknij, żeby zmienić: wyłączony, mały, średni, duży', TRAFFIC[n]); }
   if (save) try { localStorage.setItem('kap.traffic', String(n)); } catch (e) { /* bez zapamiętania */ }
 }
 const cycleTraffic = () => setTraffic((NPC.density + 1) % 4);
@@ -2721,7 +2764,7 @@ const cycleTraffic = () => setTraffic((NPC.density + 1) % 4);
 function setTrafficLook(simple, save = true) {
   NPC.simple = !!simple;
   const b = $('#btnTrafficLook');
-  if (b) { b.setAttribute('aria-pressed', String(NPC.simple)); b.title = 'Wygląd jednostek ruchu: ' + (NPC.simple ? 'uproszczony (same sylwetki i światła)' : 'normalny') + ' (L). Kliknij, żeby przełączyć'; }
+  if (b) { b.setAttribute('aria-pressed', String(NPC.simple)); b.title = __('Wygląd jednostek ruchu: {0} (L). Kliknij, żeby przełączyć', NPC.simple ? __('uproszczony (same sylwetki i światła)') : __('normalny')); }
   if (save) try { localStorage.setItem('kap.trafficLook', NPC.simple ? 'simple' : 'normal'); } catch (e) { /* bez zapamiętania */ }
 }
 const toggleTrafficLook = () => setTrafficLook(!NPC.simple);
@@ -2775,7 +2818,7 @@ function layoutTiles() {
     R.dataset.scale = small && !min && vh - top - bb < 90 ? 'off' : 'on';     // przy ściśniętym ekranie skala ustępuje miejsca
   }
 }
-function setPaused(v) { app.paused = v; $('#btnPause').setAttribute('aria-pressed', String(v)); $('#btnPause').textContent = v ? 'Wznów' : 'Pauza'; }
+function setPaused(v) { app.paused = v; $('#btnPause').setAttribute('aria-pressed', String(v)); $('#btnPause').textContent = v ? __('Wznów') : __('Pauza'); }
 function togglePause() { setPaused(!app.paused); }
 // Wszystkie nastawy przechodzą przez te cztery funkcje; zmiana wartości trafia do dziennika próby (rec), z którego liczymy interakcje.
 // Obroty (nu) to wartość ciągła −1…1; rzędy telegrafu są gotowymi nastawami, a app.tel to najbliższy rząd (dla skrótów i dziennika próby).
@@ -2806,16 +2849,16 @@ const GRID5 = [-35, -30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35];
 const GRID_FINE = [-35, -30, -25, -20, -15, -12, -10, -8, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35];
 const STEER_DEF = { max: 35, expo: 1, step: 1, kb: 5, grid: GRID5, ticks: [-35, -20, -10, 0, 10, 20, 35], presets: [-35, -20, -10, -5, 0, 5, 10, 20, 35],
   rot: false, rotMax: 30, rotGrid: [-30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30], rotTicks: [-30, -20, -10, 0, 10, 20, 30], rotPresets: [-30, -20, -10, -5, 0, 5, 10, 20, 30],
-  title: 'Ster', hint: 'Ster: lewo / prawo', thrTitle: 'Ster dziobowy', why: null };
+  title: __('Ster'), hint: __('Ster: lewo / prawo'), thrTitle: __('Ster dziobowy'), why: null };
 const STEER = {
-  motorowka: { expo: 2, step: 0.5, kb: 1, grid: GRID_FINE, ticks: [-35, -15, -6, 0, 6, 15, 35], presets: [-35, -15, -6, -2, 0, 2, 6, 15, 35], title: 'Silnik zaburtowy', hint: 'Silnik zaburtowy: obrót całego silnika w lewo / w prawo',
-    why: 'Na motorówce skręca się cały silnik razem ze śrubą, więc ciąg zmienia kierunek natychmiast (tu 20°/s) i nawet przy powolnym ruchu jest dobra zwrotność. Wychył silnika zaburtowego to zwykle 30–45° na burtę, a hydrauliczne koło daje kilka obrotów od burty do burty, czyli bardzo drobną regulację. Dlatego suwak ma gęstszą skalę przy środku, krok 0,5° i strzałki co 1°.' },
-  kuterek: { expo: 1.5, step: 1, kb: 2, grid: GRID_FINE, ticks: [-35, -20, -10, 0, 10, 20, 35], presets: [-35, -20, -10, -4, 0, 4, 10, 20, 35], title: 'Koło sterowe', hint: 'Koło sterowe: lewo / prawo',
-    why: 'Mały kuter ma ster z hydrauliką: przekłada się kilka razy szybciej niż ster dużego statku (tu 6°/s), więc suwak jest lekko drobniejszy przy środku, a strzałki przestawiają ster co 2°.' },
-  holownik: { title: 'Pędniki azymutalne', hint: 'Kierunek ciągu pędników: w lewo / w prawo', thrTitle: 'Obrót w miejscu',
-    why: 'Holownik z pędnikami azymutalnymi nie ma steru: kierunek ciągu to wektor (kąt i siła), więc skręca w miejscu i przy małej prędkości. W grze to szybki ster (10°/s) i silny „ster dziobowy” jako obrót w miejscu (pędniki w przeciwfazie).' },
-  barka: { rot: true, title: 'Zwrot (ROT)', hint: 'Zwrot: w lewo / w prawo, w stopniach na minutę',
-    why: 'Na statkach śródlądowych sterowanie często robi się małą dźwignią, a regulator zwrotu (ROT) sam utrzymuje zadany zwrot (norma ES-TRIN opisuje go jako urządzenie, które automatycznie wytwarza i utrzymuje zadany zwrot statku). Tu dźwignia zadaje zwrot w stopniach na minutę, a ster przestawia regulator; można przełączyć się na ster ręczny. Barka jest ciężka, więc zwrot narasta powoli, a przy małej prędkości ster prawie nie działa.' },
+  motorowka: { expo: 2, step: 0.5, kb: 1, grid: GRID_FINE, ticks: [-35, -15, -6, 0, 6, 15, 35], presets: [-35, -15, -6, -2, 0, 2, 6, 15, 35], title: __('Silnik zaburtowy'), hint: __('Silnik zaburtowy: obrót całego silnika w lewo / w prawo'),
+    why: __('Na motorówce skręca się cały silnik razem ze śrubą, więc ciąg zmienia kierunek natychmiast (tu 20°/s) i nawet przy powolnym ruchu jest dobra zwrotność. Wychył silnika zaburtowego to zwykle 30–45° na burtę, a hydrauliczne koło daje kilka obrotów od burty do burty, czyli bardzo drobną regulację. Dlatego suwak ma gęstszą skalę przy środku, krok 0,5° i strzałki co 1°.') },
+  kuterek: { expo: 1.5, step: 1, kb: 2, grid: GRID_FINE, ticks: [-35, -20, -10, 0, 10, 20, 35], presets: [-35, -20, -10, -4, 0, 4, 10, 20, 35], title: __('Koło sterowe'), hint: __('Koło sterowe: lewo / prawo'),
+    why: __('Mały kuter ma ster z hydrauliką: przekłada się kilka razy szybciej niż ster dużego statku (tu 6°/s), więc suwak jest lekko drobniejszy przy środku, a strzałki przestawiają ster co 2°.') },
+  holownik: { title: __('Pędniki azymutalne'), hint: __('Kierunek ciągu pędników: w lewo / w prawo'), thrTitle: __('Obrót w miejscu'),
+    why: __('Holownik z pędnikami azymutalnymi nie ma steru: kierunek ciągu to wektor (kąt i siła), więc skręca w miejscu i przy małej prędkości. W grze to szybki ster (10°/s) i silny „ster dziobowy” jako obrót w miejscu (pędniki w przeciwfazie).') },
+  barka: { rot: true, title: __('Zwrot (ROT)'), hint: __('Zwrot: w lewo / w prawo, w stopniach na minutę'),
+    why: __('Na statkach śródlądowych sterowanie często robi się małą dźwignią, a regulator zwrotu (ROT) sam utrzymuje zadany zwrot (norma ES-TRIN opisuje go jako urządzenie, które automatycznie wytwarza i utrzymuje zadany zwrot statku). Tu dźwignia zadaje zwrot w stopniach na minutę, a ster przestawia regulator; można przełączyć się na ster ręczny. Barka jest ciężka, więc zwrot narasta powoli, a przy małej prędkości ster prawie nie działa.') },
 };
 const steerProf = () => ({ ...STEER_DEF, ...(STEER[app.shipKey] || {}) });
 const steerRot = () => app.steerMode === 'rot';
@@ -2824,25 +2867,25 @@ const steerCur = () => (steerRot() ? app.rotSet : app.rudder);
 const posToQty = (p, P, rot) => (rot ? P.rotMax * p : P.max * Math.sign(p) * Math.pow(Math.abs(p), P.expo));
 const qtyToPos = (q, P, rot) => (rot ? q / P.rotMax : Math.sign(q) * Math.pow(Math.min(1, Math.abs(q) / P.max), 1 / P.expo));
 const leftPct = (q, P, rot) => (Math.max(-1, Math.min(1, qtyToPos(q, P, rot))) + 1) / 2 * 100;
-const lrTxt = (q, rot, P) => (q === 0 ? 'środek' : (q < 0 ? 'lewo ' : 'prawo ') + ((!rot && P.step < 1) ? f1 : f0).format(Math.abs(q)) + (rot ? '°/min' : '°'));
+const lrTxt = (q, rot, P) => (q === 0 ? __('środek') : (q < 0 ? __('lewo ') : __('prawo ')) + ((!rot && P.step < 1) ? f1 : f0).format(Math.abs(q)) + (rot ? '°/min' : '°'));
 
 function buildSteerUI() {
   const P = steerProf(), rot = steerRot();
   const grid = rot ? P.rotGrid : P.grid, ticks = rot ? P.rotTicks : P.ticks, presets = rot ? P.rotPresets : P.presets;
   const sc = $('#rudScale'); sc.querySelectorAll('.tick,.tl').forEach((e) => e.remove());
   grid.forEach((a) => { const el = document.createElement('div'); el.className = 'tick' + (a === 0 ? ' z' : ''); el.style.left = leftPct(a, P, rot) + '%'; sc.appendChild(el); });
-  ticks.forEach((a) => { const el = document.createElement('div'); el.className = 'tl'; el.style.left = leftPct(a, P, rot) + '%'; el.textContent = a === 0 ? '0' : (a < 0 ? 'L' : 'P') + Math.abs(a); sc.appendChild(el); });
+  ticks.forEach((a) => { const el = document.createElement('div'); el.className = 'tl'; el.style.left = leftPct(a, P, rot) + '%'; el.textContent = a === 0 ? '0' : (a < 0 ? __('L') : __('P')) + Math.abs(a); sc.appendChild(el); });
   const pre = $('#rudPresets'); pre.innerHTML = '';
   presets.forEach((a) => {
     const b = document.createElement('button'); b.dataset.a = a;
-    b.className = a < 0 ? 'p' : a > 0 ? 's' : 'z'; b.textContent = a === 0 ? '0' : (a < 0 ? 'L' : 'P') + Math.abs(a);
-    b.title = a === 0 ? (rot ? 'Zwrot zero: statek idzie prosto' : 'Ster na środku') : (a < 0 ? (rot ? 'Zwrot w lewo ' : 'Ster lewo ') : (rot ? 'Zwrot w prawo ' : 'Ster prawo ')) + Math.abs(a) + (rot ? '°/min' : '°');
+    b.className = a < 0 ? 'p' : a > 0 ? 's' : 'z'; b.textContent = a === 0 ? '0' : (a < 0 ? __('L') : __('P')) + Math.abs(a);
+    b.title = a === 0 ? (rot ? __('Zwrot zero: statek idzie prosto') : __('Ster na środku')) : (a < 0 ? (rot ? __('Zwrot w lewo ') : __('Ster lewo ')) : (rot ? __('Zwrot w prawo ') : __('Ster prawo '))) + Math.abs(a) + (rot ? '°/min' : '°');
     b.onclick = () => { setRudder(a); b.blur(); };
     pre.appendChild(b);
   });
   const rs = $('#rudSlider');
-  rs.title = (P.rot && !rot) ? 'Ster ręczny: lewo / prawo' : P.hint; rs.setAttribute('aria-label', rot ? 'Zadany zwrot w stopniach na minutę, ujemny to lewo' : 'Kąt steru, ujemny to lewo');
-  $('#steerTitle').textContent = rot ? P.title : (P.rot ? 'Ster ręczny' : P.title);
+  rs.title = (P.rot && !rot) ? __('Ster ręczny: lewo / prawo') : P.hint; rs.setAttribute('aria-label', rot ? __('Zadany zwrot w stopniach na minutę, ujemny to lewo') : __('Kąt steru, ujemny to lewo'));
+  $('#steerTitle').textContent = rot ? P.title : (P.rot ? __('Ster ręczny') : P.title);
   $('#thrTitle').textContent = P.thrTitle;
   const row = $('#steerModeRow'); row.hidden = !P.rot;
   document.querySelectorAll('#steerMode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === app.steerMode)));
@@ -2917,14 +2960,14 @@ function onKey(e) {
 
 function syncWind() {
   $('#windSpd').value = app.windSpd; $('#windDir').value = app.windFrom;
-  const d = app.windFrom; const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const d = app.windFrom; const names = [__('N'), __('NE'), __('E'), __('SE'), __('S'), __('SW'), __('W'), __('NW')];
   $('#windDirTxt').textContent = String(d).padStart(3, '0') + '° (' + names[Math.round(d / 45) % 8] + ')';
   syncCompass(); updateWindText();
 }
 // Wiatr na morzu (suwak, scenariusz) i wiatr przy statku (po osłonie brzegu); kompas pokazuje ten przy statku. Wołane co klatkę, bo statek się przemieszcza.
 function updateWindText() {
   const base = app.windSpd, here = app.s ? base * windFactor(app.s.x, app.s.y) : base, diff = base - here >= 0.5, d = String(app.windFrom).padStart(3, '0');
-  const t1 = f0.format(base) + ' m/s · ' + (diff ? 'tu ' + f1.format(here) + ' m/s' : f0.format(base * 1.944) + ' kn'), t2 = base > 0 ? (diff ? 'tu ' : '') + (diff ? f1 : f0).format(here) + ' m/s' : 'cisza', t3 = base > 0 ? ' z ' + d + '°' : '';
+  const t1 = f0.format(base) + ' m/s · ' + (diff ? __('tu ') + f1.format(here) + ' m/s' : f0.format(base * 1.944) + ' kn'), t2 = base > 0 ? (diff ? __('tu ') : '') + (diff ? f1 : f0).format(here) + ' m/s' : __('cisza'), t3 = base > 0 ? __(' z {0}°', d) : '';
   const e1 = $('#windSpdTxt'), e2 = $('#windTxtV'), e3 = $('#windTxtD');
   if (e1._t !== t1) { e1.textContent = t1; e1._t = t1; }
   if (e2._t !== t2) { e2.textContent = t2; e2._t = t2; }
@@ -2947,51 +2990,51 @@ function syncControls(fromSlider) {
   $('#thrSlider').value = Math.round(app.thr * 100);
   $('#bowSlider').value = Math.round(app.tugBow * 100);
   $('#sternSlider').value = Math.round(app.tugStern * 100);
-  const pct = (v) => (v === 0 ? '0 %' : (v < 0 ? '← lewo ' : 'prawo → ') + Math.abs(Math.round(v * 100)) + ' %');
-  $('#thrTxt').textContent = hasThr ? pct(app.thr) : 'brak';
-  $('#bowTxt').textContent = g.nF ? pct(app.tugBow) : 'brak';
-  $('#sternTxt').textContent = g.nA ? pct(app.tugStern) : 'brak';
-  $('#thrInfo').textContent = hasThr ? 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t, słabnie z prędkością' : 'ten statek nie ma steru dziobowego';
-  $('#bowInfo').textContent = g.nF ? g.nF + ' × ' + ship.spec.tug.bpT + ' t uciągu' : (g.nA ? 'brak: dziób obsługuje ster dziobowy' : 'ten statek nie korzysta z holowników');
-  $('#sternInfo').textContent = g.nA ? g.nA + ' × ' + ship.spec.tug.bpT + ' t uciągu' : '';
+  const pct = (v) => (v === 0 ? '0 %' : (v < 0 ? __('← lewo ') : __('prawo → ')) + Math.abs(Math.round(v * 100)) + ' %');
+  $('#thrTxt').textContent = hasThr ? pct(app.thr) : __('brak');
+  $('#bowTxt').textContent = g.nF ? pct(app.tugBow) : __('brak');
+  $('#sternTxt').textContent = g.nA ? pct(app.tugStern) : __('brak');
+  $('#thrInfo').textContent = hasThr ? __('maks. {0} t, słabnie z prędkością', f0.format(ship.thrusterF / 9810)) : __('ten statek nie ma steru dziobowego');
+  $('#bowInfo').textContent = g.nF ? __('{0} × {1} t uciągu', g.nF, ship.spec.tug.bpT) : (g.nA ? __('brak: dziób obsługuje ster dziobowy') : __('ten statek nie korzysta z holowników'));
+  $('#sternInfo').textContent = g.nA ? __('{0} × {1} t uciągu', g.nA, ship.spec.tug.bpT) : '';
   syncWind(); syncTouch();
 }
 
 function syncNu(fromSlider) {
   const sh = app.ship, nu = app.nu; if (!sh) return;
   if (!fromSlider) $('#nuSlider').value = Math.round(nuToPos(nu) * 1000);
-  $('#nuTxt').textContent = nu === 0 ? 'stop' : (nu < 0 ? 'wst. ' : '') + f0.format(Math.abs(nu) * 100) + ' % · ≈ ' + f1.format(Math.abs(nu) * sh.vD / KN) + ' kn';
+  $('#nuTxt').textContent = nu === 0 ? __('stop') : (nu < 0 ? __('wst. ') : '') + f0.format(Math.abs(nu) * 100) + ' % · ≈ ' + f1.format(Math.abs(nu) * sh.vD / KN) + ' kn';
 }
 
 function renderShipInfo() {
   const sh = app.ship, sp = sh.spec, g = tugGroups(sh);
-  $('#shipName').textContent = sp.name + (app.loading === 'laden' ? ', załadowany' : ', w balaście');
+  $('#shipName').textContent = sp.name + (app.loading === 'laden' ? __(', załadowany') : __(', w balaście'));
   $('#scenName').textContent = PORT.name + ' · ' + PORT.scen[app.scen].name;
   $('#scenHint').textContent = PORT.scen[app.scen].hint;
   const kv = [
-    ['Długość × szer.', (sh.L < 30 ? f1 : f0).format(sh.L) + ' × ' + (sh.B < 15 ? f1 : f0).format(sh.B) + ' m'],
-    ['Zanurzenie', f1.format(sh.T) + ' m'],
-    ['Wyporność', sh.disp < 2e7 ? f0.format(sh.disp / 1e3) + ' t' : f0.format(sh.disp / 1e6) + ' kt'],
-    ['Prędkość proj.', f1.format(sp.vDesignKn) + ' kn'],
-    ['Śruba', sp.prop === 'CPP' ? 'nastawna' : 'stała (FPP)'],
-    ['Holowniki', g.nF + g.nA > 0 ? g.nF + g.nA + ' × ' + sp.tug.bpT + ' t' : 'brak'],
-    ['Limity dobicia', f2.format(limOf(sh).v) + ' m/s · ' + f0.format(limOf(sh).ang) + '° · cuma do ' + f0.format(limOf(sh).reach) + ' m'],
+    [__('Długość × szer.'), (sh.L < 30 ? f1 : f0).format(sh.L) + ' × ' + (sh.B < 15 ? f1 : f0).format(sh.B) + ' m'],
+    [__('Zanurzenie'), f1.format(sh.T) + ' m'],
+    [__('Wyporność'), sh.disp < 2e7 ? f0.format(sh.disp / 1e3) + ' t' : f0.format(sh.disp / 1e6) + ' kt'],
+    [__('Prędkość proj.'), f1.format(sp.vDesignKn) + ' kn'],
+    [__('Śruba'), sp.prop === 'CPP' ? __('nastawna') : __('stała (FPP)')],
+    [__('Holowniki'), g.nF + g.nA > 0 ? g.nF + g.nA + ' × ' + sp.tug.bpT + ' t' : __('brak')],
+    [__('Limity dobicia'), __('{0} m/s · {1}° · cuma do {2} m', f2.format(limOf(sh).v), f0.format(limOf(sh).ang), f0.format(limOf(sh).reach))],
   ];
   $('#shipKv').innerHTML = kv.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('');
   { const last = $('#shipKv').lastElementChild; if (last) last.style.gridColumn = '1 / -1'; }   // wiersz „Limity dobicia” na całą szerokość
-  TELE.forEach((t, i) => { ui['tele' + i].querySelector('.sp').textContent = t.nu > 0 ? '≈ ' + f1.format(t.nu * sh.vD / KN) + ' kn' : (t.nu < 0 ? 'wstecz' : ''); });
+  TELE.forEach((t, i) => { ui['tele' + i].querySelector('.sp').textContent = t.nu > 0 ? '≈ ' + f1.format(t.nu * sh.vD / KN) + ' kn' : (t.nu < 0 ? __('wstecz') : ''); });
   const fpp = sp.prop === 'FPP';
   const sP = steerProf();
   $('#whyList').innerHTML = [
-    sP.why ? '<b>Jak steruje się tym statkiem.</b> ' + sP.why : null,
-    '<b>Kontury to symulacja w przód.</b> Kopia stanu statku jest liczona 90 s tym samym modelem co gra, przy zamrożonych nastawach. Dlatego kontury uwzględniają bezwładność, opóźnienia maszyny, steru i holowników, a nie tylko prostą ekstrapolację.',
-    '<b>Telegraf nie działa natychmiast.</b> Ten statek rozpędza maszynę w ' + f0.format(sh.tUp) + ' s, zwalnia w ' + f0.format(sh.tDown) + ' s' + (fpp ? ', a przed nawrotem śruba stałego skoku odczekuje ' + f0.format(sh.tHold) + ' s po zatrzymaniu obrotów. Dlatego hamowanie trzeba planować z wyprzedzeniem.' : '. Śruba nastawna zmienia kierunek ciągu bez zatrzymywania obrotów, więc nawrót jest szybszy.'),
-    '<b>' + (sp.rudderRateDeg ? 'Ster jest tu bardzo szybki' : 'Ster ma ograniczoną szybkość') + '</b> (' + f1.format(sh.rudderRate * 180 / Math.PI) + '°/s: ' + f0.format(sh.deltaMax * 180 / Math.PI) + '° zajmuje ' + f0.format(sh.deltaMax / sh.rudderRate) + ' s' + (sp.rudderRateDeg ? ', bo ster jest tu pędnikiem obrotowym lub silnikiem zaburtowym' : '') + ') i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.',
+    sP.why ? __('<b>Jak steruje się tym statkiem.</b> {0}', sP.why) : null,
+    __('<b>Kontury to symulacja w przód.</b> Kopia stanu statku jest liczona 90 s tym samym modelem co gra, przy zamrożonych nastawach. Dlatego kontury uwzględniają bezwładność, opóźnienia maszyny, steru i holowników, a nie tylko prostą ekstrapolację.'),
+    __('<b>Telegraf nie działa natychmiast.</b> Ten statek rozpędza maszynę w {0} s, zwalnia w {1} s{2}', f0.format(sh.tUp), f0.format(sh.tDown), fpp ? __(', a przed nawrotem śruba stałego skoku odczekuje {0} s po zatrzymaniu obrotów. Dlatego hamowanie trzeba planować z wyprzedzeniem.', f0.format(sh.tHold)) : __('. Śruba nastawna zmienia kierunek ciągu bez zatrzymywania obrotów, więc nawrót jest szybszy.')),
+    __('<b>{0}</b> ({1}°/s: {2}° zajmuje {3} s{4}) i działa tym lepiej, im szybciej opływa go woda. Przy stojącym statku ster działa tylko w strumieniu śruby: krótki „kop” naprzód obraca statek bez ruszania z miejsca.', sp.rudderRateDeg ? __('Ster jest tu bardzo szybki') : __('Ster ma ograniczoną szybkość'), f1.format(sh.rudderRate * 180 / Math.PI), f0.format(sh.deltaMax * 180 / Math.PI), f0.format(sh.deltaMax / sh.rudderRate), sp.rudderRateDeg ? __(', bo ster jest tu pędnikiem obrotowym lub silnikiem zaburtowym') : ''),
     (g.nF + g.nA + (sp.thrusterW > 0 ? 1 : 0) === 0
-      ? '<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: ' + (sp.xWindFrac < 0 ? 'wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.' : 'plan podejścia musi uwzględniać dryf od pierwszej chwili.')
-      : '<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. ' + assistFadeNote() + ' Przy nabrzeżu pchający holownik nie zmieści się między burtą a kei, więc ciągnie na linie (85 % siły), a gdy nie ma miejsca po żadnej burcie, nie pracuje. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.'),
-    '<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit dla tego statku to ' + f2.format(limOf(sh).v) + ' m/s.',
-    '<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.',
+      ? __('<b>Ten statek nie ma holowników ani steru dziobowego.</b> Cały manewr robisz maszyną i sterem, więc wiatr znosi statek bez żadnej pomocy: {0}', sp.xWindFrac < 0 ? __('wiatr obraca go dziobem pod wiatr, a boczny dryf trzeba kompensować kursem z wyprzedzeniem.') : __('plan podejścia musi uwzględniać dryf od pierwszej chwili.'))
+      : __('<b>Holownik i ster dziobowy służą do małych prędkości.</b> Siła holownika narasta z opóźnieniem 12 s i znika między 4 a 7 kn. Ster dziobowy traci połowę skuteczności przy ok. 4 kn. {0} Przy nabrzeżu pchający holownik nie zmieści się między burtą a kei, więc ciągnie na linie (85 % siły), a gdy nie ma miejsca po żadnej burcie, nie pracuje. Dziób w jedną stronę i rufa w drugą dają czysty obrót wokół środka statku.', assistFadeNote())),
+    __('<b>Prędkość boczna dziobu i rufy</b> (w oknie przyrządów) liczy się osobno, bo statek obracający się ma dziób i rufę poruszające się w różne strony. Przy nabrzeżu liczy się najszybszy z tych punktów, limit dla tego statku to {0} m/s.', f2.format(limOf(sh).v)),
+    __('<b>Znane słabości modelu:</b> ciąg wsteczny nie spada z prędkością (przy długim biegu wstecz statek rozpędza się zbyt mocno), a kalibracja balastu to założenie. Szczegóły w dokumencie projektowym.'),
   ].filter(Boolean).map((t) => '<li>' + t + '</li>').join('');
 }
 
@@ -3004,17 +3047,17 @@ function showBanner(hit) {
   if (hit.kind === 'quay') {
     if (hit.ok) {
       tone = 'ok';
-      if (mb >= 0 && hit.berth !== mb) { title = 'Dobicie udane, ale przy innym nabrzeżu'; tone = 'warn'; text = 'Celem było: ' + PORT.berths[mb].name + '. Prędkość do nabrzeża ' + v + ' m/s, kąt ' + a + '°.'; }
-      else if (hit.moored) { title = 'Cel osiągnięty: zacumowano'; text = PORT.berths[mb].name + '. Cumy podane z ' + f1.format(hit.gap) + ' m (zasięg do ' + f1.format(reachEff(app.ship, windPress(app.s, hit.nn))) + ' m), prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°).'; }
-      else { title = mb >= 0 ? 'Cel osiągnięty: dobicie udane' : 'Dobicie udane'; text = (mb >= 0 ? PORT.berths[mb].name + '. ' : '') + 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + ') i kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Odbojnice przyjmą taką energię.'; }
+      if (mb >= 0 && hit.berth !== mb) { title = __('Dobicie udane, ale przy innym nabrzeżu'); tone = 'warn'; text = __('Celem było: {0}. Prędkość do nabrzeża {1} m/s, kąt {2}°.', PORT.berths[mb].name, v, a); }
+      else if (hit.moored) { title = __('Cel osiągnięty: zacumowano'); text = __('{0}. Cumy podane z {1} m (zasięg do {2} m), prędkość do nabrzeża {3} m/s (limit {4}) i kąt {5}° (limit {6}°).', PORT.berths[mb].name, f1.format(hit.gap), f1.format(reachEff(app.ship, windPress(app.s, hit.nn))), v, f2.format(L.v), a, f0.format(L.ang)); }
+      else { title = mb >= 0 ? __('Cel osiągnięty: dobicie udane') : __('Dobicie udane'); text = __('{0}Prędkość do nabrzeża {1} m/s (limit {2}) i kąt {3}° (limit {4}°). Odbojnice przyjmą taką energię.', mb >= 0 ? PORT.berths[mb].name + '. ' : '', v, f2.format(L.v), a, f0.format(L.ang)); }
     }
-    else { title = 'Zbyt mocne dobicie'; text = 'Prędkość do nabrzeża ' + v + ' m/s (limit ' + f2.format(L.v) + '), kąt ' + a + '° (limit ' + f0.format(L.ang) + '°). Energia uderzenia rośnie z kwadratem prędkości, więc ' + (hit.vin > L.v ? 'dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.' : 'za duży kąt koncentruje siłę na jednej odbojnicy.'); }
-  } else if (hit.kind === 'vessel' && hit.mover) { title = 'Kolizja z inną jednostką'; text = 'Prędkość zbliżania ' + v + ' m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą. Cofnij o 15 s i zmień nastawy wcześniej.'; }
-  else if (hit.kind === 'vessel') { title = 'Kolizja ze statkiem stojącym'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.'; }
-  else { title = hit.kind === 'mole' ? 'Kolizja z główką mola' : hit.kind === 'pier' ? 'Kolizja z pirsem' : 'Kolizja z brzegiem'; text = 'Prędkość w przeszkodę ' + v + ' m/s. Cofnij o 15 s i zmień nastawy wcześniej.'; }
+    else { title = __('Zbyt mocne dobicie'); text = __('Prędkość do nabrzeża {0} m/s (limit {1}), kąt {2}° (limit {3}°). Energia uderzenia rośnie z kwadratem prędkości, więc {4}', v, f2.format(L.v), a, f0.format(L.ang), hit.vin > L.v ? __('dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.') : __('za duży kąt koncentruje siłę na jednej odbojnicy.')); }
+  } else if (hit.kind === 'vessel' && hit.mover) { title = __('Kolizja z inną jednostką'); text = __('Prędkość zbliżania {0} m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+  else if (hit.kind === 'vessel') { title = __('Kolizja ze statkiem stojącym'); text = __('Prędkość w przeszkodę {0} m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+  else { title = hit.kind === 'mole' ? __('Kolizja z główką mola') : hit.kind === 'pier' ? __('Kolizja z pirsem') : __('Kolizja z brzegiem'); text = __('Prędkość w przeszkodę {0} m/s. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
   b.dataset.tone = tone;
   if (tone === 'ok') rpFinish(title);
-  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts">' + (tone === 'ok' ? rpBtnHtml() : '') + '<button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>' + (tone === 'ok' ? '<button class="btn" id="bnWorld">Mapa świata</button>' : '') + '</div>';
+  b.innerHTML = __('<strong>{0}</strong><p>{1}</p><div class="acts">{2}<button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>{3}</div>', title, text, tone === 'ok' ? rpBtnHtml() : '', tone === 'ok' ? __('<button class="btn" id="bnWorld">Mapa świata</button>') : '');
   $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
   if ($('#bnWorld')) $('#bnWorld').onclick = openWorld;
   rpBindBtn();
@@ -3022,7 +3065,7 @@ function showBanner(hit) {
 function showMissionOk(title, text) {
   const b = $('#banner'); b.hidden = false; setEnded(true); b.dataset.tone = 'ok';
   rpFinish(title);
-  b.innerHTML = '<strong>' + title + '</strong><p>' + text + '</p><div class="acts">' + rpBtnHtml() + '<button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>';
+  b.innerHTML = __('<strong>{0}</strong><p>{1}</p><div class="acts">{2}<button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>', title, text, rpBtnHtml());
   $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld; rpBindBtn();
 }
 function hideBanner() { $('#banner').hidden = true; setEnded(false); }
@@ -3548,7 +3591,7 @@ function drawMotion(g, ship, s) {
   vecDraw(g, p0.x, p0.y, p1.x, p1.y, 1.8, 0.85);
   if (astern) {
     const tip = bw(s, s.u / V * (r0 + lenM + 16 * px), s.v / V * (r0 + lenM + 16 * px));
-    putLabel('WSTECZ ' + f1.format(V / KN) + ' kn', tip.x, tip.y, 'ast', 0, 0);
+    putLabel(__('WSTECZ {0} kn', f1.format(V / KN)), tip.x, tip.y, 'ast', 0, 0);
   }
 }
 
@@ -3591,7 +3634,7 @@ function drawPrediction(g) {
     const c = P.contact, tone = c.hit.ok ? pal.stbd : pal.danger;
     drawShipBody(g, ship, c.st, { color: tone, fill: 0.2, alpha: 1, px, lw: 2.4 });
     const tip = bw(c.st, 0.5 * ship.L + 10, 0);
-    const txt = c.hit.moored ? '✓ zacumowanie za ' + c.t + ' s' : (c.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + c.t + ' s · ' + f2.format(c.hit.vin) + ' m/s';
+    const txt = c.hit.moored ? __('✓ zacumowanie za {0} s', c.t) : (c.hit.ok ? __('✓ dobicie za ') : __('⚠ kontakt za ')) + c.t + ' s · ' + f2.format(c.hit.vin) + ' m/s';
     putLabel(txt, tip.x, tip.y, c.hit.ok ? 'okc' : 'warn', 0, -16);
   }
 }
@@ -3643,7 +3686,7 @@ function drawFrame() {
   const m = app.mission;
   if (m && m.type === 'gate') {
     const p = WX((m.gate[0][0] + m.gate[1][0]) / 2, (m.gate[0][1] + m.gate[1][1]) / 2);
-    putLabel(PORT.scen[app.scen].type === 'transit' ? 'Koniec odcinka' : 'Wyjście w morze', p.x, p.y, 'geo', 0, -14);
+    putLabel(PORT.scen[app.scen].type === 'transit' ? __('Koniec odcinka') : __('Wyjście w morze'), p.x, p.y, 'geo', 0, -14);
   }
   endLabels();
 }
@@ -3765,9 +3808,9 @@ function updateHud(now) {
   $('#hAst').hidden = !astern;
   $('#hHdg').textContent = String(Math.round(wrap360(s.psi / DEG)) % 360).padStart(3, '0');
   const rot = s.r / DEG * 60;
-  $('#hRot').textContent = (Math.abs(rot) < 0.05 ? '' : rot > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rot));
+  $('#hRot').textContent = (Math.abs(rot) < 0.05 ? '' : rot > 0 ? __('P ') : __('L ')) + f1.format(Math.abs(rot));
   const vbow = s.v + s.r * ship.L / 2, vst = s.v - s.r * ship.L / 2;
-  const arr = (v) => (Math.abs(v) < 0.005 ? '' : v > 0 ? 'P→ ' : '←L ');
+  const arr = (v) => (Math.abs(v) < 0.005 ? '' : v > 0 ? __('P→ ') : __('←L '));
   $('#hBow').textContent = arr(vbow) + f2.format(Math.abs(vbow));
   $('#hStern').textContent = arr(vst) + f2.format(Math.abs(vst));
   $('#hU').textContent = f1.format(s.u / KN);
@@ -3777,8 +3820,8 @@ function updateHud(now) {
   {
     const P = steerProf(), rot = steerRot(), rd = s.rudder / DEG, rr = s.r * 60 / DEG;
     $('#rudAct').style.left = leftPct(rot ? rr : rd, P, rot) + '%';
-    const rdTxt = Math.abs(rd) < 0.05 ? 'środek' : (rd < 0 ? 'lewo ' : 'prawo ') + f1.format(Math.abs(rd)) + '°';
-    $('#rudActTxt').textContent = rot ? ((Math.abs(rr) < 0.05 ? 'zwrot 0' : 'zwrot ' + (rr < 0 ? 'lewo ' : 'prawo ') + f1.format(Math.abs(rr)) + '°/min') + ' · ster ' + rdTxt) : rdTxt;
+    const rdTxt = Math.abs(rd) < 0.05 ? __('środek') : (rd < 0 ? __('lewo ') : __('prawo ')) + f1.format(Math.abs(rd)) + '°';
+    $('#rudActTxt').textContent = rot ? (__('{0} · ster {1}', Math.abs(rr) < 0.05 ? __('zwrot 0') : __('zwrot {0}{1}°/min', rr < 0 ? __('lewo ') : __('prawo '), f1.format(Math.abs(rr))), rdTxt)) : rdTxt;
   }
   // telegraf: wskaźnik rzeczywistych obrotów wyrównany do rzędów
   const rh = ui.tele8.offsetHeight || 26, pitch = rh + 2, nu = s.nu;
@@ -3791,10 +3834,10 @@ function updateHud(now) {
   // status maszyny
   const cmd = app.nu; let txt, tone = 'ok';
   const fpp = ship.spec.prop === 'FPP';
-  if (s.hold > 0) { txt = 'Zmiana kierunku: przerwa jeszcze ' + f0.format(s.hold) + ' s. Śruba stałego skoku musi odczekać po zatrzymaniu.'; tone = 'wait'; }
-  else if (fpp && cmd * s.nu < 0) { txt = 'Zmiana kierunku: najpierw obroty muszą spaść do zera (' + f0.format(Math.abs(s.nu) * 100) + ' %).'; tone = 'wait'; }
-  else if (Math.abs(cmd - s.nu) > 0.01) { txt = 'Obroty ' + (Math.abs(cmd) > Math.abs(s.nu) ? 'rosną' : 'maleją') + ': ' + f0.format(Math.abs(s.nu) * 100) + ' % → ' + f0.format(Math.abs(cmd) * 100) + ' %.'; tone = 'ramp'; }
-  else txt = 'Obroty ustalone: ' + f0.format(Math.abs(s.nu) * 100) + ' %.';
+  if (s.hold > 0) { txt = __('Zmiana kierunku: przerwa jeszcze {0} s. Śruba stałego skoku musi odczekać po zatrzymaniu.', f0.format(s.hold)); tone = 'wait'; }
+  else if (fpp && cmd * s.nu < 0) { txt = __('Zmiana kierunku: najpierw obroty muszą spaść do zera ({0} %).', f0.format(Math.abs(s.nu) * 100)); tone = 'wait'; }
+  else if (Math.abs(cmd - s.nu) > 0.01) { txt = __('Obroty {0}: {1} % → {2} %.', Math.abs(cmd) > Math.abs(s.nu) ? __('rosną') : __('maleją'), f0.format(Math.abs(s.nu) * 100), f0.format(Math.abs(cmd) * 100)); tone = 'ramp'; }
+  else txt = __('Obroty ustalone: {0} %.', f0.format(Math.abs(s.nu) * 100));
   $('#teleStatusTxt').textContent = txt; $('#teleStatus').dataset.tone = tone; $('#teleStatus').title = txt;
   // siły holowników (rzeczywiste, z opóźnieniem)
   const gr = tugGroups(ship), eff = tugEffAt(Math.hypot(s.u, s.v));
@@ -3805,10 +3848,10 @@ function updateHud(now) {
     bar.style.width = w + '%'; bar.style.left = F >= 0 ? '50%' : (50 - w) + '%';
   };
   let ix = 0;
-  if (gr.nF) { setBar('#bowBar', ix, gr.nF * gr.bp); $('#bowInfo').textContent = gr.nF + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; ix++; }
-  if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = gr.nA + ' × ' + ship.spec.tug.bpT + ' t · siła teraz ' + f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810) + ' t'; }
-  if (ship.thrusterF > 0) { const te = thrusterEffAt(s.u); $('#thrInfo').textContent = 'maks. ' + f0.format(ship.thrusterF / 9810) + ' t · skuteczność ' + f0.format(te * 100) + ' %'; }
-  $('#tugEff').textContent = 'Skuteczność holowników przy tej prędkości: ' + f0.format(eff * 100) + ' %' + (eff < 1 ? (eff === 0 ? ' (powyżej ok. 7 kn nie pracują)' : ' (maleje między 4 a 7 kn)') : '') + '. Siła narasta do zadanej w ok. 12 s. ' + assistFadeNote() + tugModeNote();
+  if (gr.nF) { setBar('#bowBar', ix, gr.nF * gr.bp); $('#bowInfo').textContent = __('{0} × {1} t · siła teraz {2} t', gr.nF, ship.spec.tug.bpT, f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810)); ix++; }
+  if (gr.nA) { setBar('#sternBar', ix, gr.nA * gr.bp); $('#sternInfo').textContent = __('{0} × {1} t · siła teraz {2} t', gr.nA, ship.spec.tug.bpT, f0.format(Math.abs(s.tugF[ix] ?? 0) / 9810)); }
+  if (ship.thrusterF > 0) { const te = thrusterEffAt(s.u); $('#thrInfo').textContent = __('maks. {0} t · skuteczność {1} %', f0.format(ship.thrusterF / 9810), f0.format(te * 100)); }
+  $('#tugEff').textContent = __('Skuteczność holowników przy tej prędkości: {0} %{1}. Siła narasta do zadanej w ok. 12 s. {2}{3}', f0.format(eff * 100), eff < 1 ? (eff === 0 ? __(' (powyżej ok. 7 kn nie pracują)') : __(' (maleje między 4 a 7 kn)')) : '', assistFadeNote(), tugModeNote());
   // karta dobijania: pokazuj, gdy statek jest bliżej nabrzeża niż 400 m (nie w zadaniu „wyjście”, tam liczy się odbijanie);
   // karta odbijania: przy nabrzeżu w zasięgu liny albo gdy liny są podane
   const bi = app.berthIdx, box = $('#berth'), bb = $('#berthBody'), lb = $('#linesBox');
@@ -3838,13 +3881,13 @@ function renderPred() {
   const rows = HORIZONS.map((h) => {
     const m = P.marks.find((x) => x.t === h);
     const al = { 30: 1, 60: 0.72, 90: 0.48 }[h];
-    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.moored ? 'po zacumowaniu' : P.contact.hit.ok ? 'po dobiciu' : 'po kontakcie') : '') + '</td></tr>';
+    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.moored ? __('po zacumowaniu') : P.contact.hit.ok ? __('po dobiciu') : __('po kontakcie')) : '') + '</td></tr>';
     const d = Math.hypot(m.st.x - s.x, m.st.y - s.y);
     return '<tr><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td>' + String(Math.round(wrap360(m.st.psi / DEG)) % 360).padStart(3, '0') + '°</td><td>' + (m.st.u < -0.05 ? '−' : '') + f1.format(Math.hypot(m.st.u, m.st.v) / KN) + ' kn</td><td>' + f0.format(d) + ' m</td></tr>';
   });
   let extra = '';
-  if (P.contact) extra = '<tr class="' + (P.contact.hit.ok ? 'okc' : 'warn') + '"><td colspan="4">' + (P.contact.hit.moored ? '✓ zacumowanie za ' : P.contact.hit.ok ? '✓ dobicie za ' : '⚠ kontakt za ') + P.contact.t + ' s, ' + f2.format(P.contact.hit.vin) + ' m/s, kąt ' + f0.format(P.contact.hit.angle) + '°</td></tr>';
-  const html = '<table><thead><tr><th>Za</th><th>Kurs</th><th>Prędk.</th><th>Droga</th></tr></thead><tbody>' + rows.join('') + extra + '</tbody></table>';
+  if (P.contact) extra = __('<tr class="{0}"><td colspan="4">{1}{2} s, {3} m/s, kąt {4}°</td></tr>', P.contact.hit.ok ? 'okc' : 'warn', P.contact.hit.moored ? __('✓ zacumowanie za ') : P.contact.hit.ok ? __('✓ dobicie za ') : __('⚠ kontakt za '), P.contact.t, f2.format(P.contact.hit.vin), f0.format(P.contact.hit.angle));
+  const html = __('<table><thead><tr><th>Za</th><th>Kurs</th><th>Prędk.</th><th>Droga</th></tr></thead><tbody>{0}{1}</tbody></table>', rows.join(''), extra);
   if (box._h !== html) { box.innerHTML = html; box._h = html; }
 }
 
@@ -3960,11 +4003,11 @@ const world = { tab: 'jobs', jobSel: null, voySel: null, sail: null, sel: null, 
 const mercX = (lon) => (lon + 180) / 360;
 const mercY = (lat) => 0.5 - Math.log(Math.tan(Math.PI / 4 + Math.max(-82, Math.min(82, lat)) * DEG / 2)) / (2 * Math.PI);
 const CANALS = [
-  { name: 'Kanał Sueski', pts: [[31.27, 32.31], [30.6, 32.3], [30.3, 32.4], [29.93, 32.56]] },
-  { name: 'Kanał Panamski', pts: [[9.35, -79.91], [9.2, -79.88], [9.05, -79.65], [8.95, -79.57]] },
+  { name: __('Kanał Sueski'), pts: [[31.27, 32.31], [30.6, 32.3], [30.3, 32.4], [29.93, 32.56]] },
+  { name: __('Kanał Panamski'), pts: [[9.35, -79.91], [9.2, -79.88], [9.05, -79.65], [8.95, -79.57]] },
 ];
 const dotsOf = (d) => '●'.repeat(d) + '○'.repeat(5 - d);
-const LEVEL = ['', 'łatwy', 'dość łatwy', 'średni', 'trudny', 'bardzo trudny'];
+const LEVEL = ['', __('łatwy'), __('dość łatwy'), __('średni'), __('trudny'), __('bardzo trudny')];
 
 function initWorld() {
   world.rings = WORLD_LAND.rings.map((r) => { const a = new Float32Array(r.length); for (let i = 0; i < r.length; i += 2) { a[i] = mercX(r[i] / WORLD_LAND.u); a[i + 1] = mercY(r[i + 1] / WORLD_LAND.u); } return a; });
@@ -3999,8 +4042,8 @@ function initWorld() {
   $('#wHome').onclick = () => flyTo(0.5, 0.44, world.z0);
   $('#btnWorldBack').onclick = closeWorld;
   const list = $('#worldList');
-  const items = [...PORTS].sort((a, b) => (a.id === 'cw' ? -1 : b.id === 'cw' ? 1 : a.diff - b.diff || a.name.localeCompare(b.name, 'pl')));
-  list.innerHTML = items.map((P) => '<button class="wl-item" data-id="' + P.id + '" aria-pressed="false"><span><b>' + P.name + '</b><small>' + P.country + (P.kind ? ' · ' + P.kind : '') + '</small></span><span class="dots" title="Poziom trudności: ' + LEVEL[P.diff] + '">' + dotsOf(P.diff) + '</span></button>').join('');
+  const items = [...PORTS].sort((a, b) => (a.id === 'cw' ? -1 : b.id === 'cw' ? 1 : a.diff - b.diff || a.name.localeCompare(b.name, KAP_LANG)));
+  list.innerHTML = items.map((P) => __('<button class="wl-item" data-id="{0}" aria-pressed="false"><span><b>{1}</b><small>{2}{3}</small></span><span class="dots" title="Poziom trudności: {4}">{5}</span></button>', P.id, P.name, P.country, P.kind ? ' · ' + P.kind : '', LEVEL[P.diff], dotsOf(P.diff))).join('');
   list.querySelectorAll('.wl-item').forEach((b) => { b.onclick = () => selectPort(b.dataset.id, true); });
   document.querySelectorAll('#sideTabs .btn').forEach((b) => { b.onclick = () => setSideTab(b.dataset.t); });
   setSideTab(world.tab);
@@ -4046,25 +4089,18 @@ function focusJob(id) {
 }
 function jobCard(j, i) {
   const e = CAT.get(j.key), P = JOB_CTX.ports.get(j.port), sel = world.jobSel === j.id;
-  const ship = SHIP_NAMES[j.k] + (j.ld === 'laden' ? ', załadowany' : ', w balaście');
-  const km = f0.format(j.km) + ' km' + (j.via ? ' · ' + j.via : '');
-  const cargo = j.cargo ? '<p><b>Ładunek:</b> ' + j.cargo.name + ', <span class="num">' + J.fmtQty(j.cargo.qty, j.cargo.unit) + '</span></p>' : '<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>';
-  const warn = e.m < 0 ? ' · samouczek' : '';
-  return '<article class="job" data-i="' + i + '" data-id="' + j.id + '" aria-pressed="' + sel + '" tabindex="0">' +
-    '<div class="jt"><span>' + j.label + '</span><span class="num">' + (j.kind === 'river' ? 'rzeka' : j.kind === 'canal' || j.kind === 'voyage' ? 'kanał' : j.kind === 'local' ? 'okolica portu' : 'morze') + '</span></div>' +
-    '<h4>' + j.from.name + ' → ' + j.to.name + '</h4>' +
-    '<p class="jm">' + ship + ' · <span class="num">' + km + '</span></p>' + cargo +
-    '<p class="jpay"><span><b>Zapłata:</b> do <span class="num">' + J.fmtMoney(j.pay) + '</span></span><span class="jm num">+ do ' + M.fmtPts(e.R1) + ' pkt</span></p>' +
-    '<p class="jm">Manewr: ' + j.task + ' (' + P.name + ') · trudność <span class="num">' + f1.format(e.m) + '</span>' + warn + '</p>' +
-    '<button class="btn go" data-go="' + i + '">Przyjmij misję</button></article>';
+  const ship = SHIP_NAMES[j.k] + (j.ld === 'laden' ? __(', załadowany') : __(', w balaście'));
+  const km = f0.format(j.km) + ' km' + (j.via ? ' · ' + __(j.via) : '');
+  const cargo = j.cargo ? __('<p><b>Ładunek:</b> {0}, <span class="num">{1}</span></p>', __(j.cargo.name), J.fmtQty(j.cargo.qty, j.cargo.unit)) : __('<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>');
+  const warn = e.m < 0 ? __(' · samouczek') : '';
+  return __('<article class="job" data-i="{0}" data-id="{1}" aria-pressed="{2}" tabindex="0"><div class="jt"><span>{3}</span><span class="num">{4}</span></div><h4>{5} → {6}</h4><p class="jm">{7} · <span class="num">{8}</span></p>{9}<p class="jpay"><span><b>Zapłata:</b> do <span class="num">{10}</span></span><span class="jm num">+ do {11} pkt</span></p><p class="jm">Manewr: {12} ({13}) · trudność <span class="num">{14}</span>{15}</p><button class="btn go" data-go="{16}">Przyjmij misję</button></article>', i, j.id, sel, __(j.label), j.kind === 'river' ? __('rzeka') : j.kind === 'canal' || j.kind === 'voyage' ? __('kanał') : j.kind === 'local' ? __('okolica portu') : __('morze'), __(j.from.name), __(j.to.name), ship, km, cargo, J.fmtMoney(j.pay), M.fmtPts(e.R1), __(j.task), __(P.name), f1.format(e.m), warn, i);
 }
 function renderJobs() {
   const box = $('#jobBoard'); if (!box || !Career.d) return;
   const b = Career.d.board;
   if (world.voySel && !(Career.d.voyages || []).find((v) => v.id === world.voySel)) world.voySel = null;
   if (!world.voySel && !b.find((j) => j.id === world.jobSel)) world.jobSel = b.length ? b[0].id : null;
-  box.innerHTML = '<div class="jobs-h"><p>Wybierz jedną z <b>' + J.JOB.N + ' misji</b>. Losują się spośród statków i manewrów, które masz odblokowane; trudniejsze porty pojawią się dopiero przy większym prestiżu. Zapłata to na razie tylko kasa bez zastosowania, liczą się punkty prestiżu.</p><button class="btn" id="jobReroll" title="Wymień wszystkie cztery misje na nowe">Losuj nowe</button></div>' +
-    (b.length ? b.map(jobCard).join('') : '<p class="jm">Brak dostępnych misji. Zaliczaj manewry w porcie ćwiczebnym albo wybierz port w zakładce Porty.</p>') + voyagesHtml();
+  box.innerHTML = __('<div class="jobs-h"><p>Wybierz jedną z <b>{0} misji</b>. Losują się spośród statków i manewrów, które masz odblokowane; trudniejsze porty pojawią się dopiero przy większym prestiżu. Zapłata to na razie tylko kasa bez zastosowania, liczą się punkty prestiżu.</p><button class="btn" id="jobReroll" title="Wymień wszystkie cztery misje na nowe">Losuj nowe</button></div>{1}{2}', J.JOB.N, b.length ? b.map(jobCard).join('') : __('<p class="jm">Brak dostępnych misji. Zaliczaj manewry w porcie ćwiczebnym albo wybierz port w zakładce Porty.</p>'), voyagesHtml());
   $('#jobReroll').onclick = rerollBoard;
   box.querySelectorAll('.job:not(.voy)').forEach((el) => {
     el.onclick = (ev) => { if (ev.target.closest('.go')) return; focusJob(el.dataset.id); };
@@ -4217,46 +4253,35 @@ function vesselsNote(P) {
   const rec = VESSELS[P.id]; if (!rec || !rec.length) return '';
   const c = [0, 0, 0]; for (const r of rec) c[r[7]]++;
   const pl = (n, a, b, d) => n + ' ' + (n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : d);
-  return '<p class="fid">Ruch w porcie: ' + pl(c[0], 'statek stoi przy nabrzeżach', 'statki stoją przy nabrzeżach', 'statków stoi przy nabrzeżach') + ', ' + pl(c[2], 'na kotwicy', 'na kotwicy', 'na kotwicy') + ' i ' + pl(c[1], 'łódź w marinie', 'łodzie w marinach', 'łodzi w marinach') +
-    '. To przeszkody: uderzenie w nie kończy próbę jak uderzenie w brzeg. Tor, start i stanowisko docelowe są wolne, więc trudność portu się nie zmienia.</p>';
+  return __('<p class="fid">Ruch w porcie: {0}, {1} i {2}. To przeszkody: uderzenie w nie kończy próbę jak uderzenie w brzeg. Tor, start i stanowisko docelowe są wolne, więc trudność portu się nie zmienia.</p>', pl(c[0], __('statek stoi przy nabrzeżach'), __('statki stoją przy nabrzeżach'), __('statków stoi przy nabrzeżach')), pl(c[2], __('na kotwicy'), __('na kotwicy'), __('na kotwicy')), pl(c[1], __('łódź w marinie'), __('łodzie w marinach'), __('łodzi w marinach')));
 }
 function renderCard() {
   const box = $('#worldCard'), P = PORTS.find((q) => q.id === world.sel);
   if (!P) {
-    box.innerHTML = '<h3>Wybierz port</h3><p>Kliknij port na mapie albo na liście. Każdy port ma zadania: wejście do portu i wyjście z portu, a w kanałach także przejście toru.</p>' +
-      '<p class="fid">Kolor znacznika to poziom trudności: zielony łatwiejszy, żółty średni, czerwony trudny. Niebieskie linie to kanały (Sueski, Panamski). Kółko, przeciąganie i szczypanie przybliżają i przesuwają mapę.</p>';
+    box.innerHTML = __('<h3>Wybierz port</h3><p>Kliknij port na mapie albo na liście. Każdy port ma zadania: wejście do portu i wyjście z portu, a w kanałach także przejście toru.</p><p class="fid">Kolor znacznika to poziom trudności: zielony łatwiejszy, żółty średni, czerwony trudny. Niebieskie linie to kanały (Sueski, Panamski). Kółko, przeciąganie i szczypanie przybliżają i przesuwają mapę.</p>');
     return;
   }
   fixSel();
   const ships = SHIP_LIST.map(([k, n]) => {
     const ok = shipOpen(k, 'laden') || shipOpen(k, 'ballast');
-    return '<option value="' + k + '"' + (k === app.shipKey ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + n + (ok ? '' : ' (poziom ' + f1.format(Math.min(SHIP_MIN[k + '.laden'].m, SHIP_MIN[k + '.ballast'].m)) + ')') + '</option>';
+    return '<option value="' + k + '"' + (k === app.shipKey ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + n + (ok ? '' : __(' (poziom {0})', f1.format(Math.min(SHIP_MIN[k + '.laden'].m, SHIP_MIN[k + '.ballast'].m)))) + '</option>';
   }).join('');
-  const lds = [['laden', 'Załadowany'], ['ballast', 'Balast']].map(([k, n]) => '<option value="' + k + '"' + (k === app.loading ? ' selected' : '') + (shipOpen(app.shipKey, k) ? '' : ' disabled') + '>' + n + '</option>').join('');
-  const fid = P.fidelity === 'osm' ? 'Kontury portu pochodzą z prawdziwych map: © autorzy OpenStreetMap (licencja ODbL), przez Overture Maps. Linia brzegu, nabrzeża, falochrony i skala są prawdziwe z dokładnością kilku metrów, ale uproszczone. Nie ma głębokości, prądów ani pływów, a tor podejścia i nazwy nabrzeży wyznaczył algorytm, nie zarząd portu.' : P.fidelity === 'szkic' ? 'Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.' : 'Basen szkoleniowy, ten sam co w pierwszym prototypie.';
+  const lds = [['laden', __('Załadowany')], ['ballast', __('Balast')]].map(([k, n]) => '<option value="' + k + '"' + (k === app.loading ? ' selected' : '') + (shipOpen(app.shipKey, k) ? '' : ' disabled') + '>' + n + '</option>').join('');
+  const fid = P.fidelity === 'osm' ? __('Kontury portu pochodzą z prawdziwych map: © autorzy OpenStreetMap (licencja ODbL), przez Overture Maps. Linia brzegu, nabrzeża, falochrony i skala są prawdziwe z dokładnością kilku metrów, ale uproszczone. Nie ma głębokości, prądów ani pływów, a tor podejścia i nazwy nabrzeży wyznaczył algorytm, nie zarząd portu.') : P.fidelity === 'szkic' ? __('Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.') : __('Basen szkoleniowy, ten sam co w pierwszym prototypie.');
   const scenBtn = (sc, i) => {
     const e = CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading)), tip = sc.hint.replace(/"/g, '&quot;');
-    if (!e) return '<button class="btn" data-i="' + i + '" title="' + tip + '"><span>' + sc.name + '</span><small>trening, bez punktów</small></button>';
-    if (!manOpen(e)) return '<button class="btn" data-i="' + i + '" disabled title="' + lockText(e) + '"><span>' + sc.name + '</span><small class="num">zablokowany: poziom ' + f1.format(e.m) + '</small></button>';
-    return '<button class="btn" data-i="' + i + '" title="' + tip + (e.m < 0 ? ' Samouczek: trudność poniżej skali dużego kutra rybackiego, więc punkty są małe.' : '') + '"><span>' + sc.name + '</span><small class="num">' + (e.m < 0 ? 'samouczek · ' : '') + 'trudność ' + f1.format(e.m) + ' · do ' + M.fmtPts(e.R1) + ' pkt</small></button>';
+    if (!e) return __('<button class="btn" data-i="{0}" title="{1}"><span>{2}</span><small>trening, bez punktów</small></button>', i, tip, sc.name);
+    if (!manOpen(e)) return __('<button class="btn" data-i="{0}" disabled title="{1}"><span>{2}</span><small class="num">zablokowany: poziom {3}</small></button>', i, lockText(e), sc.name, f1.format(e.m));
+    return __('<button class="btn" data-i="{0}" title="{1}{2}"><span>{3}</span><small class="num">{4}trudność {5} · do {6} pkt</small></button>', i, tip, e.m < 0 ? __(' Samouczek: trudność poniżej skali dużego kutra rybackiego, więc punkty są małe.') : '', sc.name, e.m < 0 ? __('samouczek · ') : '', f1.format(e.m), M.fmtPts(e.R1));
   };
   const first = P.scen.map((sc) => CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading))).find(Boolean);
-  const why = first ? '<details class="why"><summary>Z czego wynika trudność portu dla tego statku</summary><table><tbody>' +
-    [['Ciasnota toru (szerokość do szerokości statku)', first.parts.space], ['Zakręty toru', first.parts.bends], ['Rozmiar portu (długość toru ' + f1.format((DIFF[P.id].len) / 1000) + ' km)', first.parts.size], ['Poprawka redakcyjna', first.parts.adj]]
-      .map(([n, v]) => '<tr><td>' + n + '</td><td class="num">' + (v ? f2.format(v) : '–') + '</td></tr>').join('') +
-    '<tr><td><b>Trudność portu</b></td><td class="num"><b>' + f2.format(first.p) + '</b></td></tr><tr><td>Trudność statku' + (M.PARAMS.SHIP_ADJ[app.shipKey] ? ' (z korektą redakcyjną ' + f1.format(M.PARAMS.SHIP_ADJ[app.shipKey]) + ')' : '') + '</td><td class="num">' + f2.format(first.s) + '</td></tr></tbody></table><p>Jednostka to „stopień podwojenia”: +1 oznacza 2 razy trudniej i 100 razy więcej punktów. Wiatr nie zmienia trudności, tylko punkty: od ×0,75 bez wiatru do ×3,5 przy sztormie (przy wietrze tego zadania najwyżej ×' + f2.format(first.wm) + '; przy statku wieje zwykle słabiej, bo brzeg osłania).</p></details>' : '';
-  box.innerHTML = '<h3>' + P.name + ' <small>' + P.country + '</small></h3>' +
-    '<p class="meta"><span class="dots">' + dotsOf(P.diff) + '</span> ' + LEVEL[P.diff] + (P.kind ? ' · ' + P.kind : '') + '</p>' +
-    (P.rec ? '<p class="meta">Typowy statek tego portu: ' + P.rec + '</p>' : '') +
-    (P.note ? '<p>' + P.note + '</p>' : '<p>Prosty basen z wejściem i jednym nabrzeżem: dobre miejsce na pierwsze manewry.</p>') +
-    '<p class="fid">' + fid + '</p>' + vesselsNote(P) +
-    '<div class="wsel"><label class="fld"><span>Statek</span><select id="wShip">' + ships + '</select></label><label class="fld"><span>Załadowanie</span><select id="wLoad">' + lds + '</select></label></div>' +
-    '<p class="warn" id="wWarn" hidden></p>' + why +
-    '<div class="wscen">' + P.scen.map(scenBtn).join('') + '</div>';
+  const why = first ? __('<details class="why"><summary>Z czego wynika trudność portu dla tego statku</summary><table><tbody>{0}<tr><td><b>Trudność portu</b></td><td class="num"><b>{1}</b></td></tr><tr><td>Trudność statku{2}</td><td class="num">{3}</td></tr></tbody></table><p>Jednostka to „stopień podwojenia”: +1 oznacza 2 razy trudniej i 100 razy więcej punktów. Wiatr nie zmienia trudności, tylko punkty: od ×0,75 bez wiatru do ×3,5 przy sztormie (przy wietrze tego zadania najwyżej ×{4}; przy statku wieje zwykle słabiej, bo brzeg osłania).</p></details>', [[__('Ciasnota toru (szerokość do szerokości statku)'), first.parts.space], [__('Zakręty toru'), first.parts.bends], [__('Rozmiar portu (długość toru {0} km)', f1.format((DIFF[P.id].len) / 1000)), first.parts.size], [__('Poprawka redakcyjna'), first.parts.adj]]
+      .map(([n, v]) => '<tr><td>' + n + '</td><td class="num">' + (v ? f2.format(v) : '–') + '</td></tr>').join(''), f2.format(first.p), M.PARAMS.SHIP_ADJ[app.shipKey] ? __(' (z korektą redakcyjną {0})', f1.format(M.PARAMS.SHIP_ADJ[app.shipKey])) : '', f2.format(first.s), f2.format(first.wm)) : '';
+  box.innerHTML = __('<h3>{0} <small>{1}</small></h3><p class="meta"><span class="dots">{2}</span> {3}{4}</p>{5}{6}<p class="fid">{7}</p>{8}<div class="wsel"><label class="fld"><span>Statek</span><select id="wShip">{9}</select></label><label class="fld"><span>Załadowanie</span><select id="wLoad">{10}</select></label></div><p class="warn" id="wWarn" hidden></p>{11}<div class="wscen">{12}</div>', P.name, P.country, dotsOf(P.diff), LEVEL[P.diff], P.kind ? ' · ' + P.kind : '', P.rec ? __('<p class="meta">Typowy statek tego portu: {0}</p>', P.rec) : '', P.note ? '<p>' + P.note + '</p>' : __('<p>Prosty basen z wejściem i jednym nabrzeżem: dobre miejsce na pierwsze manewry.</p>'), fid, vesselsNote(P), ships, lds, why, P.scen.map(scenBtn).join(''));
   const warn = () => {
     const w = $('#wWarn'), bad = P.fit && !P.fit.includes(app.shipKey);
     w.hidden = !bad;
-    if (bad) w.textContent = 'Tor w tym porcie jest ciasny dla tego statku: pilot skryptowy nie przeprowadził go bez uderzenia w brzeg (zakręty, wąskie przejścia). Człowiek może sobie poradzić lepiej, ale będzie trudno. Mniejszy statek da więcej luzu.';
+    if (bad) w.textContent = __('Tor w tym porcie jest ciasny dla tego statku: pilot skryptowy nie przeprowadził go bez uderzenia w brzeg (zakręty, wąskie przejścia). Człowiek może sobie poradzić lepiej, ale będzie trudno. Mniejszy statek da więcej luzu.');
   };
   warn();
   $('#wShip').onchange = (e) => { app.shipKey = e.target.value; fixSel(); renderCard(); };
@@ -4293,7 +4318,7 @@ function closeWorld() { app.worldOpen = false; $('#world').hidden = true; }
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* pamięć niedostępna: postęp trwa do końca sesji */ } };
 const fmtT = (t) => { t = Math.round(t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-const TYPE_NAME = { dock: 'dokowanie', exit: 'wyjście z portu', transit: 'przejście toru' };
+const TYPE_NAME = { dock: __('dokowanie'), exit: __('wyjście z portu'), transit: __('przejście toru') };
 
 // Katalog manewrów: każdy (port, scenariusz, statek, załadowanie) z trudnością, nagrodą i progiem; liczony raz.
 const catKey = (portId, scId, k, ld) => [portId, scId, k, ld].join('|');
@@ -4315,7 +4340,7 @@ function shipRefInfo(k) {
 
 const Career = {
   d: null, cheat: false,
-  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || 'Kapitan', prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voy: null, voyDone: 0 }; },
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || __('Kapitan'), prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voy: null, voyDone: 0 }; },
   load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; if (!Array.isArray(this.d.voyages)) this.d.voyages = []; if (!this.d.voy || !this.d.voy.v) this.d.voy = null; this.d.voyDone = +this.d.voyDone || 0; },
   save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
   get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
@@ -4333,8 +4358,8 @@ const shipOpen = (k, ld, pi = Career.prestige) => M.isOpen(SHIP_MIN[k + '.' + ld
 const manOpen = (e, pi = Career.prestige) => M.isOpen(e.m, pi);
 const openShips = (pi) => Object.keys(SHIP_MIN).filter((sk) => M.isOpen(SHIP_MIN[sk].m, pi));
 const openCount = (pi) => { let n = 0; for (const e of CAT.values()) if (M.isOpen(e.m, pi)) n++; return n; };
-const shipLabel = (sk) => { const [k, ld] = sk.split('.'); return SHIP_NAMES[k] + (ld === 'laden' ? ' (załadowany)' : ' (balast)'); };
-const lockText = (e) => 'Odblokujesz na poziomie ' + f1.format(e.m) + ' (prestiż ' + M.fmtPts(M.threshold(e.m)) + ' pkt)';
+const shipLabel = (sk) => { const [k, ld] = sk.split('.'); return SHIP_NAMES[k] + (ld === 'laden' ? __(' (załadowany)') : __(' (balast)')); };
+const lockText = (e) => __('Odblokujesz na poziomie {0} (prestiż {1} pkt)', f1.format(e.m), M.fmtPts(M.threshold(e.m)));
 
 // Blokady: manewr (port, scenariusz, statek, załadowanie) jest dostępny, gdy prestiż osiągnął jego próg; scenariusze treningowe (bez punktów)
 // wymagają tylko otwartego statku. Selecty na mostku i na mapie świata wyszarzają zablokowane kombinacje.
@@ -4354,7 +4379,7 @@ function refreshLocks() {
   const sc = PORT.scen[app.scen];
   [...selShip.options].forEach((o) => {
     const ok = playable(PORT.id, sc.id, o.value, 'laden') || playable(PORT.id, sc.id, o.value, 'ballast');
-    o.disabled = !ok; o.textContent = SHIP_NAMES[o.value] + (ok ? '' : ' (zablokowany)');
+    o.disabled = !ok; o.textContent = SHIP_NAMES[o.value] + (ok ? '' : __(' (zablokowany)'));
   });
   [...selLoad.options].forEach((o) => { o.disabled = !playable(PORT.id, sc.id, app.shipKey, o.value); });
   [...selScen.options].forEach((o) => { o.disabled = !playable(PORT.id, PORT.scen[+o.value].id, app.shipKey, app.loading); });
@@ -4369,7 +4394,8 @@ function ensurePlayable() {
 }
 
 /* ---------- misje: 4 losowe do wyboru (model: missions.mjs) ---------- */
-const JOB_CTX = { ports: new Map(PORTS.map((p) => [p.id, p])), isOpen: M.isOpen, level: M.level, M0: M.PARAMS.M0 };
+const JOB_CTX = { ports: new Map(PORTS.map((p) => [p.id, p.plName === p.name ? p : { ...p, name: p.plName }])),   // do losowania misji i rejsów nazwy kanoniczne (polskie)
+   isOpen: M.isOpen, level: M.level, M0: M.PARAMS.M0 };
 const ENTRIES = [...CAT.values()];
 // Misja z zapisu jest ważna, gdy jej manewr nadal istnieje, jest odblokowany i spełnia zasady (np. statki śródlądowe tylko na rzekach).
 const jobValid = (j) => { const e = j && CAT.get(j.key); return !!e && manOpen(e) && J.eligible(e, JOB_CTX.ports.get(e.port)); };
@@ -4388,13 +4414,13 @@ function syncJob() {                         // misja trwa, dopóki gracz gra do
 }
 // Na misji warunki zadaje misja: statek, załadowanie, scenariusz i wiatr są zablokowane (listy i suwaki wyłączone, a skrypty niczego nie zmienią).
 // Wyjście: „Zrezygnuj z misji” (misja zostaje na tablicy) albo wybór innego manewru na mapie świata. Cofanie czasu zostaje, ale odbiera wypłatę.
-const LOCKED = { '#selShip': '', '#selLoad': '', '#selScen': '', '#windSpd': 'Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)', '#windDir': 'Kierunek, z którego wieje wiatr' };
+const LOCKED = { '#selShip': '', '#selLoad': '', '#selScen': '', '#windSpd': __('Prędkość wiatru na morzu (przy statku wieje tyle, ile zostanie po osłonie brzegu: zob. kompas)'), '#windDir': __('Kierunek, z którego wieje wiatr') };
 function applyLock() {
   const on = !!app.job;
   document.documentElement.dataset.mission = on ? 'on' : 'off';
-  for (const q of Object.keys(LOCKED)) { const e = $(q); if (e) { e.disabled = on; e.title = on ? 'Zablokowane na czas misji' : LOCKED[q]; } }
+  for (const q of Object.keys(LOCKED)) { const e = $(q); if (e) { e.disabled = on; e.title = on ? __('Zablokowane na czas misji') : LOCKED[q]; } }
   const wl = $('#windLock'); if (wl) wl.hidden = !on;
-  if (on) renderGameHdr(); else { const cap = $('#capScen'); if (cap) cap.textContent = 'Scenariusz'; }
+  if (on) renderGameHdr(); else { const cap = $('#capScen'); if (cap) cap.textContent = __('Scenariusz'); }
 }
 function abandonJob() { if (app.job && app.job.voy) { abandonVoyage(); return; } app.job = null; renderJobLine(); }
 /* ---- Nagłówek w rozgrywce: etykieta i ikony zamiast list (statek, załadowanie, rodzaj misji) ---- */
@@ -4412,25 +4438,22 @@ const MAN_ICO = {
   transit: '<svg viewBox="0 0 56 24" aria-hidden="true"><path d="M2 3.5h52v3H2zM2 17.5h52v3H2z" fill="currentColor" opacity=".55"/>' + icoArrow(5, 51) + '</svg>',   // tor między dwoma brzegami, strzałka przez niego
 };
 MAN_ICO.pirates = '<svg viewBox="0 0 56 24" aria-hidden="true"><path fill="currentColor" d="M6 17h30l-4 4H10zM12 14h10v3H12z"/><path d="M26 14V4M26 4l11 4-11 4" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M40 18l14-4M40 21l14 1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".6"/></svg>';   // łódź z flagą i fala
-const MAN_TITLE = { dock: 'Dokowanie: wejście do portu i dobicie do nabrzeża', exit: 'Wyjście z portu', transit: 'Przejście toru (kanał, rzeka, wejście)', pirates: 'Atak piratów na otwartym morzu' };
+const MAN_TITLE = { dock: __('Dokowanie: wejście do portu i dobicie do nabrzeża'), exit: __('Wyjście z portu'), transit: __('Przejście toru (kanał, rzeka, wejście)'), pirates: __('Atak piratów na otwartym morzu') };
 function renderGameHdr() {
   const j = app.job, e = j && (j.pirates ? { type: 'pirates' } : CAT.get(j.key)); if (!e) return;
   const name = SHIP_NAMES[app.shipKey], laden = app.loading === 'laden', port = (PORT && PORT.name) || '';
   const set = (q, html, label) => { const el = $(q); if (!el) return; if (html != null && el._h !== html) { el.innerHTML = html; el._h = html; } if (label != null) { el.title = label; el.setAttribute('aria-label', label); } };
-  $('#roShip').textContent = name; $('#roShip').title = 'Statek: ' + name;
-  set('#roLoad', icoShip(laden), laden ? 'Załadowany: pełny ładunek' : 'W balaście: bez ładunku');
+  $('#roShip').textContent = name; $('#roShip').title = __('Statek: {0}', name);
+  set('#roLoad', icoShip(laden), laden ? __('Załadowany: pełny ładunek') : __('W balaście: bez ładunku'));
   set('#roScen', MAN_ICO[e.type] || '', (MAN_TITLE[e.type] || e.type) + (port ? ' · ' + port : ''));
-  const cap = $('#capScen'); if (cap) cap.textContent = 'Misja';
+  const cap = $('#capScen'); if (cap) cap.textContent = __('Misja');
 }
 function renderJobLine() {
   const el = $('#jobLine'), j = app.job; if (!el) return;
   el.hidden = !j;
-  if (j && j.pirates) el.innerHTML = '<b>Piraci! ' + j.sl.replace('Atak piratów: ', '') + '</b> · ' + j.from.name + ' → ' + j.to.name + ' · ' + SHIP_NAMES[j.k]
-    + '<span class="lockn">Utrzymaj prędkość, rób uniki, a gdy łódź podejdzie do burty, użyj armatek wodnych (przycisk albo klawisz G).</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>';
-  else if (j && j.voy) el.innerHTML = '<b>Rejs: ' + j.from.name + ' → ' + j.to.name + '</b> · etap ' + (j.stage + 1) + ' z ' + j.n + ': ' + j.sl + ' · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku')
-    + '<span class="lockn">Na rejsie statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>';
-  else if (j) el.innerHTML = '<b>Misja: ' + j.from.name + ' → ' + j.to.name + '</b> · ' + (j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + j.cargo.name : 'bez ładunku') + ' · zapłata do ' + J.fmtMoney(j.pay)
-    + '<span class="lockn">Na misji statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Zrezygnuj z misji</button>';
+  if (j && j.pirates) el.innerHTML = __('<b>Piraci! {0}</b> · {1} → {2} · {3}<span class="lockn">Utrzymaj prędkość, rób uniki, a gdy łódź podejdzie do burty, użyj armatek wodnych (przycisk albo klawisz G).</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>', __(j.zone), __(j.from.name), __(j.to.name), SHIP_NAMES[j.k]);
+  else if (j && j.voy) el.innerHTML = __('<b>Rejs: {0} → {1}</b> · etap {2} z {3}: {4} · {5}<span class="lockn">Na rejsie statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Przerwij rejs</button>', __(j.from.name), __(j.to.name), j.stage + 1, j.n, j.sl, j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + __(j.cargo.name) : __('bez ładunku'));
+  else if (j) el.innerHTML = __('<b>Misja: {0} → {1}</b> · {2} · zapłata do {3}<span class="lockn">Na misji statek, załadowanie, scenariusz i wiatr są zablokowane.</span><button type="button" class="linkbtn" id="btnAbandon">Zrezygnuj z misji</button>', __(j.from.name), __(j.to.name), j.cargo ? J.fmtQty(j.cargo.qty, j.cargo.unit) + ' ' + __(j.cargo.name) : __('bez ładunku'), J.fmtMoney(j.pay));
   applyLock();
 }
 function startJob(job) {
@@ -4503,44 +4526,37 @@ function voyFinish(V) {
   KapServer.submitBonus({ player: { id: d.id, name: d.name }, id: v.id, keys: v.keys.slice(), pir: Object.values(V.pir).map((p) => ({ k: v.k, n: p.n })), claimed: bonus });
   return { bonus, pay, captured: V.cap };
 }
-const stageShort = (s) => (s.t === 'exit' ? 'Wyjście' : s.t === 'dock' ? 'Dokowanie' : s.t === 'canal' ? s.canal.replace('Kanał ', 'Kanał ') : 'Morze ' + f0.format(s.km) + ' km' + (s.ev ? ' · piraci' : ''));
+const stageShort = (s) => (s.t === 'exit' ? __('Wyjście') : s.t === 'dock' ? __('Dokowanie') : s.t === 'canal' ? __(s.canal) : __('Morze {0} km{1}', f0.format(s.km), s.ev ? __(' · piraci') : ''));
 const voyMaxPts = (v) => v.keys.reduce((a, k) => a + CAT.get(k).R1, 0) * (1 + VY.VOY.BONUS);
-const TIER_ICON = { short: 'krótki', long: 'daleki', canal: 'kanał', pirates: 'piraci' };
+const TIER_ICON = { short: __('krótki'), long: __('daleki'), canal: __('kanał'), pirates: __('piraci') };
 function voyRoadmap() {
-  const lv = voyLevels(), nm = { short: 'Rejsy krótkie (do 3000 km)', long: 'Rejsy dalekie', canal: 'Kanały Sueski i Panamski', pirates: 'Zdarzenia z piratami' };
-  return '<ul class="voy-lv">' + VY.TIERS.map((t) => '<li class="' + (voyTierOpen(t) ? 'on' : '') + '"><span>' + (voyTierOpen(t) ? '✓ ' : '🔒 ') + nm[t] + '</span><span class="num">poziom ' + f1.format(lv[t]) + ' · ' + M.fmtPts(M.threshold(lv[t])) + ' pkt</span></li>').join('') + '</ul>';
+  const lv = voyLevels(), nm = { short: __('Rejsy krótkie (do 3000 km)'), long: __('Rejsy dalekie'), canal: __('Kanały Sueski i Panamski'), pirates: __('Zdarzenia z piratami') };
+  return '<ul class="voy-lv">' + VY.TIERS.map((t) => __('<li class="{0}"><span>{1}{2}</span><span class="num">poziom {3} · {4} pkt</span></li>', voyTierOpen(t) ? 'on' : '', voyTierOpen(t) ? '✓ ' : '🔒 ', nm[t], f1.format(lv[t]), M.fmtPts(M.threshold(lv[t])))).join('') + '</ul>';
 }
 function voyCard(v, i) {
   const act = Career.d.voy, isAct = !!act && act.v.id === v.id, other = !!act && !isAct, sel = world.voySel === v.id, P = VOY_CTX.ports;
-  const ship = SHIP_NAMES[v.k] + (v.ld === 'laden' ? ', załadowany' : ', w balaście');
-  const cargo = v.cargo ? '<p><b>Ładunek:</b> ' + v.cargo.name + ', <span class="num">' + J.fmtQty(v.cargo.qty, v.cargo.unit) + '</span></p>' : '<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>';
+  const ship = SHIP_NAMES[v.k] + (v.ld === 'laden' ? __(', załadowany') : __(', w balaście'));
+  const cargo = v.cargo ? __('<p><b>Ładunek:</b> {0}, <span class="num">{1}</span></p>', __(v.cargo.name), J.fmtQty(v.cargo.qty, v.cargo.unit)) : __('<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>');
   const chips = v.stages.map((s, k) => '<li class="st-' + s.t + (s.ev ? ' ev' : '') + (isAct ? (k < act.i ? ' done' : k === act.i ? ' cur' : '') : '') + '" title="' + VY.stageLabel(s, P).replace(/"/g, '&quot;') + '">' + stageShort(s) + '</li>').join('');
-  const via = v.via.length ? ' · przez ' + v.via.join(' i ') : '';
-  const risk = v.risk ? '<p class="jm vrisk">Rejon ryzyka: ' + v.risk + '. Statek może zostać zaatakowany przez piratów.</p>' : '';
-  return '<article class="job voy" data-vid="' + v.id + '" aria-pressed="' + sel + '" tabindex="0">' +
-    '<div class="jt"><span>' + VY.TIER_NAME[v.tier] + '</span><span class="num">' + f0.format(v.km) + ' km · ok. ' + v.days + ' dni</span></div>' +
-    '<div class="vart">' + ART.render({ type: 'ship', key: v.k }, { w: 360, h: 92, label: SHIP_NAMES[v.k] }) + '</div>' +
-    '<h4>' + v.from.name + ' → ' + v.to.name + '</h4>' +
-    '<p class="jm">' + ship + via + '</p>' + cargo + risk +
-    '<ol class="vst">' + chips + '</ol>' +
-    '<p class="jpay"><span><b>Zapłata:</b> do <span class="num">' + J.fmtMoney(v.pay) + '</span></span><span class="jm num">+ do ' + M.fmtPts(voyMaxPts(v)) + ' pkt (z premią)</span></p>' +
-    '<button class="btn go vgo" data-voy="' + i + '"' + (other ? ' disabled title="Najpierw dokończ albo przerwij rozpoczęty rejs"' : '') + '>' + (isAct ? 'Kontynuuj rejs' : 'Wypływamy') + '</button></article>';
+  const via = v.via.length ? __(' · przez {0}', v.via.map((x) => __(x)).join(__(' i '))) : '';
+  const risk = v.risk ? __('<p class="jm vrisk">Rejon ryzyka: {0}. Statek może zostać zaatakowany przez piratów.</p>', __(v.risk)) : '';
+  return __('<article class="job voy" data-vid="{0}" aria-pressed="{1}" tabindex="0"><div class="jt"><span>{2}</span><span class="num">{3} km · ok. {4} dni</span></div><div class="vart">{5}</div><h4>{6} → {7}</h4><p class="jm">{8}{9}</p>{10}{11}<ol class="vst">{12}</ol><p class="jpay"><span><b>Zapłata:</b> do <span class="num">{13}</span></span><span class="jm num">+ do {14} pkt (z premią)</span></p><button class="btn go vgo" data-voy="{15}"{16}>{17}</button></article>', v.id, sel, __(VY.TIER_NAME[v.tier]), f0.format(v.km), v.days, ART.render({ type: 'ship', key: v.k }, { w: 360, h: 92, label: SHIP_NAMES[v.k] }), __(v.from.name), __(v.to.name), ship, via, cargo, risk, chips, J.fmtMoney(v.pay), M.fmtPts(voyMaxPts(v)), i, other ? __(' disabled title="Najpierw dokończ albo przerwij rozpoczęty rejs"') : '', isAct ? __('Kontynuuj rejs') : __('Wypływamy'));
 }
 function voyagesHtml() {
   const act = Career.d.voy;
-  let h = '<div class="voy-h"><h3>Zadania złożone: rejsy</h3>';
+  let h = __('<div class="voy-h"><h3>Zadania złożone: rejsy</h3>');
   if (!voyTierOpen('short')) {
-    return h + '<p>Odblokują się razem ze statkami dalekomorskimi (pierwszy to <b>' + SHIP_NAMES.pctc + '</b>). Wtedy wyjdziesz z portu, przepłyniesz morze do drugiego portu i tam zacumujesz. Na początek krótkie dystanse, potem dalekie, kanały i piraci.</p>' + voyRoadmap() + '</div>';
+    return __('{0}<p>Odblokują się razem ze statkami dalekomorskimi (pierwszy to <b>{1}</b>). Wtedy wyjdziesz z portu, przepłyniesz morze do drugiego portu i tam zacumujesz. Na początek krótkie dystanse, potem dalekie, kanały i piraci.</p>{2}</div>', h, SHIP_NAMES.pctc, voyRoadmap());
   }
   const vs = ensureVoyages();
-  h += '<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>';
+  h += __('<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>');
   if (act) {
     const st = act.v.stages[act.i];
-    h += '<div class="voy-act"><b>Rejs w toku:</b> ' + act.v.from.name + ' → ' + act.v.to.name + ', ' + SHIP_NAMES[act.v.k] + '<br>Etap ' + (act.i + 1) + ' z ' + act.v.stages.length + ': ' + (st ? VY.stageLabel(st, VOY_CTX.ports) : '') + '<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>';
+    h += __('<div class="voy-act"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>', __(act.v.from.name), __(act.v.to.name), SHIP_NAMES[act.v.k], act.i + 1, act.v.stages.length, st ? VY.stageLabel(st, VOY_CTX.ports) : '');
   }
-  h += '<div class="jobs-h"><p></p><button class="btn" id="voyReroll" title="Wymień rejsy na nowe (rejs w toku zostaje)">Losuj nowe</button></div>';
+  h += __('<div class="jobs-h"><p></p><button class="btn" id="voyReroll" title="Wymień rejsy na nowe (rejs w toku zostaje)">Losuj nowe</button></div>');
   h += vs.map(voyCard).join('');
-  if (VY.TIERS.some((t) => !voyTierOpen(t))) h += '<p class="jm vnext">Kolejne rodzaje rejsów:</p>' + voyRoadmap();
+  if (VY.TIERS.some((t) => !voyTierOpen(t))) h += __('<p class="jm vnext">Kolejne rodzaje rejsów:</p>{0}', voyRoadmap());
   return h + '</div>';
 }
 
@@ -4604,26 +4620,24 @@ function sailProgress() {
   const st = V.v.stages[S.i], fill = $('#sailFill'), tx = $('#sailTxt'); if (!st) return;
   if (fill) fill.style.width = Math.round(S.f * 100) + '%';
   const days = Math.max(1, Math.round(st.km * VY.VOY.SEA_DAYS_PER_KM));
-  if (tx) tx.textContent = 'Dzień ' + Math.min(days, Math.max(1, Math.ceil(S.f * days))) + ' z ' + days + ' · ' + f0.format(Math.round(S.f * st.km)) + ' z ' + f0.format(st.km) + ' km';
+  if (tx) tx.textContent = __('Dzień {0} z {1} · {2} z {3} km', Math.min(days, Math.max(1, Math.ceil(S.f * days))), days, f0.format(Math.round(S.f * st.km)), f0.format(st.km));
 }
 function syncSailUI() {
   const on = !!world.sail;
   $('#sailBox').hidden = !on; $('#sideTabs').hidden = on;
   if (on) { $('#jobBoard').hidden = true; $('#worldCard').hidden = true; $('#worldList').hidden = true; }
-  $('#worldTag').textContent = on ? 'Rejs na morzu' : 'Wybierz misję albo port';
+  $('#worldTag').textContent = on ? __('Rejs na morzu') : __('Wybierz misję albo port');
 }
 function renderSail() {
   const S = world.sail, box = $('#sailBox'); syncSailUI();
   if (!S) { box.innerHTML = ''; return; }
   const V = Career.d.voy, v = V.v, st = v.stages[S.i], P = VOY_CTX.ports, nxt = v.stages[V.i];
-  const head = S.state === 'alarm' ? ART.render({ type: 'poster', key: 'pirates' }, { w: 360, h: 150, label: 'Piraci' }) : S.state === 'arrived' ? ART.render({ type: 'port', id: st.to }, { w: 360, h: 150, label: voyName(st.to) }) : ART.render({ type: 'ship', key: v.k }, { w: 360, h: 110, label: SHIP_NAMES[v.k] });
-  let h = '<div class="sail"><div class="vart">' + head + '</div><h3>' + v.from.name + ' → ' + v.to.name + '</h3>' +
-    '<p class="jm">' + SHIP_NAMES[v.k] + (v.cargo ? ' · ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + v.cargo.name : ' · balast') + '<br>Etap ' + (S.i + 1) + ' z ' + v.stages.length + ': ' + VY.stageLabel(st, P) + '</p>' +
-    '<div class="sailbar"><i id="sailFill"></i></div><p class="jm" id="sailTxt"></p>';
-  if (S.state === 'run') h += '<div class="vact-b"><button class="btn" id="sailFast">' + (S.speed > 1 ? 'Wolniej' : 'Przyspiesz ×4') + '</button><button class="btn" id="sailSkip">Pomiń</button></div>';
-  else if (S.state === 'alarm') h += '<p class="warn sailalarm"><b>Alarm!</b> Na radarze kilka małych, szybkich łodzi zmierza w stronę statku (' + (st.ev ? st.ev.zone : '') + '). Utrzymaj prędkość, rób uniki, a gdy podejdą do burty, użyj armatek wodnych.</p><button class="btn go" id="sailPirates">Do stanowisk!</button>';
-  else h += '<p>Dopłynąłeś: <b>' + voyName(st.to) + '</b>. Następny etap: ' + (nxt ? VY.stageLabel(nxt, P) : '') + '.</p><button class="btn go" id="sailGo">' + (nxt && nxt.t === 'canal' ? 'Wpłyń do kanału' : 'Wejdź do portu') + '</button>';
-  h += '<button type="button" class="linkbtn" id="sailDrop">Przerwij rejs</button></div>';
+  const head = S.state === 'alarm' ? ART.render({ type: 'poster', key: 'pirates' }, { w: 360, h: 150, label: __('Piraci') }) : S.state === 'arrived' ? ART.render({ type: 'port', id: st.to }, { w: 360, h: 150, label: voyName(st.to) }) : ART.render({ type: 'ship', key: v.k }, { w: 360, h: 110, label: SHIP_NAMES[v.k] });
+  let h = __('<div class="sail"><div class="vart">{0}</div><h3>{1} → {2}</h3><p class="jm">{3}{4}<br>Etap {5} z {6}: {7}</p><div class="sailbar"><i id="sailFill"></i></div><p class="jm" id="sailTxt"></p>', head, __(v.from.name), __(v.to.name), SHIP_NAMES[v.k], v.cargo ? ' · ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + __(v.cargo.name) : __(' · balast'), S.i + 1, v.stages.length, VY.stageLabel(st, P));
+  if (S.state === 'run') h += __('<div class="vact-b"><button class="btn" id="sailFast">{0}</button><button class="btn" id="sailSkip">Pomiń</button></div>', S.speed > 1 ? __('Wolniej') : __('Przyspiesz ×4'));
+  else if (S.state === 'alarm') h += __('<p class="warn sailalarm"><b>Alarm!</b> Na radarze kilka małych, szybkich łodzi zmierza w stronę statku ({0}). Utrzymaj prędkość, rób uniki, a gdy podejdą do burty, użyj armatek wodnych.</p><button class="btn go" id="sailPirates">Do stanowisk!</button>', st.ev ? st.ev.zone : '');
+  else h += __('<p>Dopłynąłeś: <b>{0}</b>. Następny etap: {1}.</p><button class="btn go" id="sailGo">{2}</button>', voyName(st.to), nxt ? VY.stageLabel(nxt, P) : '', nxt && nxt.t === 'canal' ? __('Wpłyń do kanału') : __('Wejdź do portu'));
+  h += __('<button type="button" class="linkbtn" id="sailDrop">Przerwij rejs</button></div>');
   box.innerHTML = h;
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('#sailFast', () => { S.speed = S.speed > 1 ? 1 : 4; renderSail(); sailProgress(); });
@@ -4635,9 +4649,9 @@ function renderSail() {
 // Scena to port „sea”: kwadrat otwartej wody, bez brzegu i nabrzeży. Łodzie (2–5, zależnie od poziomu gracza) podpływają do burty, a abordaż postępuje tylko wtedy,
 // gdy statek jest powolny i płynie prosto; przy dużej prędkości (powyżej ok. 19 kn) albo uniku (skręt ≥ 0,7°/s) łódź zrzuca się z burty. Armatki wodne (G) zbijają postęp abordażu
 // i po kilku sekundach odpędzają łódź, ale woda wystarcza na 150 s pracy. Przejęcie statku kończy próbę (jak kolizja: „Od nowa” albo przerwanie rejsu).
-const SEA = { id: 'sea', name: 'Otwarte morze', country: '', lat: null, lon: null, kind: 'morze', diff: 1, rec: '', fit: null, note: '', bearing: 0, fidelity: 'szkic',
+const SEA = { id: 'sea', name: __('Otwarte morze'), country: '', lat: null, lon: null, kind: 'morze', diff: 1, rec: '', fit: null, note: '', bearing: 0, fidelity: 'szkic',
   water: [[[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]]], land: [], berths: [], quays: [], lights: [], axis: [[0, 0]], labels: [], focus: [-1600, 1600, -1600, 1600], bounds: [-3000, 3000, -3000, 3000], ext: [-3000, 3000, -3000, 3000], decor: [], win: [-3000, 3000, -3000, 3000],
-  scen: [{ id: 'pirates', name: 'Atak piratów', type: 'sea', start: { type: 'abs', x: 0, y: 0, psi: 0, tel: 7 }, mission: { type: 'none' }, wind: [270, 8], hint: 'Piraci na radarze.' }], wind: [270, 8] };
+  scen: [{ id: 'pirates', name: __('Atak piratów'), type: 'sea', start: { type: 'abs', x: 0, y: 0, psi: 0, tel: 7 }, mission: { type: 'none' }, wind: [270, 8], hint: __('Piraci na radarze.') }], wind: [270, 8] };
 function startPirates() {
   const V = Career.d.voy, S = world.sail; if (!V || !S) return;
   const st = V.v.stages[S.i]; if (!st || !st.ev) return;
@@ -4646,7 +4660,7 @@ function startPirates() {
   sc.start.psi = Math.round(wrap360(Math.atan2(Math.cos(pos.h), -Math.sin(pos.h)) / DEG)); sc.start.tel = 7;      // kurs wzdłuż szlaku (mercator zachowuje kąty)
   sc.wind = [Math.round(Math.random() * 359), 6 + Math.round(Math.random() * 6)];                               // 6–12 m/s: na fali łodzie zwalniają
   app.pir = { v: V.v, i: S.i, n, zone: st.ev.zone, sk: [], t: 0, used: 0, water: VY.PIR.CANNON_S, cannon: false, done: false, out: null };
-  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: 'Atak piratów: ' + st.ev.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
+  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: __('Atak piratów: {0}', __(st.ev.zone)), zone: st.ev.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
   app.shipKey = V.v.k; app.loading = V.v.ld; $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
   closeWorld(); setPort('sea'); loadScenario();
   const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;   // w kadrze cały pierścień łodzi (ok. 1 km od statku)
@@ -4682,23 +4696,15 @@ function pirEnd(captured) {
 function showPirateResult(P) {
   const o = P.out, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = o.captured ? 'bad' : 'ok';
   const mu = M.level(o.after);
-  if (o.captured) b.innerHTML = '<strong>Statek przejęty przez piratów</strong>' +
-    '<p class="sub">' + P.zone + ' · ' + SHIP_NAMES[P.v.k] + '. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.</p>' +
-    '<p class="sub">Nic nie stracone: to jak kolizja, możesz zacząć atak od nowa albo przerwać rejs.</p>' +
-    '<div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>';
-  else b.innerHTML = '<strong>Piraci odparci</strong>' +
-    '<p class="sub">' + P.zone + ' · ' + SHIP_NAMES[P.v.k] + ' · łodzi: <b class="num">' + o.n + '</b> (uciekło ' + o.gone + ', pozostałe zrezygnowały po ' + fmtT(o.t) + '). Armatki wodne pracowały <b class="num">' + f0.format(o.used) + ' s</b> z ' + VY.PIR.CANNON_S + ' s zapasu.</p>' +
-    '<p class="sub">Trudność zdarzenia <b class="num">' + f1.format(o.m) + '</b> (statek ' + f1.format(SHIP_S[P.v.k]) + ' + ' + f2.format(o.m - SHIP_S[P.v.k]) + ' za liczbę łodzi).</p>' +
-    '<p class="big">Czystość <b class="num">' + f0.format(o.C * 100) + ' %</b> · <b class="num">+' + M.fmtPts(o.points) + ' pkt</b> prestiżu</p>' +
-    '<p class="sub">Prestiż ' + M.fmtPts(o.before) + ' → <b class="num">' + M.fmtPts(o.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + '. Punkty ze zdarzenia wchodzą też do premii za rejs.</p>' +
-    '<div class="acts"><button class="btn go" id="bnNext">Dalej: wracasz na kurs</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>';
+  if (o.captured) b.innerHTML = __('<strong>Statek przejęty przez piratów</strong><p class="sub">{0} · {1}. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.</p><p class="sub">Nic nie stracone: to jak kolizja, możesz zacząć atak od nowa albo przerwać rejs.</p><div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>', P.zone, SHIP_NAMES[P.v.k]);
+  else b.innerHTML = __('<strong>Piraci odparci</strong><p class="sub">{0} · {1} · łodzi: <b class="num">{2}</b> (uciekło {3}, pozostałe zrezygnowały po {4}). Armatki wodne pracowały <b class="num">{5} s</b> z {6} s zapasu.</p><p class="sub">Trudność zdarzenia <b class="num">{7}</b> (statek {8} + {9} za liczbę łodzi).</p><p class="big">Czystość <b class="num">{10} %</b> · <b class="num">+{11} pkt</b> prestiżu</p><p class="sub">Prestiż {12} → <b class="num">{13}</b> · {14}, poziom {15}. Punkty ze zdarzenia wchodzą też do premii za rejs.</p><div class="acts"><button class="btn go" id="bnNext">Dalej: wracasz na kurs</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>', P.zone, SHIP_NAMES[P.v.k], o.n, o.gone, fmtT(o.t), f0.format(o.used), VY.PIR.CANNON_S, f1.format(o.m), f1.format(SHIP_S[P.v.k]), f2.format(o.m - SHIP_S[P.v.k]), f0.format(o.C * 100), M.fmtPts(o.points), M.fmtPts(o.before), M.fmtPts(o.after), M.rankName(mu), f1.format(mu));
   if ($('#bnReset')) $('#bnReset').onclick = () => { pirRetry(); };
   if ($('#bnNext')) $('#bnNext').onclick = pirContinue;
   $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); };
 }
 function pirRetry() {                                      // po przejęciu: ta sama próba od nowa, z tym samym zapisem rejsu
   const V = Career.d.voy, S = world.sail; if (!V || !S || !app.pir) return;
-  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: 'Atak piratów: ' + app.pir.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
+  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: __('Atak piratów: {0}', __(app.pir.zone)), zone: app.pir.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
   loadScenario();
   const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;
 }
@@ -4717,20 +4723,17 @@ function pirTile() {                                       // wołane z updateHu
   if (box.hidden === on) box.hidden = !on;
   if (!on) { box._built = false; return false; }
   if (!box._built) {
-    box.innerHTML = '<h3 id="pirH"></h3><p class="verdict" id="pirV"></p>' +
-      '<div class="pb danger"><span>Abordaż</span><i><b id="pirBoard"></b></i></div><div class="pb water"><span>Woda w armatkach</span><i><b id="pirWater"></b></i></div>' +
-      '<button class="btn" id="pirCannon" type="button" aria-pressed="false" title="Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. ' + VY.PIR.CANNON_R + ' m od burty">Armatki wodne (G)</button>' +
-      '<p class="fc" id="pirF"></p>';
+    box.innerHTML = __('<h3 id="pirH"></h3><p class="verdict" id="pirV"></p><div class="pb danger"><span>Abordaż</span><i><b id="pirBoard"></b></i></div><div class="pb water"><span>Woda w armatkach</span><i><b id="pirWater"></b></i></div><button class="btn" id="pirCannon" type="button" aria-pressed="false" title="Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. {0} m od burty">Armatki wodne (G)</button><p class="fc" id="pirF"></p>', VY.PIR.CANNON_R);
     const b = $('#pirCannon'), up = () => pirCannon(false);
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* bez przechwytu */ } pirCannon(true); });
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     box._built = true;
   }
   const P = app.pir, sk = P.sk, live = sk.filter((k) => k.state !== 'gone').length, along = P.stat ? P.stat.alongside : 0, maxP = Math.max(0, ...sk.map((k) => k.p));
-  $('#pirH').textContent = 'Atak piratów · ' + P.zone;
-  const v = $('#pirV'); v.textContent = 'Łodzie: ' + live + ' z ' + sk.length + (along ? ' · przy burcie: ' + along : ''); v.dataset.tone = maxP > 0.5 ? 'bad' : along ? 'warn' : 'ok';
+  $('#pirH').textContent = __('Atak piratów · {0}', __(P.zone));
+  const v = $('#pirV'); v.textContent = __('Łodzie: {0} z {1}{2}', live, sk.length, along ? __(' · przy burcie: {0}', along) : ''); v.dataset.tone = maxP > 0.5 ? 'bad' : along ? 'warn' : 'ok';
   $('#pirBoard').style.width = Math.round(Math.min(1, maxP) * 100) + '%'; $('#pirWater').style.width = Math.round(Math.max(0, P.water / VY.PIR.CANNON_S) * 100) + '%';
-  $('#pirF').textContent = 'Prędkość powyżej 19 kn albo skręt ≥ 0,7°/s zrzuca łódź od burty. Do końca: ' + fmtT(Math.max(0, VY.PIR.EVENT_T - P.t)) + '.';
+  $('#pirF').textContent = __('Prędkość powyżej 19 kn albo skręt ≥ 0,7°/s zrzuca łódź od burty. Do końca: {0}.', fmtT(Math.max(0, VY.PIR.EVENT_T - P.t)));
   return true;
 }
 
@@ -4742,14 +4745,14 @@ const KapServer = {
   _save(db) { if (!Career.cheat) lsSet('kap.server.v1', db); },
   async submitRun(run) {
     const db = this._db(), ent = CAT.get(catKey(run.key.port, run.key.sc, run.key.k, run.key.ld));
-    if (!ent) return { ok: false, reason: 'nieznany manewr' };
-    if (run.flags.rewound || run.flags.windChanged) return { ok: false, reason: 'próba nierankingowa' };
+    if (!ent) return { ok: false, reason: __('nieznany manewr') };
+    if (run.flags.rewound || run.flags.windChanged) return { ok: false, reason: __('próba nierankingowa') };
     const refs = M.refsFor(ent.type, ent.ell, DIFF[ent.port].turn, shipRefInfo(ent.k));
     const lim = M.berthLimits(IND[ent.k + '.' + ent.ld]);
     const fin = ent.type === 'dock' ? { v: run.finish.v, ang: run.finish.ang, vLim: lim.v, angLim: lim.ang } : run.finish;     // limity z danych statku, nie od klienta
-    if (!(run.wEff >= 0 && run.wEff < 60)) return { ok: false, reason: 'brak wiatru w dzienniku' };
+    if (!(run.wEff >= 0 && run.wEff < 60)) return { ok: false, reason: __('brak wiatru w dzienniku') };
     const sc = M.scoreRun({ m: ent.m, type: ent.type, t: run.t, log: run.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef, wEff: run.wEff });
-    if (Math.abs(sc.points - run.claimed) > 1e-6 * Math.max(1, sc.points)) return { ok: false, reason: 'wynik niezgodny z dziennikiem nastaw' };
+    if (Math.abs(sc.points - run.claimed) > 1e-6 * Math.max(1, sc.points)) return { ok: false, reason: __('wynik niezgodny z dziennikiem nastaw') };
     const p = db.players[run.player.id] || (db.players[run.player.id] = { id: run.player.id, name: run.player.name, prestige: 0, runs: 0, bests: {} });
     p.name = run.player.name; p.prestige += sc.points; p.runs++;
     const b = p.bests[ent.key];
@@ -4766,20 +4769,20 @@ const KapServer = {
   _player(db, pl) { return db.players[pl.id] || (db.players[pl.id] = { id: pl.id, name: pl.name, prestige: 0, runs: 0, bests: {} }); },
   async submitBonus(b) {
     const db = this._db(), seen = db.bonus || (db.bonus = {});
-    if (seen[b.id]) return { ok: false, reason: 'premia już przyznana' };
+    if (seen[b.id]) return { ok: false, reason: __('premia już przyznana') };
     let cap = 0;
-    for (const key of b.keys) { const e = CAT.get(key); if (!e) return { ok: false, reason: 'nieznany manewr' }; cap += e.R1 * M.PARAMS.W_MAX; }
+    for (const key of b.keys) { const e = CAT.get(key); if (!e) return { ok: false, reason: __('nieznany manewr') }; cap += e.R1 * M.PARAMS.W_MAX; }
     for (const q of b.pir || []) cap += M.reward(VY.piracyM(SHIP_S[q.k], q.n), 1);
-    if (!(b.claimed >= 0 && b.claimed <= VY.VOY.BONUS * cap * (1 + 1e-9))) return { ok: false, reason: 'premia ponad pułap' };
+    if (!(b.claimed >= 0 && b.claimed <= VY.VOY.BONUS * cap * (1 + 1e-9))) return { ok: false, reason: __('premia ponad pułap') };
     const p = this._player(db, b.player); p.name = b.player.name; p.prestige += b.claimed; seen[b.id] = b.claimed; this._save(db);
     return { ok: true, points: b.claimed };
   },
   async submitEvent(ev) {
     const db = this._db(), seen = db.events || (db.events = {});
-    if (seen[ev.id]) return { ok: false, reason: 'zdarzenie już zaliczone' };
-    if (!SHIPS[ev.k] || !(ev.n >= VY.PIR.N[0] && ev.n <= VY.PIR.N[1]) || !(ev.C >= 0 && ev.C <= 1)) return { ok: false, reason: 'nieprawidłowe zdarzenie' };
+    if (seen[ev.id]) return { ok: false, reason: __('zdarzenie już zaliczone') };
+    if (!SHIPS[ev.k] || !(ev.n >= VY.PIR.N[0] && ev.n <= VY.PIR.N[1]) || !(ev.C >= 0 && ev.C <= 1)) return { ok: false, reason: __('nieprawidłowe zdarzenie') };
     const pts = M.reward(VY.piracyM(SHIP_S[ev.k], ev.n), ev.C);
-    if (Math.abs(pts - ev.claimed) > 1e-6 * Math.max(1, pts)) return { ok: false, reason: 'wynik niezgodny z opisem zdarzenia' };
+    if (Math.abs(pts - ev.claimed) > 1e-6 * Math.max(1, pts)) return { ok: false, reason: __('wynik niezgodny z opisem zdarzenia') };
     const p = this._player(db, ev.player); p.name = ev.player.name; p.prestige += pts; seen[ev.id] = pts; this._save(db);
     return { ok: true, points: pts };
   },
@@ -4843,46 +4846,32 @@ function completeRun(finish) {
   return res;
 }
 function rankLine(sv) {
-  if (!sv || !sv.ok) return 'Ranking: wynik odrzucony (' + (sv ? sv.reason : 'brak odpowiedzi') + ').';
-  return 'Ranking lokalny: miejsce ' + sv.rank + ' z ' + sv.of + ' wśród kapitanów · ten manewr: miejsce ' + sv.trackRank + ' z ' + sv.trackOf + '.';
+  if (!sv || !sv.ok) return __('Ranking: wynik odrzucony ({0}).', sv ? sv.reason : __('brak odpowiedzi'));
+  return __('Ranking lokalny: miejsce {0} z {1} wśród kapitanów · ten manewr: miejsce {2} z {3}.', sv.rank, sv.of, sv.trackRank, sv.trackOf);
 }
 
 // Etap rejsu w oknie wyniku: postęp rejsu albo, po ostatnim etapie, premia, zapłata i zdjęcie portu docelowego.
-const voyNextLabel = (vy) => (vy.next.t === 'sea' ? 'Dalej: rejs do ' + voyName(vy.next.to) : vy.next.t === 'canal' ? 'Dalej: ' + vy.next.canal : 'Dalej: ' + VY.stageLabel(vy.next, VOY_CTX.ports));
+const voyNextLabel = (vy) => (vy.next.t === 'sea' ? __('Dalej: rejs do {0}', voyName(vy.next.to)) : vy.next.t === 'canal' ? __('Dalej: {0}', __(vy.next.canal)) : __('Dalej: {0}', VY.stageLabel(vy.next, VOY_CTX.ports)));
 function voyResultHtml(res) {
   const vy = res.voy; if (!vy) return '';
   const v = vy.v, P = VOY_CTX.ports;
-  if (!vy.done) return '<p class="sub jobok">Rejs <b>' + v.from.name + ' → ' + v.to.name + '</b>: etap ' + vy.i + ' z ' + vy.n + ' zaliczony. Dalej: <b>' + VY.stageLabel(vy.next, P) + '</b>. Premia i zapłata za cały rejs będą po ostatnim etapie.</p>';
+  if (!vy.done) return __('<p class="sub jobok">Rejs <b>{0} → {1}</b>: etap {2} z {3} zaliczony. Dalej: <b>{4}</b>. Premia i zapłata za cały rejs będą po ostatnim etapie.</p>', __(v.from.name), __(v.to.name), vy.i, vy.n, VY.stageLabel(vy.next, P));
   const C = vy.Cs.reduce((a, b) => a + b, 0) / vy.Cs.length;
-  return '<div class="voyfin">' + ART.render({ type: 'port', id: v.to.id }, { w: 480, h: 150, label: v.to.name }) + '</div>' +
-    '<p class="sub jobok">' + (vy.captured ? 'Rejs zakończony przejęciem statku przez piratów: bez zapłaty.' : 'Rejs ukończony: <b>' + v.from.name + ' → ' + v.to.name + '</b> (' + f0.format(v.km) + ' km' + (v.via.length ? ', ' + v.via.join(' i ') : '') + (v.cargo ? ', ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + v.cargo.name : ', bez ładunku') + ').') +
-    ' Średnia czystość etapów <b class="num">' + f0.format(C * 100) + ' %</b>. Premia za rejs <b class="num">+' + M.fmtPts(vy.bonus) + ' pkt</b> (50 % z ' + M.fmtPts(vy.pts) + ' pkt zdobytych po drodze), zapłata <b class="num">' + J.fmtMoney(vy.pay) + '</b> (stawka ' + J.fmtMoney(v.pay) + ' × ' + f0.format(50 + 50 * C) + ' %), kasa razem <span class="num">' + J.fmtMoney(Career.d.money) + '</span>.</p>';
+  return __('<div class="voyfin">{0}</div><p class="sub jobok">{1} Średnia czystość etapów <b class="num">{2} %</b>. Premia za rejs <b class="num">+{3} pkt</b> (50 % z {4} pkt zdobytych po drodze), zapłata <b class="num">{5}</b> (stawka {6} × {7} %), kasa razem <span class="num">{8}</span>.</p>', ART.render({ type: 'port', id: v.to.id }, { w: 480, h: 150, label: __(v.to.name) }), vy.captured ? __('Rejs zakończony przejęciem statku przez piratów: bez zapłaty.') : __('Rejs ukończony: <b>{0} → {1}</b> ({2} km{3}{4}).', __(v.from.name), __(v.to.name), f0.format(v.km), v.via.length ? ', ' + v.via.map((x) => __(x)).join(__(' i ')) : '', v.cargo ? ', ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + __(v.cargo.name) : __(', bez ładunku')), f0.format(C * 100), M.fmtPts(vy.bonus), M.fmtPts(vy.pts), J.fmtMoney(vy.pay), J.fmtMoney(v.pay), f0.format(50 + 50 * C), J.fmtMoney(Career.d.money));
 }
 function showResult(res, hit) {
   if (!res || res.training) {                          // trening: bez punktów, stare komunikaty
-    if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? 'Przejście kanału zaliczone' : 'Wyjście z portu zaliczone', 'Linia celu przekroczona po ' + fmtT(app.s.t) + ' (' + PORT.name + '), bez kolizji. To trening: bez punktów prestiżu.');
+    if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? __('Przejście kanału zaliczone') : __('Wyjście z portu zaliczone'), __('Linia celu przekroczona po {0} ({1}), bez kolizji. To trening: bez punktów prestiżu.', fmtT(app.s.t), PORT.name));
     return;
   }
   const e = res.ent, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
-  const title = { dock: hit && hit.moored ? 'Zacumowano' : 'Dobicie udane', exit: 'Wyjście z portu zaliczone', transit: 'Przejście toru zaliczone' }[e.type];
+  const title = { dock: hit && hit.moored ? __('Zacumowano') : __('Dobicie udane'), exit: __('Wyjście z portu zaliczone'), transit: __('Przejście toru zaliczone') }[e.type];
   rpFinish(title);
   const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
   const wTxt = (w) => (Math.abs(w - 2 / 3) < 1e-9 ? '2/3' : Math.abs(w - 1 / 6) < 1e-9 ? '1/6' : f0.format(w * 100) + ' %');
-  const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : 'odstęp od brzegu ' + (res.fin.dmin > 9 * res.fin.B ? 'duży' : f0.format(res.fin.dmin) + ' m');
-  const mu = M.level(res.after), unl = res.unlocked.length ? '<p class="unl">Odblokowano: <b>' + res.unlocked.map(shipLabel).join(', ') + '</b></p>' : '';
-  b.innerHTML = '<strong>' + title + '</strong>' +
-    '<p class="sub">' + PORT.name + ' · ' + SHIP_NAMES[e.k] + ' · ' + TYPE_NAME[e.type] + '. Trudność manewru <b class="num">' + f1.format(e.m) + '</b> (statek ' + f1.format(e.s) + ' + port ' + f1.format(e.p) + (e.type === 'dock' ? '' : ' − ' + f2.format(-M.PARAMS.DELTA[e.type]) + ' za ' + (e.type === 'exit' ? 'wyjście' : 'przejście')) + ')</p>' +
-    '<div class="rbs">' + bar('Czas', res.ct, fmtT(res.t) + ' / wzorzec ' + fmtT(res.refs.tRef)) + bar('Interakcje', res.ci, f0.format(res.N) + ' / wzorzec ' + f0.format(res.refs.NRef)) + bar('Końcówka', res.cf, finTxt) + '</div>' +
-    '<p class="sub">Wagi w czystości (' + TYPE_NAME[e.type] + '): czas <b class="num">' + wTxt(res.w.t) + '</b>, interakcje <b class="num">' + wTxt(res.w.i) + '</b>, końcówka <b class="num">' + wTxt(res.w.f) + '</b>.' + (res.free ? ' Zerowania nastaw (' + f0.format(res.free) + ') nie liczyły się jako akcje.' : '') + '</p>' +
-    '<p class="sub">Wiatr przy statku średnio <b class="num">' + f1.format(res.wEff) + ' m/s</b> (na morzu ' + f0.format(app.windSpd) + ' m/s, brzeg osłania): mnożnik punktów <b class="num">×' + f2.format(res.wm) + '</b>.</p>' +
-    '<p class="big">Czystość <b class="num">' + f0.format(res.C * 100) + ' %</b> · ' + (res.counts ? '<b class="num">+' + M.fmtPts(res.points) + ' pkt</b> prestiżu' : '<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)') + '</p>' +
-    (res.counts ? '<p class="sub">Prestiż ' + M.fmtPts(res.before) + ' → <b class="num">' + M.fmtPts(res.after) + '</b> · ' + M.rankName(mu) + ', poziom ' + f1.format(mu) + (res.newMan ? ' · nowych manewrów: ' + res.newMan : '') + '</p>' : '') + unl +
-    (res.job ? '<p class="sub jobok">Misja wykonana: <b>' + res.job.from.name + ' → ' + res.job.to.name + '</b>' + (res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + res.job.cargo.name + ')' : ' (bez ładunku)') + '. Wypłata <b class="num">' + J.fmtMoney(res.pay) + '</b> (stawka ' + J.fmtMoney(res.job.pay) + ' × ' + f0.format(50 + 50 * res.C) + ' % za czystość), kasa razem <span class="num">' + J.fmtMoney(Career.d.money) + '</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>' : '') +
-    voyResultHtml(res) +
-    (res.jobKept ? '<p class="sub">' + (app.job && app.job.voy ? 'Etap rejsu' : 'Misja') + ' nie jest zaliczon' + (app.job && app.job.voy ? 'y' : 'a') + ': cofnięcie czasu albo zmiana wiatru unieważniają próbę. ' + (app.job && app.job.voy ? 'Rejs czeka na ten etap, spróbuj od nowa.' : 'Zostaje na liście, spróbuj od nowa.') + '</p>' : '') +
-    (res.counts && e.m < 0 ? '<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>' : '') +
-    (res.counts ? '<p class="sub" id="resRank">Ranking: zapisuję…</p>' : '') +
-    '<div class="acts">' + rpBtnHtml() + (res.voy && !res.voy.done ? '<button class="btn go" id="bnNext">' + voyNextLabel(res.voy) + '</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>' : '<button class="btn" id="bnReset">Od nowa</button>') + '<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>';
+  const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : __('odstęp od brzegu {0}', res.fin.dmin > 9 * res.fin.B ? __('duży') : f0.format(res.fin.dmin) + ' m');
+  const mu = M.level(res.after), unl = res.unlocked.length ? __('<p class="unl">Odblokowano: <b>{0}</b></p>', res.unlocked.map(shipLabel).join(', ')) : '';
+  b.innerHTML = __('<strong>{0}</strong><p class="sub">{1} · {2} · {3}. Trudność manewru <b class="num">{4}</b> (statek {5} + port {6}{7})</p><div class="rbs">{8}{9}{10}</div><p class="sub">Wagi w czystości ({11}): czas <b class="num">{12}</b>, interakcje <b class="num">{13}</b>, końcówka <b class="num">{14}</b>.{15}</p><p class="sub">Wiatr przy statku średnio <b class="num">{16} m/s</b> (na morzu {17} m/s, brzeg osłania): mnożnik punktów <b class="num">×{18}</b>.</p><p class="big">Czystość <b class="num">{19} %</b> · {20}</p>{21}{22}{23}{24}{25}{26}{27}<div class="acts">{28}{29}<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>', title, PORT.name, SHIP_NAMES[e.k], TYPE_NAME[e.type], f1.format(e.m), f1.format(e.s), f1.format(e.p), e.type === 'dock' ? '' : e.type === 'exit' ? __(' − {0} za wyjście', f2.format(-M.PARAMS.DELTA[e.type])) : __(' − {0} za przejście', f2.format(-M.PARAMS.DELTA[e.type])), bar(__('Czas'), res.ct, __('{0} / wzorzec {1}', fmtT(res.t), fmtT(res.refs.tRef))), bar(__('Interakcje'), res.ci, __('{0} / wzorzec {1}', f0.format(res.N), f0.format(res.refs.NRef))), bar(__('Końcówka'), res.cf, finTxt), TYPE_NAME[e.type], wTxt(res.w.t), wTxt(res.w.i), wTxt(res.w.f), res.free ? __(' Zerowania nastaw ({0}) nie liczyły się jako akcje.', f0.format(res.free)) : '', f1.format(res.wEff), f0.format(app.windSpd), f2.format(res.wm), f0.format(res.C * 100), res.counts ? __('<b class="num">+{0} pkt</b> prestiżu', M.fmtPts(res.points)) : __('<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)'), res.counts ? __('<p class="sub">Prestiż {0} → <b class="num">{1}</b> · {2}, poziom {3}{4}</p>', M.fmtPts(res.before), M.fmtPts(res.after), M.rankName(mu), f1.format(mu), res.newMan ? __(' · nowych manewrów: {0}', res.newMan) : '') : '', unl, res.job ? __('<p class="sub jobok">Misja wykonana: <b>{0} → {1}</b>{2}. Wypłata <b class="num">{3}</b> (stawka {4} × {5} % za czystość), kasa razem <span class="num">{6}</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>', __(res.job.from.name), __(res.job.to.name), res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + __(res.job.cargo.name) + ')' : __(' (bez ładunku)'), J.fmtMoney(res.pay), J.fmtMoney(res.job.pay), f0.format(50 + 50 * res.C), J.fmtMoney(Career.d.money)) : '', voyResultHtml(res), res.jobKept ? (app.job && app.job.voy ? __('<p class="sub">Etap rejsu nie jest zaliczony: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Rejs czeka na ten etap, spróbuj od nowa.</p>') : __('<p class="sub">Misja nie jest zaliczona: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Zostaje na liście, spróbuj od nowa.</p>')) : '', res.counts && e.m < 0 ? __('<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>') : '', res.counts ? __('<p class="sub" id="resRank">Ranking: zapisuję…</p>') : '', rpBtnHtml(), res.voy && !res.voy.done ? __('<button class="btn go" id="bnNext">{0}</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>', voyNextLabel(res.voy)) : __('<button class="btn" id="bnReset">Od nowa</button>'));
   if ($('#bnReset')) $('#bnReset').onclick = loadScenario;
   if ($('#bnNext')) { $('#bnNext').onclick = voyContinue; $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); loadScenario(); }; }
   $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank; rpBindBtn();
@@ -4892,8 +4881,8 @@ function showResult(res, hit) {
 function renderCareer() {
   const box = $('#careerBox'); if (!box || !Career.d) return;
   const mu = Career.mu, fr = mu - Math.floor(mu), nm = M.rankName(mu), nOpen = openShips(Career.prestige).length;
-  box.title = 'Poziom prestiżu rośnie logarytmicznie: każdy kolejny to 100 razy więcej punktów. Odblokowane statki (z załadowaniem): ' + nOpen + ' z ' + Object.keys(SHIP_MIN).length + '.';
-  box.innerHTML = '<span class="cr-name">' + Career.d.name + '</span><span class="cr-rank">' + nm + '</span><span class="num">poziom ' + f1.format(mu) + '</span><span class="cr-bar" role="img" aria-label="Postęp do kolejnego poziomu ' + f0.format(fr * 100) + ' procent"><i style="width:' + Math.round(fr * 100) + '%"></i></span><span class="num cr-pts">' + M.fmtPts(Career.d.prestige) + ' pkt</span><span class="num cr-money" title="Kasa z misji. Na razie nie ma za co jej wydać: liczy się tylko prestiż.">kasa ' + J.fmtMoney(Career.d.money) + '</span>';
+  box.title = __('Poziom prestiżu rośnie logarytmicznie: każdy kolejny to 100 razy więcej punktów. Odblokowane statki (z załadowaniem): {0} z {1}.', nOpen, Object.keys(SHIP_MIN).length);
+  box.innerHTML = __('<span class="cr-name">{0}</span><span class="cr-rank">{1}</span><span class="num">poziom {2}</span><span class="cr-bar" role="img" aria-label="Postęp do kolejnego poziomu {3} procent"><i style="width:{4}%"></i></span><span class="num cr-pts">{5} pkt</span><span class="num cr-money" title="Kasa z misji. Na razie nie ma za co jej wydać: liczy się tylko prestiż.">kasa {6}</span>', Career.d.name, nm, f1.format(mu), f0.format(fr * 100), Math.round(fr * 100), M.fmtPts(Career.d.prestige), J.fmtMoney(Career.d.money));
 }
 
 // Ranking (modal)
@@ -4905,19 +4894,15 @@ async function renderRank() {
   $('#rkTabCap').setAttribute('aria-pressed', String(rankState.tab === 'cap')); $('#rkTabTrack').setAttribute('aria-pressed', String(rankState.tab === 'track'));
   if (rankState.tab === 'cap') {
     const rows = await KapServer.leaderboard();
-    body.innerHTML = '<p class="sub">Kolejność: najpierw liga (poziom prestiżu), w lidze wskaźnik czystości WC: suma czystości pięciu najlepszych zaliczeń o trudności w przedziale ±1 poziom od Twojego, podzielona przez 5.</p>' +
-      (rows.length ? '<table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Ranga</th><th>WC</th><th>Prestiż</th><th>Zaliczeń</th></tr></thead><tbody>' +
-        rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td>' + M.rankName(r.mu) + ' <small class="num">' + f1.format(r.mu) + '</small></td><td class="num">' + f0.format(r.wc * 100) + ' %</td><td class="num">' + M.fmtPts(r.prestige) + '</td><td class="num">' + r.runs + '</td></tr>').join('') + '</tbody></table>'
-        : '<p class="sub">Brak wyników. Zalicz pierwszy manewr (wyjście z portu, dokowanie albo przejście toru).</p>');
+    body.innerHTML = __('<p class="sub">Kolejność: najpierw liga (poziom prestiżu), w lidze wskaźnik czystości WC: suma czystości pięciu najlepszych zaliczeń o trudności w przedziale ±1 poziom od Twojego, podzielona przez 5.</p>{0}', rows.length ? __('<table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Ranga</th><th>WC</th><th>Prestiż</th><th>Zaliczeń</th></tr></thead><tbody>{0}</tbody></table>', rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td>' + M.rankName(r.mu) + ' <small class="num">' + f1.format(r.mu) + '</small></td><td class="num">' + f0.format(r.wc * 100) + ' %</td><td class="num">' + M.fmtPts(r.prestige) + '</td><td class="num">' + r.runs + '</td></tr>').join(''))
+        : __('<p class="sub">Brak wyników. Zalicz pierwszy manewr (wyjście z portu, dokowanie albo przejście toru).</p>'));
   } else {
     const keys = await KapServer.trackKeys();
-    if (!keys.length) { body.innerHTML = '<p class="sub">Brak rekordów. Rekord toru to najczystsze zaliczenie jednego manewru (port, statek, załadowanie, rodzaj).</p>'; return; }
+    if (!keys.length) { body.innerHTML = __('<p class="sub">Brak rekordów. Rekord toru to najczystsze zaliczenie jednego manewru (port, statek, załadowanie, rodzaj).</p>'); return; }
     if (!rankState.track || !keys.includes(rankState.track)) rankState.track = keys[0];
-    const nameOf = (k) => { const e = CAT.get(k); return PORTS.find((p) => p.id === e.port).name + ' · ' + SHIP_NAMES[e.k] + (e.ld === 'laden' ? ' (załadowany)' : ' (balast)') + ' · ' + TYPE_NAME[e.type]; };
+    const nameOf = (k) => { const e = CAT.get(k); return PORTS.find((p) => p.id === e.port).name + ' · ' + SHIP_NAMES[e.k] + (e.ld === 'laden' ? __(' (załadowany)') : __(' (balast)')) + ' · ' + TYPE_NAME[e.type]; };
     const rows = await KapServer.track(rankState.track);
-    body.innerHTML = '<label class="fld"><span>Manewr</span><select id="rkTrack">' + keys.map((k) => '<option value="' + k + '"' + (k === rankState.track ? ' selected' : '') + '>' + nameOf(k) + '</option>').join('') + '</select></label>' +
-      '<table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Czystość</th><th>Czas</th></tr></thead><tbody>' +
-      rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td class="num">' + f0.format(r.C * 100) + ' %</td><td class="num">' + fmtT(r.t) + '</td></tr>').join('') + '</tbody></table>';
+    body.innerHTML = __('<label class="fld"><span>Manewr</span><select id="rkTrack">{0}</select></label><table class="rk"><thead><tr><th>#</th><th>Kapitan</th><th>Czystość</th><th>Czas</th></tr></thead><tbody>{1}</tbody></table>', keys.map((k) => '<option value="' + k + '"' + (k === rankState.track ? ' selected' : '') + '>' + nameOf(k) + '</option>').join(''), rows.map((r, i) => '<tr' + (r.id === Career.d.id ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + r.name.replace(/</g, '&lt;') + '</td><td class="num">' + f0.format(r.C * 100) + ' %</td><td class="num">' + fmtT(r.t) + '</td></tr>').join(''));
     $('#rkTrack').onchange = (e) => { rankState.track = e.target.value; renderRank(); };
   }
 }
@@ -4928,13 +4913,13 @@ function initRank() {
   $('#rkTabTrack').onclick = () => { rankState.tab = 'track'; renderRank(); };
   $('#rkPreview').onclick = () => { Unlocks.preview(); };
   $('#rkSave').onclick = () => {
-    const nm = $('#rkName').value.trim().slice(0, 24) || 'Kapitan';
+    const nm = $('#rkName').value.trim().slice(0, 24) || __('Kapitan');
     Career.d.name = nm; Career.save(); KapServer.rename(Career.d.id, nm).then(() => { renderCareer(); renderRank(); });
   };
   $('#rkReset').onclick = () => {
     const b = $('#rkReset');
-    if (!rankState.resetArm || Date.now() - rankState.resetArm > 4000) { rankState.resetArm = Date.now(); b.textContent = 'Na pewno? Kliknij ponownie'; setTimeout(() => { if (Date.now() - rankState.resetArm >= 3900) { b.textContent = 'Zeruj postęp'; rankState.resetArm = 0; } }, 4000); return; }
-    rankState.resetArm = 0; b.textContent = 'Zeruj postęp';
+    if (!rankState.resetArm || Date.now() - rankState.resetArm > 4000) { rankState.resetArm = Date.now(); b.textContent = __('Na pewno? Kliknij ponownie'); setTimeout(() => { if (Date.now() - rankState.resetArm >= 3900) { b.textContent = __('Zeruj postęp'); rankState.resetArm = 0; } }, 4000); return; }
+    rankState.resetArm = 0; b.textContent = __('Zeruj postęp');
     const id = Career.d.id; Career.reset(); app.job = null; renderJobLine(); ensureBoard(); KapServer.reset(id).then(() => { ensurePlayable(); refreshLocks(); renderCareer(); renderCard(); renderJobs(); renderRank(); });
   };
 }
@@ -4968,7 +4953,7 @@ const Unlocks = (() => {
     base = UL.buildCatalogue({
       ships: SHIP_LIST.map(([k, name]) => { const sp = SHIPS[k], ind = IND[k + '.laden'] || IND[k + '.ballast'] || {}; return { key: k, name, L: sp.L, B: sp.B, vKn: sp.vDesignKn, stopKm: ind.stopKm || 0 }; }),
       shipMin, portMin,
-      ports: PORTS.filter((p) => p.id in portMin).map((p) => ({ id: p.id, name: p.name, country: p.country, note: p.note, types: order.filter((t) => portTypes[p.id].has(t)) })),
+      ports: PORTS.filter((p) => p.id in portMin).map((p) => ({ id: p.id, name: p.name, country: p.country, note: p.note, noteShort: p.noteShort, types: order.filter((t) => portTypes[p.id].has(t)) })),
       isOpen: M.isOpen, rankNames: M.RANKS, levelPts: (n) => 2 * M.PARAMS.R0 * Math.pow(M.PARAMS.KAPPA, n), fmtPts: M.fmtPts,
       maneuversOpen: (k, pi) => (maneuvers[k] || []).filter((m) => M.isOpen(m, pi)).length,
     });
@@ -5007,9 +4992,9 @@ const Unlocks = (() => {
   function updateNav() {
     const left = queue.length;
     el.dots.innerHTML = total > 1 && total <= 9 ? Array.from({ length: total }, (_, i) => '<i' + (i === shown - 1 ? ' class="on"' : '') + '></i>').join('') : '';
-    el.count.textContent = total > 1 ? shown + ' z ' + total : '';
+    el.count.textContent = total > 1 ? __('{0} z {1}', shown, total) : '';
     el.skip.hidden = !(left > 0);
-    el.go.textContent = left > 0 ? 'Dalej' : 'Super!';
+    el.go.textContent = left > 0 ? __('Dalej') : __('Super!');
   }
   function next() {
     timer = 0;
@@ -5102,7 +5087,7 @@ function rpFinish(title) {                                        // koniec udan
   RP.recFinish(r, app.s, rpCmd(), { title }); r.meta.title = title;
 }
 const rpReady = () => !!(app.rec && app.rec.done && RP.recDur(app.rec) >= 3);
-const rpBtnHtml = () => (rpReady() ? '<button class="btn go" id="bnReplay" type="button">▶ Powtórka 3D</button>' : '');
+const rpBtnHtml = () => (rpReady() ? __('<button class="btn go" id="bnReplay" type="button">▶ Powtórka 3D</button>') : '');
 const rpBindBtn = () => { const b = $('#bnReplay'); if (b) b.onclick = openReplay; };
 
 // Opisy brył dla sceny 3D: te same obrysy i dekoracje co w 2D, zanurzenie ze specyfikacji (statki gracza i stojące) albo z proporcji długości.
@@ -5135,9 +5120,9 @@ async function openReplay() {
   RPL.open = true; app.replayOpen = true; RPL.rec = rec; RPL.err = null;
   const root = $('#rp'); root.hidden = false; root.focus({ preventScroll: true });
   const m = rec.meta;
-  $('#rpTitle').textContent = 'Powtórka: ' + ((rec.result && rec.result.title) || 'manewr');
-  $('#rpSub').textContent = m.portName + ' · ' + m.shipName + ' · ' + (m.loading === 'laden' ? 'załadowany' : 'balast') + ' · ' + fmtT(RP.recDur(rec));
-  rpMsg('Ładuję widok 3D…');
+  $('#rpTitle').textContent = __('Powtórka: {0}', (rec.result && rec.result.title) || 'manewr');
+  $('#rpSub').textContent = m.portName + ' · ' + m.shipName + ' · ' + (m.loading === 'laden' ? __('załadowany') : __('balast')) + ' · ' + fmtT(RP.recDur(rec));
+  rpMsg(__('Ładuję widok 3D…'));
   rpSyncLooks(); rpSyncSpeed(); rpTopH();
   try {
     const THREE = await loadThree();
@@ -5145,7 +5130,7 @@ async function openReplay() {
     rpBuild(THREE);
   } catch (err) {
     RPL.err = err; console.error(err);
-    if (RPL.open) rpMsg(RPL.three ? 'Ta przeglądarka nie udostępnia WebGL, więc nie pokażę widoku 3D.' : 'Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i otwórz powtórkę ponownie.', 'bad');
+    if (RPL.open) rpMsg(RPL.three ? __('Ta przeglądarka nie udostępnia WebGL, więc nie pokażę widoku 3D.') : __('Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i otwórz powtórkę ponownie.'), 'bad');
   }
 }
 function rpBuild(THREE) {
@@ -5196,18 +5181,18 @@ function rpSyncUi(now) {
   if (now - rpUiAt < 90 && RPL.playing) return; rpUiAt = now;
   const p = RP.poseAt(rec, RPL.t, rpPose); if (!p) return;
   const sog = Math.hypot(p.u, p.v) / KN, rd = p.rud / DEG, rot = p.r / DEG * 60, ln = [];
-  ln.push('Prędkość <b>' + f1.format(sog) + ' kn</b>' + (p.u < -0.05 ? ' (wstecz)' : ''));
-  ln.push('Kurs <b>' + String(Math.round(wrap360(p.psi / DEG)) % 360).padStart(3, '0') + '°</b> · zwrot ' + (Math.abs(rot) < 0.05 ? '0' : (rot > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rot))) + '°/min');
-  ln.push('Ster <b>' + (Math.abs(rd) < 0.05 ? 'środek' : (rd > 0 ? 'P ' : 'L ') + f1.format(Math.abs(rd)) + '°') + '</b> · obroty <b>' + f0.format(Math.abs(p.nu) * 100) + ' %</b>');
+  ln.push(__('Prędkość <b>{0} kn</b>{1}', f1.format(sog), p.u < -0.05 ? __(' (wstecz)') : ''));
+  ln.push(__('Kurs <b>{0}°</b> · zwrot {1}°/min', String(Math.round(wrap360(p.psi / DEG)) % 360).padStart(3, '0'), Math.abs(rot) < 0.05 ? '0' : (rot > 0 ? __('P ') : __('L ')) + f1.format(Math.abs(rot))));
+  ln.push(__('Ster <b>{0}</b> · obroty <b>{1} %</b>', Math.abs(rd) < 0.05 ? __('środek') : (rd > 0 ? __('P ') : __('L ')) + f1.format(Math.abs(rd)) + '°', f0.format(Math.abs(p.nu) * 100)));
   // holowniki: tylko rzędy, które statek ma, z krótką uwagą: ukryty (wygaszony przy prędkości albo bez miejsca) i ciągnie na linie
-  const tgv = RPL.rec.meta.ship, tgg = tugGroups(tgv), tgTxt = (v, q) => (Math.abs(v) < 0.01 ? '0' : (v > 0 ? 'P ' : 'L ') + f0.format(Math.abs(v) * 100)) + '</b>' + (Math.abs(v) < 0.01 ? '' : q.vis < 0.05 ? ' <small>(wył.)</small>' : q.ln > 0.5 ? ' <small>(lina)</small>' : '');
-  if ((tgg.nF && Math.abs(p.tb) > 0.01) || (tgg.nA && Math.abs(p.ts) > 0.01)) ln.push('Holowniki: ' + [tgg.nF ? 'dziób <b>' + tgTxt(p.tb, p.tg[0]) : '', tgg.nA ? 'rufa <b>' + tgTxt(p.ts, p.tg[1]) : ''].filter(Boolean).join(' · '));
+  const tgv = RPL.rec.meta.ship, tgg = tugGroups(tgv), tgTxt = (v, q) => (Math.abs(v) < 0.01 ? '0' : (v > 0 ? __('P ') : __('L ')) + f0.format(Math.abs(v) * 100)) + '</b>' + (Math.abs(v) < 0.01 ? '' : q.vis < 0.05 ? __(' <small>(wył.)</small>') : q.ln > 0.5 ? __(' <small>(lina)</small>') : '');
+  if ((tgg.nF && Math.abs(p.tb) > 0.01) || (tgg.nA && Math.abs(p.ts) > 0.01)) ln.push(__('Holowniki: {0}', [tgg.nF ? __('dziób <b>{0}', tgTxt(p.tb, p.tg[0])) : '', tgg.nA ? __('rufa <b>{0}', tgTxt(p.ts, p.tg[1])) : ''].filter(Boolean).join(' · ')));
   $('#rpRead').innerHTML = ln.join('<br>');
 }
 function rpTopH() { const h = Math.ceil($('#rpTop').getBoundingClientRect().height); $('#rp').style.setProperty('--rp-top-h', h + 'px'); }
 function rpSyncPlay() {
   const end = RPL.rec && RPL.t >= RP.recEnd(RPL.rec) - 1e-6, b = $('#rpPlay');
-  b.setAttribute('aria-label', RPL.playing ? 'Pauza' : end ? 'Odtwórz od początku' : 'Odtwórz'); b.dataset.state = RPL.playing ? 'play' : 'pause';
+  b.setAttribute('aria-label', RPL.playing ? __('Pauza') : end ? __('Odtwórz od początku') : __('Odtwórz')); b.dataset.state = RPL.playing ? 'play' : 'pause';
   $('#rpPlayIc').setAttribute('d', RPL.playing ? 'M3 2.2h3.4v11.6H3zM9.6 2.2H13v11.6H9.6z' : 'M3.5 2.2v11.6L13 8z');
 }
 const rpSyncSpeed = () => document.querySelectorAll('#rpSpeed button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === RPL.speed)));
@@ -5261,7 +5246,7 @@ function bindCanvas(cv) {
   cv.addEventListener('wheel', (e) => { if (!RPL.ctl || RPX.open) return; e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; RPL.ctl.zoom(Math.exp(d * 0.0014)); RPL.dirty = true; }, { passive: false });
   cv.addEventListener('dblclick', () => rpCam((c) => { c.preset('oblique'); c.recenter(); }));
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); rpMsg('Przeglądarka zwolniła kontekst WebGL. Zamknij powtórkę i otwórz ją ponownie.', 'bad'); });
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); rpMsg(__('Przeglądarka zwolniła kontekst WebGL. Zamknij powtórkę i otwórz ją ponownie.'), 'bad'); });
 }
 function rpFreshCanvas() {
   const old = $('#rpCv');
@@ -5298,7 +5283,7 @@ function rpDownload(name, bytes, type) {
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000);
 }
 const rpExStat = (txt, tone) => { const e = $('#rpExStat'); e.textContent = txt || ''; e.dataset.tone = tone || ''; };
-const f1c = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const f1c = (v) => String(Math.round(v * 10) / 10).replace('.', KAP_DEC);
 const RPX_BIG = 1 << 30, RPX_MAX = 3.5 * (1 << 30);                // ostrzeżenie od 1 GB, odmowa od 3,5 GB (ZIP bez ZIP64 ma limit 4 GB)
 function rpExSync() {                                             // stan → widok okna: przyciski, pola, podsumowanie
   const rec = RPL.rec, t0 = RP.recStart(rec), fmt = rpExFmt(), plan = rpExPlan(), W = RPX.whole;
@@ -5317,23 +5302,21 @@ function rpExSync() {                                             // stan → wi
   const png = RPX.png || RPX.codec === null, bytes = W ? EX.estimateSeries(plan, fmt, { depth: RPX.depth, png }) : EX.estimateSize(fmt, { depth: RPX.depth, png }), mb = bytes / 1048576, notes = []; let block = false;
   const size = mb < 10 ? f1c(mb) + ' MB' : mb < 1024 ? f0.format(mb) + ' MB' : f1c(mb / 1024) + ' GB';
   if (W) {
-    if (plan.K > EX.MAX_SEGMENTS) { block = true; notes.push('Za dużo odcinków (' + plan.K + ', limit ' + EX.MAX_SEGMENTS + '): wybierz tempo ×30 albo większy format klipu.'); }
-    if (bytes > RPX_MAX) { block = true; notes.push('Paczka byłaby większa niż 3,5 GB (limit ZIP-a): wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.'); }
-    else if (bytes > RPX_BIG && !block) notes.push('Duża paczka (' + size + '): przeglądarce może zabraknąć pamięci. Wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.');
-    if (plan.adjusted) notes.push('Tempo wyrównane do ×' + f1c(plan.speed) + ', żeby film kończył się dokładnie na końcu zapisu.');
-    if (RPX.cam === 'static') notes.push('Kamera nieruchoma przy całym manewrze: statek może wyjść z kadru. Lepiej „Za statkiem” albo „Obrót”.');
-    if (plan.K === 1) notes.push('Manewr mieści się w jednym odcinku, więc nic nie trzeba sklejać.');
+    if (plan.K > EX.MAX_SEGMENTS) { block = true; notes.push(__('Za dużo odcinków ({0}, limit {1}): wybierz tempo ×30 albo większy format klipu.', plan.K, EX.MAX_SEGMENTS)); }
+    if (bytes > RPX_MAX) { block = true; notes.push(__('Paczka byłaby większa niż 3,5 GB (limit ZIP-a): wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.')); }
+    else if (bytes > RPX_BIG && !block) notes.push(__('Duża paczka ({0}): przeglądarce może zabraknąć pamięci. Wyłącz klatki PNG albo wybierz mniejszy format lub tempo ×30.', size));
+    if (plan.adjusted) notes.push(__('Tempo wyrównane do ×{0}, żeby film kończył się dokładnie na końcu zapisu.', f1c(plan.speed)));
+    if (RPX.cam === 'static') notes.push(__('Kamera nieruchoma przy całym manewrze: statek może wyjść z kadru. Lepiej „Za statkiem” albo „Obrót”.'));
+    if (plan.K === 1) notes.push(__('Manewr mieści się w jednym odcinku, więc nic nie trzeba sklejać.'));
   } else {
-    if (plan.shifted) notes.push('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.');
-    if (plan.slowed) notes.push('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×' + f1c(plan.speed) + '.');
+    if (plan.shifted) notes.push(__('Początek przesunąłem wcześniej, żeby fragment mieścił się w zapisie.'));
+    if (plan.slowed) notes.push(__('Zapis jest za krótki na to tempo, więc zmniejszyłem je do ×{0}.', f1c(plan.speed)));
   }
-  if (RPX.codec === null) notes.push('Ta przeglądarka nie koduje wideo (WebCodecs): w paczce będą klatki PNG zamiast plików .webm.');
+  if (RPX.codec === null) notes.push(__('Ta przeglądarka nie koduje wideo (WebCodecs): w paczce będą klatki PNG zamiast plików .webm.'));
   $('#rpExSum').innerHTML = (W
-    ? 'Cały manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0) + '</b> (' + f0.format(plan.len) + ' s) jako film <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, <b>' + plan.frames + ' klatek = ' + f1c(plan.dur) + ' s</b> w tempie ×' + f1c(plan.adjusted ? plan.speed : plan.reqSpeed)
-      + '. Pocięty na <b>' + plan.K + (plan.K === 1 ? ' odcinek' : plan.K < 5 ? ' odcinki' : ' odcinków') + '</b>' + (plan.K > 1 ? ' (po ' + plan.N + ' klatek, zakładka ' + plan.O + ' kl.)' : '') + '. Paczka najwyżej ok. ' + size + '.'
-    : 'Klip <b>' + fmt.w + '×' + fmt.h + '</b>, ' + fmt.fps + ' kl./s, ' + fmt.frames + ' klatek = <b>' + f1c(plan.dur) + ' s</b>. Pokazuje manewr od <b>' + fmtT(plan.start - t0) + '</b> do <b>' + fmtT(plan.end - t0)
-      + '</b> (' + f0.format(plan.len) + ' s) w tempie ×' + f1c(plan.speed) + '. Paczka najwyżej ok. ' + size + '.') + notes.map((n) => '<small>' + n + '</small>').join('');
-  const go = $('#rpExGo'); go.disabled = block; go.textContent = W ? 'Utwórz paczkę całości (ZIP)' : 'Utwórz paczkę ZIP';
+    ? __('Cały manewr od <b>{0}</b> do <b>{1}</b> ({2} s) jako film <b>{3}×{4}</b>, {5} kl./s, <b>{6} klatek = {7} s</b> w tempie ×{8}. Pocięty na <b>{9}{10}</b>{11}. Paczka najwyżej ok. {12}.', fmtT(plan.start - t0), fmtT(plan.end - t0), f0.format(plan.len), fmt.w, fmt.h, fmt.fps, plan.frames, f1c(plan.dur), f1c(plan.adjusted ? plan.speed : plan.reqSpeed), plan.K, plan.K === 1 ? __(' odcinek') : plan.K < 5 ? __(' odcinki') : __(' odcinków'), plan.K > 1 ? __(' (po {0} klatek, zakładka {1} kl.)', plan.N, plan.O) : '', size)
+    : __('Klip <b>{0}×{1}</b>, {2} kl./s, {3} klatek = <b>{4} s</b>. Pokazuje manewr od <b>{5}</b> do <b>{6}</b> ({7} s) w tempie ×{8}. Paczka najwyżej ok. {9}.', fmt.w, fmt.h, fmt.fps, fmt.frames, f1c(plan.dur), fmtT(plan.start - t0), fmtT(plan.end - t0), f0.format(plan.len), f1c(plan.speed), size)) + notes.map((n) => '<small>' + n + '</small>').join('');
+  const go = $('#rpExGo'); go.disabled = block; go.textContent = W ? __('Utwórz paczkę całości (ZIP)') : __('Utwórz paczkę ZIP');
   if (RPX.codec === undefined) { RPX.codec = null; EX.webmCodec(fmt.w, fmt.h, fmt.fps, 4e6).then((c) => { RPX.codec = c; if (RPX.open) rpExSync(); }); }
 }
 function rpExThumbs() {                                           // trzy małe klatki (początek, środek, koniec) w tym samym kadrze co klip
@@ -5369,23 +5352,23 @@ async function rpExRun() {
   if (RPX.busy || !RPL.ctl || !RPX.open) return;
   const fmt = rpExFmt(), plan = rpExPlan(), t0 = RP.recStart(RPL.rec), prog = $('#rpExProg'), W = RPX.whole;
   if (W && (plan.K > EX.MAX_SEGMENTS)) return;
-  RPX.busy = true; RPX.cancel = false; rpExBusyUi(true); rpExStat('Przygotowuję…'); prog.max = plan.frames; prog.value = 0;
+  RPX.busy = true; RPX.cancel = false; rpExBusyUi(true); rpExStat(__('Przygotowuję…')); prog.max = plan.frames; prog.value = 0;
   const a = performance.now(), sz = (n) => n < 1048576 ? f0.format(n / 1024) + ' KB' : n < 1073741824 ? f1c(n / 1048576) + ' MB' : f1c(n / 1073741824) + ' GB';
   try {
     const o = { ctl: RPL.ctl, R: RP, rec: RPL.rec, fmt, plan, camMode: RPX.cam, fit: EX.fitOf(RPX.fit), orbitDeg: 60, depth: RPX.depth, png: RPX.png, f: rpExFacts(), look: RPL.look, css: rpCssFor(RPX.tod === 'night'), cancelled: () => RPX.cancel };
     if (W) {
-      const res = await EX.buildSeries({ ...o, progress: (d, n, k) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + ', odcinek ' + k + ' z ' + plan.K + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); } });
+      const res = await EX.buildSeries({ ...o, progress: (d, n, k) => { prog.value = d; rpExStat(__('Klatka {0} z {1}, odcinek {2} z {3}{4}. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.', d, n, k, plan.K, RPX.depth ? __(' (kolor i głębia)') : '')); } });
       rpDownload(res.name + '.zip', res.blob, 'application/zip');
-      rpExStat('Gotowe: ' + res.name + '.zip (' + sz(res.size) + ', ' + res.segments + (res.segments === 1 ? ' odcinek' : res.segments < 5 ? ' odcinki' : ' odcinków') + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). W środku README.txt z instrukcją ciągłości i sklejania.');
+      rpExStat(__('Gotowe: {0}.zip ({1}, {2}{3}, {4} plików, {5} s). W środku README.txt z instrukcją ciągłości i sklejania.', res.name, sz(res.size), res.segments, res.segments === 1 ? __(' odcinek') : res.segments < 5 ? __(' odcinki') : __(' odcinków'), res.files.length, f0.format((performance.now() - a) / 1000)));
     } else {
-      const res = await EX.buildPackage({ ...o, progress: (d, n) => { prog.value = d; rpExStat('Klatka ' + d + ' z ' + n + (RPX.depth ? ' (kolor i głębia)' : '') + '. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.'); } });
+      const res = await EX.buildPackage({ ...o, progress: (d, n) => { prog.value = d; rpExStat(__('Klatka {0} z {1}{2}. Nie przełączaj karty, bo przeglądarka spowolni rysowanie.', d, n, RPX.depth ? __(' (kolor i głębia)') : '')); } });
       rpDownload(res.name + '.zip', res.zip, 'application/zip');
       RPX.start = plan.end; RPL.t = Math.min(plan.end, RP.recEnd(RPL.rec));
-      rpExStat('Gotowe: ' + res.name + '.zip (' + sz(res.zip.length) + ', ' + res.files.length + ' plików, ' + f0.format((performance.now() - a) / 1000) + ' s). Następny fragment zaczyna się od ' + fmtT(plan.end - t0) + '.');
+      rpExStat(__('Gotowe: {0}.zip ({1}, {2} plików, {3} s). Następny fragment zaczyna się od {4}.', res.name, sz(res.zip.length), res.files.length, f0.format((performance.now() - a) / 1000), fmtT(plan.end - t0)));
     }
   } catch (err) {
-    if (err && err.message === 'cancelled') rpExStat('Przerwano, nic nie zapisano.');
-    else { console.error(err); rpExStat('Nie udało się utworzyć paczki: ' + ((err && err.message) || err), 'bad'); }
+    if (err && err.message === 'cancelled') rpExStat(__('Przerwano, nic nie zapisano.'));
+    else { console.error(err); rpExStat(__('Nie udało się utworzyć paczki: {0}', (err && err.message) || err), 'bad'); }
   } finally {
     RPX.busy = false; rpExBusyUi(false); RPL.dirty = true; RPL.last = performance.now();
     if (RPX.closeAfter) { RPX.closeAfter = false; closeReplay(); } else { rpExSync(); rpExThumbs(); }
@@ -5407,7 +5390,7 @@ function initExport() {
   const cu = (id, k) => { $(id).onchange = (e) => { RPX.custom = EX.normFormat({ ...RPX.custom, [k]: +e.target.value }); RPX.codec = undefined; rpExChange(); }; };
   cu('#rpExW', 'w'); cu('#rpExH', 'h'); cu('#rpExFps', 'fps'); cu('#rpExFr', 'frames');
   $('#rpExHere').onclick = () => { RPX.start = RPL.t; rpExChange(); };
-  $('#rpExp').onclick = openExport; $('#rpExX').onclick = closeExport; $('#rpExGo').onclick = rpExRun; $('#rpExStop').onclick = () => { RPX.cancel = true; rpExStat('Przerywam…'); };
+  $('#rpExp').onclick = openExport; $('#rpExX').onclick = closeExport; $('#rpExGo').onclick = rpExRun; $('#rpExStop').onclick = () => { RPX.cancel = true; rpExStat(__('Przerywam…')); };
 }
 
 function initReplay() {
@@ -5419,7 +5402,7 @@ function initReplay() {
   document.querySelectorAll('#rpSpeed button').forEach((b) => { b.onclick = () => { RPL.speed = +b.dataset.k; rpSyncSpeed(); try { localStorage.setItem('kap.rpSpeed', String(RPL.speed)); } catch (e) { /* bez zapisu */ } }; });
   document.querySelectorAll('#rpLooks button').forEach((b) => { b.onclick = () => {
     RPL.look = b.dataset.look; rpSyncLooks(); try { localStorage.setItem('kap.rpLook', RPL.look); } catch (e) { /* bez zapisu */ }
-    if (RPL.ctl) { rpMsg('Zmieniam wygląd…'); setTimeout(() => { if (RPL.ctl) { RPL.ctl.setLook(RPL.look); RPL.dirty = true; } rpMsg(''); }, 30); }
+    if (RPL.ctl) { rpMsg(__('Zmieniam wygląd…')); setTimeout(() => { if (RPL.ctl) { RPL.ctl.setLook(RPL.look); RPL.dirty = true; } rpMsg(''); }, 30); }
   }; });
   $('#rpZin').onclick = () => rpCam((c) => c.zoom(1 / 1.3)); $('#rpZout').onclick = () => rpCam((c) => c.zoom(1.3));
   $('#rpTop2').onclick = () => rpCam((c) => c.preset('top')); $('#rpObl').onclick = () => rpCam((c) => c.preset('oblique')); $('#rpLow').onclick = () => rpCam((c) => c.preset('low'));
@@ -5446,7 +5429,7 @@ function boot() {
   try { startPhaser(); }
   catch (err) {
     const d = document.createElement('div'); d.className = 'fatal';
-    d.innerHTML = '<div><strong>Nie udało się uruchomić Phasera.</strong><p>Ta przeglądarka nie udostępnia WebGL ani Canvas albo biblioteka nie została załadowana. Odśwież stronę.</p></div>';
+    d.innerHTML = __('<div><strong>Nie udało się uruchomić Phasera.</strong><p>Ta przeglądarka nie udostępnia WebGL ani Canvas albo biblioteka nie została załadowana. Odśwież stronę.</p></div>');
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
@@ -5457,7 +5440,7 @@ function boot() {
      FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, RP, RP3, RPL, EX, RPX, openExport, closeExport, rpExRun, rpExFmt, rpExPlan, rpExFacts, rpCssFor, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
-  document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = '<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'; });
+  document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = __('<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'); });
 } else if (document.fonts && document.fonts.ready) {
   Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(boot);
 } else boot();

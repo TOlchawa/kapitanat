@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kapitanat: poprowadź statek do portu, z portu i przez kanały</title>
+<meta name="claude:search" content="Strona startowa gry przeglądarkowej Kapitanat, symulatora manewrów portowych statków. Ciemna strona z animowanym tłem (statek sterowany kursorem), zakładkami z zrzutami gry, skalą 13 statków, animowaną mapą rejsów przez kanały Sueski i Panamski, filmem z manewru i dużym przyciskiem START. Podobna do landing page gry symulacyjnej.">
+<meta name="description" content="Kapitanat to symulator manewrów portowych w przeglądarce: prawdziwe mapy portów, bezwładność statków, wiatr, holowniki, kanały Sueski i Panamski, powtórka w 3D i eksport do filmu.">
+<meta name="theme-color" content="#04141b">
+<meta property="og:title" content="Kapitanat: symulator manewrów portowych">
+<meta property="og:description" content="Prowadź statki do portów, z portów i przez kanały. 18 portów z prawdziwych map, 13 statków, wiatr, holowniki, powtórka w 3D.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304141b'/%3E%3Cpath d='M12 38 L44 28 L54 32 L44 42 L12 44Z' fill='%23f5b83d'/%3E%3Cpath d='M4 52 q8 -6 16 0 t16 0 t16 0 t16 0' fill='none' stroke='%234cc3e3' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>document.documentElement.className='js'</script>
+<style>
+:root{
+  --abyss:#04141b; --deep:#072633; --sea:#0b3a4c; --teal:#14708a; --cyan:#4cc3e3; --foam:#e8f4f6;
+  --amber:#f5b83d; --amber2:#ffd36b; --paper:#eef3f4; --sand:#e6dfc8; --ink:#0c1d25; --muted:#5a6f77; --mutedD:#8ba2ac;
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Condensed","Arial Narrow","Barlow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --wrap:1160px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--abyss);color:var(--foam);font:17px/1.55 var(--font);overflow-x:hidden}
+img,svg,video,canvas{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3,p,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:12px;top:-60px;background:var(--amber);color:#2a1c00;padding:10px 16px;border-radius:8px;z-index:100;font-weight:600}
+.skip:focus{top:12px}
+.wrap{width:min(var(--wrap),100% - 40px);margin-inline:auto}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- przycisk START ---------- */
+.btn{display:inline-flex;align-items:center;gap:.7em;text-decoration:none;font-family:var(--cond);font-weight:700;letter-spacing:.14em;text-transform:uppercase;border-radius:999px;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s;position:relative;white-space:nowrap}
+.btn-start{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1c00;padding:.6em 1.6em .6em 1.45em;font-size:clamp(1.7rem,3.6vw,2.35rem);box-shadow:0 0 0 0 rgba(245,184,61,.6),0 10px 34px rgba(245,184,61,.32),inset 0 -3px 0 rgba(120,70,0,.25)}
+.btn-start::before{content:"";position:absolute;inset:-6px;border-radius:inherit;border:2px solid rgba(245,184,61,.65);animation:ring 2.4s ease-out infinite;pointer-events:none}
+.btn-start:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 0 0 rgba(245,184,61,.6),0 16px 44px rgba(245,184,61,.5),inset 0 -3px 0 rgba(120,70,0,.25)}
+.btn-start:active{transform:translateY(0) scale(.99)}
+.btn-start svg{width:.8em;height:.8em;flex:none;transition:transform .25s}
+.btn-start:hover svg{transform:translateX(5px)}
+@keyframes ring{0%{transform:scale(.96);opacity:.9}100%{transform:scale(1.18,1.4);opacity:0}}
+.btn-ghost{border:2px solid rgba(232,244,246,.35);padding:.65em 1.4em;font-size:1.05rem;color:var(--foam);backdrop-filter:blur(4px);background:rgba(4,20,27,.35)}
+.btn-ghost:hover{border-color:var(--cyan);color:#fff;background:rgba(76,195,227,.14)}
+.btn-sm{font-size:1.05rem;padding:.45em 1.25em;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1c00;box-shadow:0 4px 16px rgba(245,184,61,.3)}
+.btn-sm:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(245,184,61,.5)}
+
+/* ---------- nawigacja ---------- */
+.nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s,box-shadow .3s;padding-top:env(safe-area-inset-top,0)}
+.nav.solid{background:rgba(4,20,27,.88);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(120,200,225,.14)}
+.nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
+.brand{font-family:var(--cond);font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-decoration:none;color:#fff;margin-right:auto;display:flex;align-items:center;gap:.7em}
+.brand svg{width:30px;height:30px}
+.nav nav{display:flex;gap:4px}
+.nav nav a{font-family:var(--cond);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:1rem;text-decoration:none;padding:.5em .9em;border-radius:8px;color:var(--mutedD);transition:color .2s,background .2s}
+.nav nav a:hover,.nav nav a.on{color:#fff;background:rgba(76,195,227,.12)}
+@media (max-width:900px){.nav nav{display:none}}
+
+/* ---------- sekcje ---------- */
+.sec{padding:clamp(72px,10vw,130px) 0;position:relative}
+.sec.light{background:var(--paper);color:var(--ink)}
+.sec.deep{background:linear-gradient(180deg,var(--deep),#06202b)}
+.eyebrow{font-family:var(--cond);font-weight:600;letter-spacing:.24em;text-transform:uppercase;font-size:.95rem;color:var(--cyan)}
+.light .eyebrow{color:var(--teal)}
+.sec h2{font-family:var(--cond);font-weight:700;font-size:clamp(2.2rem,5.4vw,3.8rem);line-height:1.04;letter-spacing:.01em;margin-top:.35em}
+.lead{font-size:clamp(1.05rem,2vw,1.3rem);color:var(--mutedD);max-width:46em;margin-top:1em}
+.light .lead{color:var(--muted)}
+.rv{opacity:1;transform:none}
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease;transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+
+/* ---------- hero ---------- */
+#hero{min-height:100vh;min-height:100svh;position:relative;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:#06222f;isolation:isolate}
+#heroCv{position:absolute;inset:0;width:100%;height:100%;z-index:-2;touch-action:pan-y}
+#hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(4,20,27,.94) 0,rgba(4,20,27,.82) calc((100vw - var(--wrap))/2 + 540px),rgba(4,20,27,.16) calc((100vw - var(--wrap))/2 + 860px),transparent calc((100vw - var(--wrap))/2 + 1000px)),linear-gradient(0deg,rgba(4,20,27,.95) 0,transparent 24%)}
+.hero-in{padding-top:88px;padding-bottom:128px}
+.hero-in .wrap{display:block}
+.hero-copy{max-width:680px}
+.hero-copy .eyebrow{letter-spacing:.18em}
+#hero h1{font-family:var(--cond);font-weight:700;font-size:clamp(3.2rem,8.2vw,6rem);line-height:.92;letter-spacing:.1em;margin:.16em 0 .14em -.04em;color:#fff;text-shadow:0 4px 40px rgba(0,0,0,.4)}
+#hero h1 span{color:var(--amber)}
+.hero-lead{font-size:clamp(1.1rem,2.1vw,1.4rem);line-height:1.35;color:#d6e7ec;max-width:30em}
+.hero-sub{margin-top:.9em;color:var(--mutedD);max-width:34em}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px;margin-top:1.6rem}
+.tip{margin-top:1.3rem;display:flex;gap:12px;align-items:flex-start;max-width:34em;font-size:.95rem;color:#a9c0c8;padding:12px 14px;border-left:3px solid var(--amber);background:rgba(4,20,27,.5);border-radius:0 10px 10px 0;backdrop-filter:blur(3px)}
+.tip b{color:var(--amber2);font-weight:600}
+.hud{position:absolute;right:max(20px,calc((100vw - var(--wrap))/2));bottom:118px;width:236px;background:rgba(14,28,35,.74);border:1px solid rgba(76,195,227,.25);border-radius:12px;padding:12px 14px;backdrop-filter:blur(8px);font-size:.8rem;color:var(--mutedD);pointer-events:none}
+.hud dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 10px;margin:0}
+.hud dt{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase}
+.hud dd{margin:0;font-family:var(--mono);font-size:1.12rem;color:#fff}
+.hud dd small{font-size:.66rem;color:var(--mutedD);margin-left:2px}
+.hud .leg{margin-top:9px;padding-top:8px;border-top:1px solid rgba(120,200,225,.16);display:flex;align-items:center;gap:8px;font-size:.72rem;line-height:1.25}
+.hud .leg i{flex:none;width:24px;height:12px;border:2px dashed var(--amber);border-radius:6px}
+.stats{position:absolute;left:0;right:0;bottom:0;border-top:1px solid rgba(120,200,225,.16);background:rgba(4,20,27,.72);backdrop-filter:blur(8px)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{padding:18px 8px 16px;text-align:left}
+.stat b{display:block;font-family:var(--cond);font-size:clamp(1.9rem,4vw,2.9rem);font-weight:700;color:#fff;line-height:1}
+.stat span{font-size:.85rem;color:var(--mutedD);display:block;margin-top:.35em;line-height:1.25}
+@media (max-width:860px){
+  #hero::before{background:linear-gradient(180deg,rgba(4,20,27,.9) 0,rgba(4,20,27,.62) 46%,rgba(4,20,27,.1) 72%),linear-gradient(0deg,rgba(4,20,27,.96) 0,transparent 22%)}
+  .hero-in{padding-top:80px;padding-bottom:230px}
+  .hero-sub,.tip,.hud{display:none}
+  .stats .wrap{grid-template-columns:repeat(2,1fr);gap:0 10px}
+  .stat{padding:8px 6px;display:flex;align-items:center;gap:10px}
+  .stat b{font-size:1.6rem;min-width:1.6em}
+  .stat span{font-size:.74rem;margin-top:0}
+}
+@media (min-width:861px) and (max-height:800px){.hero-sub{display:none}.hero-in{padding-top:80px}.tip{font-size:.88rem;margin-top:1rem}}
+@media (min-width:861px) and (max-height:660px){.tip{display:none}.hud{display:none}}
+@media (max-width:860px) and (max-height:560px){.hero-in{padding-bottom:20px}.stats{position:static}.tip{display:none}}
+
+/* ---------- krok po kroku ---------- */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:3rem;counter-reset:s}
+.step{background:#fff;border:1px solid #d3e0e4;border-radius:18px;padding:26px 24px 28px;position:relative;box-shadow:0 8px 28px rgba(7,38,51,.06);transition:transform .3s,box-shadow .3s}
+.step:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(7,38,51,.14)}
+.step .ico{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,var(--sea),var(--teal));display:grid;place-items:center;margin-bottom:18px}
+.step .ico svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.step::after{counter-increment:s;content:"0" counter(s);position:absolute;right:20px;top:14px;font-family:var(--cond);font-weight:700;font-size:3.4rem;color:#dce7ea;line-height:1}
+.step h3{font-family:var(--cond);font-size:1.6rem;font-weight:700;letter-spacing:.02em}
+.step p{margin-top:.5em;color:var(--muted);font-size:.98rem}
+.fact{margin-top:2.4rem;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:linear-gradient(100deg,var(--deep),var(--sea));color:var(--foam);border-radius:18px;padding:22px 28px}
+.fact .big{font-family:var(--cond);font-size:clamp(2.6rem,6vw,4.2rem);font-weight:700;color:var(--amber);line-height:1;white-space:nowrap}
+.fact p{font-size:1rem;color:#cde1e7}
+.fact p b{color:#fff}
+@media (max-width:1000px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}.fact{grid-template-columns:1fr}}
+
+/* ---------- pokaz możliwości ---------- */
+.show{display:grid;grid-template-columns:300px 1fr;gap:34px;margin-top:3rem;align-items:start}
+.tabs{display:flex;flex-direction:column;gap:6px;position:sticky;top:84px}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;padding:14px 16px 16px;border-radius:12px;color:var(--mutedD);transition:background .25s,color .25s;overflow:hidden}
+.tab:hover{background:rgba(76,195,227,.08);color:#fff}
+.tab .n{font-family:var(--mono);font-size:.8rem;color:var(--teal)}
+.tab .t{font-family:var(--cond);font-weight:600;font-size:1.3rem;letter-spacing:.04em}
+.tab .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--amber);transform-origin:left;transform:scaleX(0)}
+.tab[aria-selected=true]{background:rgba(76,195,227,.13);color:#fff}
+.tab[aria-selected=true] .n{color:var(--amber)}
+.tab[aria-selected=true] .bar{transform:scaleX(var(--p,0))}
+.stage{display:grid;min-width:0}
+.panel{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .55s,visibility .55s;min-width:0}
+.panel.on{opacity:1;visibility:visible}
+.panel .copy{margin-top:22px;display:grid;grid-template-columns:1.1fr 1fr;gap:10px 34px}
+.panel h3{font-family:var(--cond);font-weight:700;font-size:clamp(1.7rem,3.4vw,2.3rem);line-height:1.1}
+.panel p{color:#b9cfd6}
+.panel ul{display:grid;gap:8px;align-content:start}
+.panel li{position:relative;padding-left:22px;color:#cfe2e8;font-size:.97rem}
+.panel li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:10px;border-radius:3px;background:var(--cyan);transform:rotate(45deg) scale(.8)}
+.panel .more{margin-top:.8em;display:inline-block;color:var(--amber2);font-weight:600}
+.copy .l{grid-column:1}
+.copy ul{grid-column:2;grid-row:1/3}
+.frame{border-radius:14px;overflow:hidden;background:#0e1c23;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(120,200,225,.18);position:relative}
+.frame .bar{display:flex;gap:7px;padding:10px 14px;background:#0a1820;border-bottom:1px solid rgba(120,200,225,.12)}
+.frame .bar i{width:10px;height:10px;border-radius:50%;background:#2a4452}
+.frame img{width:100%;height:auto;aspect-ratio:var(--ar,16/10);object-fit:cover}
+.media{display:flex;justify-content:center;align-items:center;min-height:0}
+@media (min-width:981px){.media{height:540px}.frame img{max-height:500px;object-position:top}}
+.media.duo{gap:18px;align-items:stretch}
+.media.duo .frame{flex:1}
+.media.duo .frame img{height:100%}
+.phone{width:min(250px,62vw);border-radius:34px;border:9px solid #0a1820;background:#0a1820;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1.5px #2a4452;overflow:hidden;position:relative}
+.phone img,.phone video{width:100%;height:auto;aspect-ratio:480/832;object-fit:cover;border-radius:24px;background:#0b3a4c}
+.phone::before{content:"";position:absolute;top:7px;left:50%;width:70px;height:8px;border-radius:6px;background:#0a1820;transform:translateX(-50%);z-index:2}
+.media.split{gap:28px;align-items:center}
+.media.split .frame{flex:1}
+.popup-media{position:relative;display:grid;place-items:center;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0b3a4c,#14708a);padding:34px 20px;box-shadow:0 0 0 1px rgba(120,200,225,.18)}
+.popup-media img{width:min(330px,80%);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.popup-media::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(245,184,61,.35),transparent 40%),radial-gradient(circle at 80% 70%,rgba(76,195,227,.35),transparent 45%)}
+.popup-media img{position:relative}
+.shot-note{font-size:.78rem;color:var(--mutedD);text-align:center;margin-top:10px}
+@media (max-width:980px){
+  .show{grid-template-columns:1fr;gap:18px}
+  .tabs{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:6px;scrollbar-width:none;margin-inline:-20px;padding-inline:20px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:10px 16px 12px;background:rgba(76,195,227,.06)}
+  .tab .n{display:none}
+  .tab .t{font-size:1.1rem;white-space:nowrap}
+  .panel .copy{grid-template-columns:1fr}
+  .copy ul{grid-column:1;grid-row:auto}
+}
+@media (max-width:640px){.media.duo{flex-direction:column}}
+
+/* ---------- drabina statków ---------- */
+#statki{overflow:hidden}
+.ladder{margin-top:3rem;position:relative}
+.ladder .scroll{display:flex;align-items:flex-end;gap:46px;overflow-x:auto;padding:36px max(20px,calc((100vw - var(--wrap))/2)) 0;cursor:grab;scrollbar-width:thin;scrollbar-color:var(--teal) #0b3a4c;user-select:none;-webkit-user-select:none;position:relative;background:linear-gradient(180deg,#f7fbfc 0,#d7e9ef calc(100% - 96px),#0d4258 calc(100% - 96px),#0a3041 100%)}
+.ladder .scroll.drag{cursor:grabbing}
+.ladder .scroll::-webkit-scrollbar{height:8px}
+.ladder .scroll::-webkit-scrollbar-thumb{background:var(--teal);border-radius:8px}
+.ladder .scroll::-webkit-scrollbar-track{background:#0a3041}
+.ladder .sea{position:absolute;left:0;right:0;bottom:0;height:0}
+.ship{flex:none;display:flex;flex-direction:column;align-items:center;position:relative;transition:transform .35s}
+.ship svg{overflow:visible;margin-bottom:-5px;position:relative;z-index:1;filter:drop-shadow(0 8px 10px rgba(4,20,27,.35))}
+.ship figcaption{height:96px;padding-top:16px;text-align:center;line-height:1.2;min-width:96px;max-width:190px}
+.ship figcaption b{display:block;font-family:var(--cond);font-size:1.12rem;font-weight:600;letter-spacing:.02em;color:#fff}
+.ship figcaption span{font-family:var(--mono);font-size:.82rem;color:var(--cyan)}
+.ship:hover svg{transform:translateY(-6px)}
+.ship svg{transition:transform .35s}
+.ruler{position:absolute;left:max(20px,calc((100vw - var(--wrap))/2));top:8px;z-index:2;font-family:var(--mono);font-size:.76rem;color:var(--muted);pointer-events:none}
+.ruler i{display:block;height:7px;width:190px;border:2px solid var(--teal);border-top:none;margin-bottom:3px}
+.ranks{margin-top:2.2rem;display:flex;flex-wrap:wrap;gap:8px}
+.ranks span{font-family:var(--cond);font-weight:600;letter-spacing:.06em;font-size:1rem;padding:.35em .95em;border-radius:999px;background:#fff;border:1px solid #cfdde2;color:var(--ink);transition:transform .25s,background .25s,color .25s}
+.ranks span:hover{background:var(--sea);color:#fff;transform:translateY(-3px)}
+.hint{margin-top:1rem;font-size:.9rem;color:var(--muted)}
+
+/* ---------- rejsy ---------- */
+#rejsy{background:radial-gradient(ellipse at 50% 0,#0c3a4d,#04141b 70%)}
+.mapwrap{margin-top:2.6rem;border-radius:20px;overflow:hidden;background:#0a3041;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(120,200,225,.18);position:relative}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;background:rgba(4,20,27,.6);border-bottom:1px solid rgba(120,200,225,.14);align-items:center}
+.mapbar button{all:unset;cursor:pointer;font-family:var(--cond);font-weight:600;font-size:1.1rem;letter-spacing:.06em;padding:.4em 1em;border-radius:999px;color:var(--mutedD);border:1px solid rgba(120,200,225,.22);transition:all .2s}
+.mapbar button:hover{color:#fff;border-color:var(--cyan)}
+.mapbar button[aria-pressed=true]{background:var(--amber);color:#2a1c00;border-color:var(--amber)}
+.mapbar .chips{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:.82rem;padding:.3em .8em;border-radius:999px;background:rgba(76,195,227,.12);color:#cfe7ee;font-family:var(--mono)}
+.chip.warn{background:rgba(255,107,97,.16);color:#ffb3ad}
+#map{width:100%;height:auto;aspect-ratio:1000/{{VIEW_H}};background:linear-gradient(180deg,#0d4258,#0a3041)}
+#map .land{fill:#d8cfb2;stroke:#a89f83;stroke-width:.4;stroke-linejoin:round}
+#map .grat{stroke:rgba(150,210,230,.13);stroke-width:.6;vector-effect:non-scaling-stroke}
+#map .rbg{fill:none;stroke:rgba(255,255,255,.34);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#map .rdone{fill:none;stroke:var(--amber);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px rgba(245,184,61,.7))}
+#map .pt circle{fill:#fff;stroke:#c4302b;stroke-width:2.2}
+#map .pt text{font:600 13px var(--font);fill:#0c1d25;paint-order:stroke;stroke:rgba(232,244,246,.85);stroke-width:3px;stroke-linejoin:round}
+#map .canal circle{fill:none;stroke:var(--cyan);stroke-width:2.2}
+#map .canal text{font:600 13px var(--font);fill:#bff0ff;paint-order:stroke;stroke:rgba(4,20,27,.9);stroke-width:3.4px;stroke-linejoin:round}
+#map .danger circle{fill:rgba(255,107,97,.22);stroke:#ff6b61;stroke-width:1.6;stroke-dasharray:5 4;animation:pulse 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#map .danger text{font:600 12px var(--font);fill:#ffd2cd;paint-order:stroke;stroke:rgba(4,20,27,.9);stroke-width:3.2px}
+@keyframes pulse{0%,100%{transform:scale(.88);opacity:.7}50%{transform:scale(1.08);opacity:1}}
+.mapnote{padding:12px 18px 16px;font-size:.85rem;color:var(--mutedD)}
+@media (max-width:700px){.mapbar .chips{margin-left:0}#map{aspect-ratio:4/3.1}}
+
+/* ---------- film ---------- */
+#film{background:linear-gradient(160deg,#06202b 0,#0a3a4c 55%,#0f566d 100%);overflow:hidden}
+.film-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:clamp(30px,6vw,84px);margin-top:3rem;align-items:center}
+.vwrap{position:relative;justify-self:center}
+.vwrap .phone{width:min(330px,74vw);box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1.5px #2a4452,0 0 90px rgba(76,195,227,.18)}
+.vplay{all:unset;cursor:pointer;position:absolute;inset:9px;border-radius:24px;display:grid;place-items:center;z-index:3}
+.vplay span{width:70px;height:70px;border-radius:50%;background:rgba(245,184,61,.94);display:grid;place-items:center;box-shadow:0 8px 30px rgba(0,0,0,.4);transition:opacity .3s,transform .3s}
+.vplay svg{width:28px;height:28px;margin-left:4px;fill:#2a1c00}
+.vwrap.playing .vplay span{opacity:0;transform:scale(.8)}
+.vwrap.playing .vplay:hover span{opacity:.9;transform:none}
+.vcap{margin-top:16px;text-align:center;font-size:.85rem;color:var(--mutedD)}
+.vcap b{color:#fff;font-weight:600}
+.vcap button{all:unset;cursor:pointer;color:var(--amber2);text-decoration:underline;text-underline-offset:3px;margin-left:.5em}
+.pipe{counter-reset:p;display:grid;gap:10px}
+.pipe li{counter-increment:p;display:grid;grid-template-columns:48px 1fr;gap:16px;padding:16px 18px;border-radius:14px;border:1px solid rgba(120,200,225,.16);background:rgba(4,20,27,.35);transition:background .4s,border-color .4s,transform .4s;position:relative}
+.pipe li::before{content:counter(p);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-family:var(--cond);font-weight:700;font-size:1.5rem;background:rgba(76,195,227,.14);color:var(--cyan);transition:all .4s}
+.pipe b{display:block;font-family:var(--cond);font-size:1.3rem;letter-spacing:.03em;font-weight:600;color:#fff}
+.pipe span{font-size:.93rem;color:#a9c4cc}
+.pipe li.on{background:rgba(245,184,61,.1);border-color:rgba(245,184,61,.55);transform:translateX(8px)}
+.pipe li.on::before{background:var(--amber);color:#2a1c00}
+.pipe+p{margin-top:1.2rem;font-size:.92rem;color:#a9c4cc}
+.pipe+p a{color:var(--amber2);font-weight:600}
+@media (max-width:860px){.film-grid{grid-template-columns:1fr}.pipe li.on{transform:none}}
+
+/* ---------- technika ---------- */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:3rem}
+.card{background:#fff;border:1px solid #d3e0e4;border-radius:18px;padding:26px 24px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--cyan),var(--amber))}
+.card h3{font-family:var(--cond);font-size:1.5rem;font-weight:700;margin-bottom:.4em}
+.card p{font-size:.95rem;color:var(--muted)}
+.card code{font-family:var(--mono);font-size:.85em;background:#e8f0f2;border-radius:5px;padding:.05em .35em}
+@media (max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.cards{grid-template-columns:1fr}}
+
+/* ---------- wezwanie na koniec ---------- */
+#cta{padding:clamp(80px,12vw,150px) 0;text-align:center;background:radial-gradient(ellipse at 50% 120%,#14708a,#072633 60%);position:relative;overflow:hidden}
+#cta h2{font-family:var(--cond);font-weight:700;font-size:clamp(2.4rem,7vw,5rem);line-height:1;letter-spacing:.04em}
+#cta p{max-width:34em;margin:1em auto 2.2rem;color:#bcd5dc;font-size:1.15rem}
+#cta .waves{position:absolute;left:0;right:0;bottom:0;height:120px;opacity:.5;pointer-events:none}
+footer{background:#020d12;padding:34px 0 calc(34px + env(safe-area-inset-bottom,0));font-size:.85rem;color:var(--mutedD)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-between}
+footer a{color:#cfe7ee}
+footer p{max-width:46em}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+  .js .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#hero" aria-label="Kapitanat, początek strony">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b3a4c"/><path d="M12 38 L44 28 L54 32 L44 42 L12 44Z" fill="#f5b83d"/><path d="M4 52 q8 -6 16 0 t16 0 t16 0 t16 0" fill="none" stroke="#4cc3e3" stroke-width="4" stroke-linecap="round"/></svg>
+      KAPITANAT
+    </a>
+    <nav aria-label="Sekcje strony">
+      <a href="#gra">Gra</a><a href="#mozliwosci">Możliwości</a><a href="#statki">Statki</a><a href="#rejsy">Rejsy</a><a href="#film">Film</a><a href="#technika">Technika</a>
+    </nav>
+    <a class="btn btn-sm" href="{{GAME_URL}}" aria-label="START: przejdź do gry">START</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section id="hero" aria-label="Kapitanat">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <div class="wrap">
+      <div class="hero-copy">
+        <p class="eyebrow">Symulator manewrów portowych · w przeglądarce</p>
+        <h1>KAPI<span>TANAT</span></h1>
+        <p class="hero-lead">Prowadź statki do portów, z portów i przez kanały. Z prawdziwą bezwładnością, wiatrem i holownikami.</p>
+        <p class="hero-sub">Gra o najtrudniejszych minutach rejsu: ciasne wejście do portu, dobicie do nabrzeża i wyjście na morze. Bez instalacji, na komputerze i telefonie.</p>
+        <div class="hero-cta">
+          <a class="btn btn-start" id="startMain" href="{{GAME_URL}}" aria-label="START: przejdź do gry">START<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 L20 12 L6 21Z" fill="currentColor"/></svg></a>
+          <a class="btn btn-ghost" href="#mozliwosci">Zobacz możliwości</a>
+        </div>
+        <p class="tip"><span><b>Spróbuj:</b> przesuń kursor po tle (albo dotknij ekranu). Statek skręci w tę stronę, ale z opóźnieniem. To bezwładność: ster działa dopiero po chwili, a bursztynowe kontury pokazują, gdzie będziesz za 30, 60 i 90 s.</span></p>
+      </div>
+    </div>
+  </div>
+  <aside class="hud" aria-hidden="true">
+    <dl>
+      <div><dt>Prędkość</dt><dd id="hSpd">8,8<small>kn</small></dd></div>
+      <div><dt>Kurs</dt><dd id="hHdg">090<small>°</small></dd></div>
+      <div><dt>Zwrot</dt><dd id="hRot">0,0<small>°/min</small></dd></div>
+      <div><dt>Ster</dt><dd id="hRud">0<small>°</small></dd></div>
+      <div style="grid-column:span 2"><dt>Kontury predykcji</dt><dd id="hPred" style="font-size:.95rem">30 · 60 · 90 s</dd></div>
+    </dl>
+    <div class="leg"><i></i><span>Podgląd w tempie ×30: tak steruje się w grze, tylko wolniej.</span></div>
+  </aside>
+  <div class="stats">
+    <div class="wrap">
+      <div class="stat"><b class="num" data-count="{{N_PORTS}}">0</b><span>portów z prawdziwych map</span></div>
+      <div class="stat"><b class="num" data-count="{{N_SHIPS}}">0</b><span>statków: od motorówki do supertankowca</span></div>
+      <div class="stat"><b class="num" data-count="2">0</b><span>kanały: Sueski i Panamski</span></div>
+      <div class="stat"><b class="num" data-count="12">0</b><span>rang: od Kadeta do Admirała floty</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NA CZYM POLEGA GRA ================= -->
+<section class="sec light" id="gra">
+  <div class="wrap">
+    <p class="eyebrow rv">Na czym polega gra</p>
+    <h2 class="rv">Jedna misja, jedna szansa na czysty manewr</h2>
+    <p class="lead rv">Jesteś kapitanem (albo pilotem) i prowadzisz statek dokładnie tam, gdzie jest najciaśniej: do nabrzeża, z nabrzeża i przez kanał. Im czyściej to zrobisz, tym więcej punktów i tym trudniejsze statki odblokujesz.</p>
+    <div class="steps">
+      <article class="step rv" style="--d:.0s"><div class="ico"><svg viewBox="0 0 32 32"><path d="M6 25 C6 14 14 20 16 12 C18 5 26 9 26 5"/><circle cx="6" cy="25" r="2.6"/><path d="M23 3 l3 2 -3 2"/><path d="M4 29 h24"/></svg></div><h3>Wybierz misję</h3><p>Cztery losowe zlecenia naraz: trasa z portu do portu, ładunek i zapłata. Gra dobiera statek i port do Twojego poziomu, więc nie zaczynasz od supertankowca.</p></article>
+      <article class="step rv" style="--d:.08s"><div class="ico"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4"/><circle cx="16" cy="16" r="9"/><path d="M16 3v6M16 23v6M3 16h6M23 16h6M7 7l4 4M21 21l4 4M25 7l-4 4M11 21l-4 4"/></svg></div><h3>Poprowadź statek</h3><p>Telegraf maszyny, ster, ster dziobowy, holowniki i liny. Kontury za 30, 60 i 90 s pokazują, dokąd zaniesie statek, zanim zdążysz zareagować.</p></article>
+      <article class="step rv" style="--d:.16s"><div class="ico"><svg viewBox="0 0 32 32"><path d="M16 3l3.8 8 8.7 1.1-6.4 6 1.7 8.7L16 22.6 8.2 26.8l1.7-8.7-6.4-6L12.2 11z"/></svg></div><h3>Zdobądź prestiż</h3><p>Punkty zależą od trudności portu, statku i wiatru oraz od czystości: czasu, liczby ruchów sterami i miękkości dobicia. Stopień trudniej to 100 razy więcej punktów.</p></article>
+      <article class="step rv" style="--d:.24s"><div class="ico"><svg viewBox="0 0 32 32"><rect x="6" y="14" width="20" height="13" rx="2.5"/><path d="M10 14V9.5a6 6 0 0 1 12 0V14"/><path d="M16 19v4"/></svg></div><h3>Odblokuj więcej</h3><p>Kolejne rangi otwierają większe statki, nowe porty, kanały i dalekie rejsy z piratami. Za każdy odblokowany krok gra Ci gratuluje.</p></article>
+    </div>
+    <div class="fact rv">
+      <div class="big num">≈ 5 km</div>
+      <p><b>Czy wiesz?</b> Załadowany tankowiec VLCC zatrzymuje się po komendzie „cała wstecz” dopiero po około 5 km (według modelu gry). Dlatego manewr planuje się z wyprzedzeniem, a w grze pomaga w tym predykcja. Statek jest ciężki, więc to, co zrobisz teraz, zobaczysz dopiero za kilka minut.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MOŻLIWOŚCI ================= -->
+<section class="sec deep" id="mozliwosci">
+  <div class="wrap">
+    <p class="eyebrow rv">Możliwości</p>
+    <h2 class="rv">Co potrafi Kapitanat</h2>
+    <p class="lead rv">Wybierz zakładkę albo poczekaj: pokaz przełącza się sam. Zrzuty pochodzą z działającej gry.</p>
+    <div class="show rv" id="show">
+      <div class="tabs" role="tablist" aria-label="Możliwości gry" aria-orientation="vertical">
+        <button class="tab" role="tab" id="t0" aria-controls="p0" aria-selected="true"><span class="n">01</span><span class="t">Mapa świata i misje</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1"><span class="n">02</span><span class="t">Widok z mostka</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1"><span class="n">03</span><span class="t">Telefon i dotyk</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1"><span class="n">04</span><span class="t">Holowniki i nabrzeże</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1"><span class="n">05</span><span class="t">Powtórka w 3D</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><span class="n">06</span><span class="t">Eksport do filmu</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1"><span class="n">07</span><span class="t">Prestiż i rangi</span><i class="bar"></i></button>
+      </div>
+      <div class="stage">
+
+        <div class="panel on" role="tabpanel" id="p0" aria-labelledby="t0">
+          <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/swiat.webp" width="1280" height="800" alt="Mapa świata z listą czterech misji: trasa, ładunek, zapłata i trudność" loading="lazy" decoding="async"></div></div>
+          <div class="copy"><div class="l"><h3>Cały świat w jednej mapie</h3><p>Zaczynasz na mapie świata: 18 portów, cztery misje do wyboru i ranking. Kontury portów pochodzą z prawdziwych map OpenStreetMap, w skali 1:1.</p></div>
+            <ul><li>Misja to trasa z–do, ładunek i zapłata</li><li>Statki śródlądowe pływają tylko po rzekach, np. Łabie, Renie, Hudsonie i Wiśle</li><li>Trudniejsze porty i statki otwierają się z prestiżem</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+          <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/most.webp" width="1280" height="800" alt="Widok z mostka w Gdyni: statek dziobem do góry, kontury predykcji, minimapa, przyrządy i panel sterowania" loading="lazy" decoding="async"></div></div>
+          <div class="copy"><div class="l"><h3>Dziób zawsze u góry</h3><p>Świat obraca się wokół statku, jak na prawdziwym mostku. Predykcja pokazuje, gdzie będzie statek za 30, 60 i 90 s, a minimapa, gdzie jest cel.</p></div>
+            <ul><li>Półprzezroczyste kafelki można chować (T, Y, P, I)</li><li>Wiatr przy statku liczony z osłoną brzegu</li><li>Po porcie pływają statki, holowniki i kutry ze spienionym śladem</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2">
+          <div class="media"><div class="phone"><img src="assets/telefon.webp" width="540" height="981" alt="Gra na telefonie w pionie: sześć przycisków steru i maszyny oraz ster dziobowy i holowniki" loading="lazy" decoding="async" style="aspect-ratio:540/981"></div></div>
+          <div class="copy"><div class="l"><h3>Ster pod kciukiem</h3><p>Na telefonie gra włącza tryb dotykowy: sześć półprzezroczystych przycisków steru i maszyny, a nad nimi ster dziobowy i holowniki.</p></div>
+            <ul><li>Zoom dopasowany do małych statków, np. motorówki</li><li>Płynna nastawa obrotów, żeby dobijać z prędkością kilku dziesiątych węzła</li><li>Układ w pionie i w poziomie</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3">
+          <div class="media duo"><div class="frame"><img src="assets/holownik-2d.webp" width="760" height="380" alt="Mapa 2D: statek przy nabrzeżu, dwa holowniki ciągną go na linach" loading="lazy" decoding="async" style="aspect-ratio:760/380"></div><div class="frame"><img src="assets/holownik-3d.webp" width="760" height="432" alt="Powtórka 3D: te same holowniki ciągnące statek od nabrzeża" loading="lazy" decoding="async" style="aspect-ratio:760/432"></div></div>
+          <div class="copy"><div class="l"><h3>Dobicie bez uderzenia</h3><p>Holowniki pchają burtę, a przy nabrzeżu ciągną na linie. Przy dobijaniu liczy się prędkość i kąt względem limitów danego statku.</p></div>
+            <ul><li>Odbijanie od kei przy wietrze dociskającym: szpring i odbijacze</li><li>Holowniki i ster dziobowy tracą skuteczność przy większej prędkości, jak naprawdę</li><li>Zasięg cumy zależy od statku i wiatru</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4">
+          <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/powtorka.webp" width="1100" height="688" alt="Powtórka manewru w 3D: kamera nad statkiem płynącym kanałem portowym" loading="lazy" decoding="async" style="aspect-ratio:1100/688"></div></div>
+          <div class="copy"><div class="l"><h3>Obejrzyj swój manewr z góry</h3><p>Po udanym manewrze gra odtwarza całą trasę w 3D. Kamera krąży nad statkiem, a Ty widzisz, gdzie zabrakło miejsca.</p></div>
+            <ul><li>Trzy wyglądy: makieta, realistyczny i techniczny</li><li>Tempo od ×1 do ×30, obrót i zoom myszą lub palcami</li><li>Three.js ładuje się dopiero, gdy otworzysz powtórkę</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5">
+          <div class="media"><div class="popup-media"><img src="assets/eksport.webp" width="512" height="647" alt="Okno eksportu do filmu: tempo, format, kamera, kadr i przycisk Utwórz paczkę ZIP" loading="lazy" decoding="async" style="aspect-ratio:512/647"></div></div>
+          <div class="copy"><div class="l"><h3>Z powtórki robisz film</h3><p>Powtórkę można wyeksportować jako paczkę dla własnego modelu wideo: klip, mapę głębi, pierwszą klatkę i opis sceny. Gra liczy ruch, model go tylko maluje. <a class="more" href="#film">Zobacz film z takiej paczki ↓</a></p></div>
+            <ul><li>Cały manewr w odcinkach (×10 albo ×30) ze skryptem do sklejania</li><li>Gra niczego nie wysyła do sieci: paczkę wgrywasz sam</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6">
+          <div class="media"><div class="popup-media"><img src="assets/gratulacje.webp" width="580" height="640" alt="Okno gratulacji po odblokowaniu nowego statku: Kabotażowiec 3000 dwt" loading="lazy" decoding="async" style="aspect-ratio:580/640"></div></div>
+          <div class="copy"><div class="l"><h3>Rangi, czystość, gratulacje</h3><p>12 rang od Kadeta do Admirała floty. Gdy odblokujesz statek, port albo rejs, gra pokaże okno z gratulacjami i rysunkiem.</p></div>
+            <ul><li>Czystość manewru: czas, ruchy sterami, końcówka dobicia</li><li>Ranking lokalny, w tej przeglądarce</li><li>Rejsy: krótkie, dalekie, przez kanały i z piratami</li></ul></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATKI ================= -->
+<section class="sec light" id="statki">
+  <div class="wrap">
+    <p class="eyebrow rv">Statki</p>
+    <h2 class="rv">Od motorówki do supertankowca</h2>
+    <p class="lead rv">{{N_SHIPS}} statków w jednej skali. Przewiń i zobacz, ile różnią się rozmiarem, a w grze także masą, drogą hamowania i czasem reakcji: każdy ma własną fizykę.</p>
+  </div>
+  <div class="ladder rv">
+    <div class="ruler" aria-hidden="true"><i></i>100 m w tej skali</div>
+    <div class="scroll" id="ladder" tabindex="0" role="group" aria-label="Statki w skali długości, przewijane poziomo">
+{{LADDER}}
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="hint rv">Rysunki w skali długości (przeciągnij albo przewiń). Motorówka ma 8,5 m, supertankowiec ULCC 380 m.</p>
+    <div class="ranks rv" id="ranks" aria-label="Rangi kapitana"></div>
+  </div>
+</section>
+
+<!-- ================= REJSY ================= -->
+<section class="sec" id="rejsy">
+  <div class="wrap">
+    <p class="eyebrow rv">Rejsy i kanały</p>
+    <h2 class="rv">Przez Suez i Panamę, z piratami po drodze</h2>
+    <p class="lead rv">Gdy awansujesz, odblokowują się rejsy: wyjście z portu A, setki lub tysiące kilometrów morza, kanał i dokowanie w porcie B. Na niebezpiecznych akwenach czekają piraci. Szlaki układa gra, tak żeby omijały lądy.</p>
+    <div class="mapwrap rv">
+      <div class="mapbar">
+        <button id="mSuez" aria-pressed="true">Gdynia → Singapur</button>
+        <button id="mPan" aria-pressed="false">Nowy Jork → Los Angeles</button>
+        <div class="chips"><span class="chip" id="cKm">0 km</span><span class="chip" id="cCanal">kanał</span><span class="chip warn" id="cPir" hidden>piraci</span></div>
+      </div>
+      <svg id="map" viewBox="0 0 1000 {{VIEW_H}}" role="img" aria-label="Mapa świata z animowaną trasą rejsu">
+        <g id="grat"></g>
+        <path class="land" d="{{LAND_PATH}}"/>
+        <g id="rlayer"></g>
+      </svg>
+      <p class="mapnote">Trasy i porty z danych gry (graf szlaków), lądy: Natural Earth. Premia za ukończony rejs to 50% punktów ze wszystkich etapów.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FILM ================= -->
+<section class="sec" id="film">
+  <div class="wrap">
+    <p class="eyebrow rv">Z gry prosto do filmu</p>
+    <h2 class="rv">Twój manewr jako film</h2>
+    <p class="lead rv">Film obok pokazuje manewr statku typu Panamax w Pireusie, przyspieszony ×30. Gra policzyła ruch i wyeksportowała powtórkę, a film powstał z tej paczki.</p>
+    <div class="film-grid">
+      <div class="vwrap rv" id="vwrap">
+        <div class="phone">
+          <video id="vid" muted loop playsinline preload="none" poster="assets/poster.jpg" width="480" height="832" aria-label="Film: manewr statku Panamax w Pireusie, tempo ×30"><source data-src="assets/film.mp4" type="video/mp4"></video>
+        </div>
+        <button class="vplay" id="vplay" aria-label="Odtwórz lub zatrzymaj film"><span><svg viewBox="0 0 24 24"><path d="M6 3 L20 12 L6 21Z"/></svg></span></button>
+        <p class="vcap"><b>Pireus · Panamax · manewr ×30</b><button id="vrestart" type="button">od początku</button></p>
+      </div>
+      <div class="rv">
+        <ol class="pipe" id="pipe">
+          <li><div><b>Wykonaj manewr</b><span>Wejście do Pireusu statkiem Panamax. Fizyka liczy ruch krok po kroku, 60 razy na sekundę.</span></div></li>
+          <li><div><b>Otwórz powtórkę 3D</b><span>Gra odtwarza zapis trasy: statek, holowniki, liny i ślad piany.</span></div></li>
+          <li><div><b>Wyeksportuj do filmu</b><span>Paczka ZIP: klip RGB, mapa głębi, pierwsza klatka, opis sceny po angielsku i dane sceny.</span></div></li>
+          <li><div><b>Wgraj paczkę do własnego modelu</b><span>Np. ComfyUI z modelem wideo. Gra niczego nie generuje i niczego nie wysyła.</span></div></li>
+          <li><div><b>Oglądaj</b><span>Cały manewr możesz złożyć z odcinków skryptem dołączonym do paczki.</span></div></li>
+        </ol>
+        <p>Szczegóły, ustawienia i przykładowa paczka: <a href="https://github.com/TOlchawa/kapitanat/blob/main/docs/eksport-do-filmu.md" rel="noopener">opis eksportu do filmu</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TECHNIKA ================= -->
+<section class="sec light" id="technika">
+  <div class="wrap">
+    <p class="eyebrow rv">Pod maską</p>
+    <h2 class="rv">Uczciwie o tym, jak to działa</h2>
+    <div class="cards">
+      <article class="card rv"><h3>Własna fizyka</h3><p>Trzy stopnie swobody, masa dołączona, opór, śruba, ster ze strumieniem śruby, wiatr, holowniki i brzeg. Stały krok <code>1/60 s</code>, więc ten sam manewr zawsze kończy się tak samo.</p></article>
+      <article class="card rv" style="--d:.08s"><h3>Prawdziwe mapy</h3><p>Kontury {{N_PORTS}} portów: OpenStreetMap przez Overture Maps (ODbL), uproszczone o kilka metrów. Lądy świata: Natural Earth.</p></article>
+      <article class="card rv" style="--d:.16s"><h3>Jedna strona</h3><p>Phaser 4 rysuje mapę 2D, a Three.js ładuje się tylko do powtórki 3D. Zapis kariery zostaje w Twojej przeglądarce.</p></article>
+      <article class="card rv" style="--d:.24s"><h3>Ograniczenia</h3><p>Ranking jest na razie lokalny. Gra pobiera silnik z sieci, więc potrzebuje internetu. Opisy statków i trasy są uproszczone, nie służą do nauki żeglugi.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= KONIEC ================= -->
+<section id="cta">
+  <div class="wrap">
+    <h2 class="rv">Gotowy na pierwszy manewr?</h2>
+    <p class="rv">Zacznij od małego kutra: nauczy Cię telegrafu, steru i dobijania, zanim dostaniesz kontenerowiec.</p>
+    <a class="btn btn-start rv" href="{{GAME_URL}}" aria-label="START: przejdź do gry">START<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 L20 12 L6 21Z" fill="currentColor"/></svg></a>
+  </div>
+  <svg class="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 q75 -40 150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 t150 0 V120 H0Z" fill="#4cc3e3" opacity=".25"/><path d="M0 85 q100 -35 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 V120 H0Z" fill="#072633" opacity=".7"/></svg>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Kapitanat · symulator manewrów portowych. Kontury portów: © współtwórcy OpenStreetMap (ODbL), przez Overture Maps. Lądy świata: Natural Earth (domena publiczna).</p>
+    <p><a href="https://github.com/TOlchawa/kapitanat" rel="noopener">Kod źródłowy na GitHubie</a> · <a href="{{GAME_URL}}">START</a></p>
+  </div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const ROUTES = {{ROUTES_JSON}}, PORTS = {{PORTS_JSON}}, RANKS = {{RANKS_JSON}};
+const fmt = (n, d = 1) => n.toFixed(d).replace('.', ',');
+const vis = new Map();                          // element → czy widoczny (do wstrzymywania animacji)
+const watch = (el, cb, th = 0.15) => new IntersectionObserver((es) => es.forEach((e) => { vis.set(e.target, e.isIntersecting); cb && cb(e.isIntersecting, e); }), { threshold: th }).observe(el);
+
+/* ---- nawigacja, pojawianie się, liczniki ---- */
+const nav = $('#nav');
+const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const links = $$('.nav nav a'), secs = links.map((a) => $(a.getAttribute('href')));
+const navIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle('on', $(a.getAttribute('href')) === e.target)); }), { rootMargin: '-45% 0px -50% 0px' });
+secs.forEach((x) => x && navIo.observe(x));
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+$$('.rv').forEach((el) => io.observe(el));
+const cio = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return; cio.unobserve(e.target);
+  const to = +e.target.dataset.count, t0 = performance.now(), dur = RM.matches ? 1 : 1400;
+  const tick = (t) => { const k = Math.min(1, (t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); e.target.textContent = v; if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}), { threshold: 0.6 });
+$$('[data-count]').forEach((el) => cio.observe(el));
+$('#ranks').innerHTML = RANKS.map((r, i) => '<span title="Ranga ' + (i + 1) + ' z ' + RANKS.length + '">' + r + '</span>').join('');
+
+/* ---- HERO: miniatura symulatora (model Nomoto, tempo ×30) ---- */
+(() => {
+  const cv = $('#heroCv'), c = cv.getContext('2d'), hero = $('#hero');
+  const M = { L: 200, u: 4.53, K: 0.6, Tn: 1.5, ts: 30 };               // PCTC 200 m, 8,8 kn; K i T' typowe dla statku handlowego
+  M.T = M.Tn * M.L / M.u; M.a = M.K * M.u / M.L;
+  const DMAX = 35 * Math.PI / 180, DRATE = 2.3 * Math.PI / 180;
+  const st = { x: 0, y: 0, psi: -0.25, r: 0, d: 0 };
+  let W = 0, H = 0, dpr = 1, Lp = 100, kpx = 0.5, S = { x: 0, y: 0 };
+  const ptr = { on: false, x: 0, y: 0, t: -1e9 };
+  const wake = [], wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const COL = ['#d9534f', '#f0ad4e', '#2f8fc7', '#4fa35b', '#8e5ea2', '#e8c33a', '#d8d8d2', '#3a9d9b'];
+  const hash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+  function resize() {
+    const r = hero.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.75);
+    W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    Lp = clamp(Math.min(W * 0.21, H * 0.26), 84, 170); kpx = Lp / M.L;
+    if (W > 860) S = { x: W * 0.7, y: H * 0.5 };
+    else if (W > 600 && innerHeight < 560) S = { x: W * 0.84, y: clamp(H * 0.4, 110, 260) };
+    else { const gb = $('.hero-cta').getBoundingClientRect().bottom - r.top, sb = $('.stats').offsetTop; S = { x: W * 0.5, y: clamp((gb + sb) / 2 + 6, H * 0.45, H - 130) }; }
+  }
+  // sterowanie z odwróconą dynamiką: z kursu zadanego liczymy zwrot zadany, a z niego ster
+  function control(psiD, dt) {
+    const e = wrap(psiD - st.psi), rmax = M.a * DMAX * 0.9, rc = clamp(e / 80, -rmax, rmax);
+    const dc = clamp((M.T * (rc - st.r) / 40 + st.r) / M.a, -DMAX, DMAX);
+    st.d += clamp(dc - st.d, -DRATE * dt, DRATE * dt);
+  }
+  function step(dt, psiD) {                         // dt w sekundach czasu statku
+    control(psiD, dt);
+    st.r += dt * (M.a * st.d - st.r) / M.T; st.psi += dt * st.r;
+    const v = M.u * kpx * dt; st.x += Math.cos(st.psi) * v; st.y += Math.sin(st.psi) * v;
+  }
+  function desired(t) {
+    if (ptr.on && t - ptr.t < 3500) { const dx = ptr.x - S.x, dy = ptr.y - S.y; if (dx * dx + dy * dy > 40 * 40) return Math.atan2(dy, dx); return st.psi; }
+    return -0.15 + 1.15 * Math.sin(t / 5200) + 0.35 * Math.sin(t / 2100);        // autopilot: łagodny slalom
+  }
+  function hullPath(Lx) {
+    const hl = Lx / 2, hb = Lx * 0.085;
+    c.beginPath(); c.moveTo(-hl, -hb * 0.92); c.lineTo(hl * 0.5, -hb); c.quadraticCurveTo(hl * 0.92, -hb * 0.72, hl, 0); c.quadraticCurveTo(hl * 0.92, hb * 0.72, hl * 0.5, hb); c.lineTo(-hl, hb * 0.92); c.closePath();
+  }
+  function drawShip(x, y, psi, Lx, ghost) {
+    c.save(); c.translate(x, y); c.rotate(psi);
+    hullPath(Lx);
+    if (ghost) { c.fillStyle = 'rgba(245,184,61,.10)'; c.fill(); c.strokeStyle = 'rgba(245,184,61,.85)'; c.lineWidth = 1.6; c.setLineDash([5, 4]); c.stroke(); c.restore(); return; }
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 16; c.shadowOffsetY = 6; c.fillStyle = '#16303d'; c.fill(); c.shadowColor = 'transparent';
+    c.lineWidth = Math.max(1.5, Lx * 0.016); c.strokeStyle = '#c0392b'; c.stroke();
+    c.save(); hullPath(Lx * 0.96); c.clip();
+    const hl = Lx / 2, hb = Lx * 0.085, cw = Lx * 0.052, ch = hb * 0.36;
+    for (let i = 0; i < 14; i++) for (let j = -2; j < 2; j++) {
+      const k = hash(i, j + 7); if (k < 0.12) continue;
+      c.fillStyle = COL[Math.floor(hash(j + 9, i) * COL.length)]; c.fillRect(-hl * 0.52 + i * cw, j * ch + 0.7, cw - 1.2, ch - 1.2);
+    }
+    c.restore();
+    c.fillStyle = '#eef3f4'; c.fillRect(-hl * 0.86, -hb * 0.62, Lx * 0.1, hb * 1.24); c.fillStyle = '#9fb3bb'; c.fillRect(-hl * 0.86, -hb * 0.62, Lx * 0.025, hb * 1.24);
+    c.restore();
+  }
+  function predict() {                              // gdzie będzie statek, gdy ster zostanie, jak jest (jak predykcja w grze)
+    const s = { x: st.x, y: st.y, psi: st.psi, r: st.r }, out = [], path = [[S.x, S.y]];
+    for (let t = 1; t <= 90; t++) {
+      s.r += (M.a * st.d - s.r) / M.T; s.psi += s.r; const v = M.u * kpx; s.x += Math.cos(s.psi) * v; s.y += Math.sin(s.psi) * v;
+      path.push([S.x + s.x - st.x, S.y + s.y - st.y]); if (t % 30 === 0) out.push({ x: S.x + s.x - st.x, y: S.y + s.y - st.y, psi: s.psi });
+    }
+    return { out, path };
+  }
+  function draw(t) {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a3647'); g.addColorStop(1, '#06222f'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // siatka mapy (przesuwa się razem ze światem) i boje
+    const ox = S.x - st.x, oy = S.y - st.y, G = 130;
+    c.lineWidth = 1; c.strokeStyle = 'rgba(120,200,225,.075)'; c.beginPath();
+    for (let x = ((ox % G) + G) % G; x < W; x += G) { c.moveTo(x, 0); c.lineTo(x, H); }
+    for (let y = ((oy % G) + G) % G; y < H; y += G) { c.moveTo(0, y); c.lineTo(W, y); }
+    c.stroke();
+    const BG = 460, i0 = Math.floor(-ox / BG) - 1, i1 = Math.ceil((W - ox) / BG), j0 = Math.floor(-oy / BG) - 1, j1 = Math.ceil((H - oy) / BG);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const h = hash(i, j); if (h > 0.45) continue;
+      const bx = ox + (i + hash(j, i + 5)) * BG, by = oy + (j + hash(i + 3, j)) * BG, red = h < 0.22;
+      c.fillStyle = red ? 'rgba(255,107,97,.9)' : 'rgba(79,209,139,.9)'; c.beginPath(); c.arc(bx, by, 4.2, 0, 7); c.fill();
+      c.strokeStyle = red ? 'rgba(255,107,97,.3)' : 'rgba(79,209,139,.3)'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, 9 + 2 * Math.sin(t / 700 + i), 0, 7); c.stroke();
+    }
+    // ślad piany
+    for (let k = 1; k < wake.length; k++) {
+      const a = wake[k - 1], b = wake[k], age = (t - b.t) / 1000, life = 9; if (age > life) continue;
+      const f = 1 - age / life; c.lineCap = 'round';
+      c.strokeStyle = 'rgba(214,240,246,' + (0.26 * f).toFixed(3) + ')'; c.lineWidth = Lp * 0.05 + age * Lp * 0.045; c.beginPath(); c.moveTo(ox + a.x, oy + a.y); c.lineTo(ox + b.x, oy + b.y); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,' + (0.5 * f).toFixed(3) + ')'; c.lineWidth = Lp * 0.022 + age * Lp * 0.01; c.stroke();
+    }
+    // predykcja 30/60/90 s
+    const P = predict();
+    c.setLineDash([2, 7]); c.lineCap = 'round'; c.strokeStyle = 'rgba(245,184,61,.65)'; c.lineWidth = 2; c.beginPath(); P.path.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+    P.out.forEach((p) => drawShip(p.x, p.y, p.psi, Lp, true)); c.setLineDash([]);
+    drawShip(S.x, S.y, st.psi, Lp, false);
+  }
+  const hud = { spd: $('#hSpd'), hdg: $('#hHdg'), rot: $('#hRot'), rud: $('#hRud') };
+  function updateHud() {
+    const deg = ((st.psi * 180 / Math.PI + 90) % 360 + 360) % 360, rot = st.r * 180 / Math.PI * 60, rud = st.d * 180 / Math.PI;
+    hud.hdg.firstChild.nodeValue = String(Math.round(deg)).padStart(3, '0'); hud.rot.firstChild.nodeValue = (rot >= 0 ? '' : '−') + fmt(Math.abs(rot));
+    hud.rud.firstChild.nodeValue = (Math.abs(rud) < 0.5 ? '0' : (rud > 0 ? 'P ' : 'L ') + Math.round(Math.abs(rud)));
+  }
+  let last = 0, run = false, hudT = 0, wakeT = 0;
+  function frame(t) {
+    if (!run) return; requestAnimationFrame(frame);
+    const dtr = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    const n = 3, dts = dtr * M.ts / n;                                 // 3 podkroki na klatkę
+    for (let i = 0; i < n; i++) step(dts, desired(t));
+    if (t - wakeT > 45) { wakeT = t; const bx = st.x - Math.cos(st.psi) * Lp * 0.45, by = st.y - Math.sin(st.psi) * Lp * 0.45; wake.push({ x: bx, y: by, t }); if (wake.length > 260) wake.shift(); }
+    draw(t); if (t - hudT > 100) { hudT = t; updateHud(); }
+  }
+  function setRun(v) { if (v && !run) { run = true; last = performance.now(); requestAnimationFrame(frame); } else if (!v) run = false; }
+  resize(); addEventListener('resize', () => { resize(); if (!run) draw(performance.now()); });
+  const pm = (e) => { const r = hero.getBoundingClientRect(); ptr.on = true; ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.t = performance.now(); };
+  hero.addEventListener('pointermove', pm); hero.addEventListener('pointerdown', (e) => { if (!e.target.closest('a,button')) pm(e); });
+  let stat = true, hidden = false;
+  const upd = () => setRun(!RM.matches && stat && !hidden);
+  watch(hero, (v) => { stat = v; upd(); }, 0.05); document.addEventListener('visibilitychange', () => { hidden = document.hidden; upd(); });
+  if (RM.matches) { let t = 0; for (let i = 0; i < 420; i++) { t += 33; step(1, desired(t)); if (i % 2 === 0) wake.push({ x: st.x - Math.cos(st.psi) * Lp * 0.45, y: st.y - Math.sin(st.psi) * Lp * 0.45, t: t + 1 }); } wake.splice(0, wake.length - 240); draw(t + 2); updateHud(); }
+  else { for (let i = 0; i < 90; i++) step(0.5, desired(i * 30)); draw(performance.now()); }
+})();
+
+/* ---- Pokaz możliwości (zakładki z samoczynnym przełączaniem) ---- */
+(() => {
+  const root = $('#show'), tabs = $$('.tab', root), panels = $$('.panel', root), DUR = 9000;
+  let cur = 0, t0 = performance.now(), paused = false, inView = false, auto = !RM.matches, user = false;
+  function select(i, byUser) {
+    cur = (i + tabs.length) % tabs.length; t0 = performance.now();
+    tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === cur); t.tabIndex = k === cur ? 0 : -1; t.style.setProperty('--p', 0); panels[k].classList.toggle('on', k === cur); });
+    if (byUser) { user = true; }
+    const tl = tabs[cur].parentElement; if (tl.scrollWidth > tl.clientWidth) tabs[cur].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }
+  tabs.forEach((t, i) => { t.addEventListener('click', () => select(i, true));
+    t.addEventListener('keydown', (e) => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (k) { e.preventDefault(); select(cur + k, true); tabs[cur].focus(); } if (e.key === 'Home') { select(0, true); tabs[0].focus(); } if (e.key === 'End') { select(tabs.length - 1, true); tabs[tabs.length - 1].focus(); } }); });
+  root.addEventListener('pointerenter', () => { paused = true; }); root.addEventListener('pointerleave', () => { paused = false; t0 = performance.now() - (parseFloat(tabs[cur].style.getPropertyValue('--p')) || 0) * DUR; });
+  root.addEventListener('focusin', () => { paused = true; }); root.addEventListener('focusout', () => { paused = false; });
+  watch(root, (v) => { inView = v; if (v) t0 = performance.now() - (parseFloat(tabs[cur].style.getPropertyValue('--p')) || 0) * DUR; }, 0.25);
+  (function loop(t) {
+    requestAnimationFrame(loop);
+    if (!auto || paused || !inView || document.hidden) return;
+    const p = (t - t0) / DUR; tabs[cur].style.setProperty('--p', Math.min(1, p).toFixed(3)); if (p >= 1) select(cur + 1, false);
+  })(performance.now());
+})();
+
+/* ---- Drabina statków: przeciąganie i powolny dryf ---- */
+(() => {
+  const sc = $('#ladder'); let down = false, sx = 0, sl = 0, moved = 0, dir = 1, inView = false, idle = 0;
+  sc.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; down = true; sx = e.clientX; sl = sc.scrollLeft; moved = 0; sc.classList.add('drag'); sc.setPointerCapture(e.pointerId); });
+  sc.addEventListener('pointermove', (e) => { if (!down) return; moved = Math.abs(e.clientX - sx); sc.scrollLeft = sl - (e.clientX - sx); });
+  const up = () => { down = false; sc.classList.remove('drag'); idle = performance.now(); };
+  sc.addEventListener('pointerup', up); sc.addEventListener('pointercancel', up);
+  ['wheel', 'touchstart', 'keydown'].forEach((ev) => sc.addEventListener(ev, () => { idle = performance.now() + 4000; }, { passive: true }));
+  watch(sc, (v) => { inView = v; }, 0.3);
+  (function loop(t) {
+    requestAnimationFrame(loop);
+    if (RM.matches || !inView || down || document.hidden || t - idle < 2500) return;
+    const max = sc.scrollWidth - sc.clientWidth; sc.scrollLeft += dir * 0.55;
+    if (sc.scrollLeft >= max - 1) dir = -1; else if (sc.scrollLeft <= 0) dir = 1;
+  })(0);
+})();
+
+/* ---- Mapa rejsów ---- */
+(() => {
+  const svg = $('#map'), layer = $('#rlayer'), NS = 'http://www.w3.org/2000/svg', VH = {{VIEW_H}};
+  const el = (n, a = {}, p = layer) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const grat = $('#grat'); for (let lon = -150; lon <= 180; lon += 30) el('line', { class: 'grat', x1: (lon + 180) * 1000 / 360, y1: 0, x2: (lon + 180) * 1000 / 360, y2: VH }, grat); for (let lat = -30; lat <= 60; lat += 30) el('line', { class: 'grat', x1: 0, y1: (78 - lat) * 1000 / 360, x2: 1000, y2: (78 - lat) * 1000 / 360 }, grat);
+  let vb = [0, 0, 1000, VH], key = 'suez', anim = null, t0 = 0, inView = false, userPick = false, holdUntil = 0;
+  const bBox = (r) => { const ar = svg.clientWidth / Math.max(1, svg.clientHeight); const xs = r.pts.map((p) => p[0]), ys = r.pts.map((p) => p[1]); let x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60, y0 = Math.min(...ys) - 45, y1 = Math.max(...ys) + 45; let w = x1 - x0, h = y1 - y0; if (w / h < ar) { const nw = h * ar; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y0 -= (nh - h) / 2; h = nh; } if (w > 1000) { h = h * 1000 / w; w = 1000; } if (h > VH) { w = w * VH / h; h = VH; } x0 = Math.max(0, Math.min(1000 - w, x0)); y0 = Math.max(0, Math.min(VH - h, y0)); return [x0, y0, w, h]; };
+  let pathEl, doneEl, shipEl, total = 0, marks = [], target = vb;
+  function build(k) {
+    key = k; const r = ROUTES[k]; layer.textContent = ''; marks = [];
+    const d = 'M' + r.pts.map((p) => p.join(' ')).join('L');
+    el('path', { class: 'rbg', d }); doneEl = el('path', { class: 'rdone', d }); pathEl = doneEl; total = pathEl.getTotalLength(); doneEl.style.strokeDasharray = total; doneEl.style.strokeDashoffset = total;
+    r.ports.forEach((id) => { const P = PORTS[id]; if (!P) return; const g = el('g', { class: 'pt' }); el('circle', { r: 4.5 }, g); const tx = el('text', { x: 8, y: -7 }, g); tx.textContent = P.n; marks.push([g, P.at]); });
+    if (r.canal) { const g = el('g', { class: 'canal' }); el('circle', { r: 9 }, g); const tx = el('text', { x: 14, y: 4 }, g); tx.textContent = r.canal.name; marks.push([g, r.canal.at]); }
+    (r.danger || []).forEach((dz) => { const g = el('g', { class: 'danger' }); el('circle', { r: dz.r }, g); const tx = dz.side === 'left' ? el('text', { x: -dz.r - 6, y: 4, 'text-anchor': 'end' }, g) : el('text', { x: 0, y: dz.r + 15, 'text-anchor': 'middle' }, g); tx.textContent = dz.name + ': piraci'; marks.push([g, dz.at, true]); });
+    shipEl = el('path', { d: 'M0 -9 L6 8 L0 4.5 L-6 8Z', fill: '#f5b83d', stroke: '#2a1c00', 'stroke-width': 1.2 }); marks.push([shipEl, [0, 0], false, true]);
+    $('#cKm').textContent = '≈ ' + r.km.toLocaleString('pl-PL') + ' km po szlaku'; $('#cCanal').textContent = r.canal.name + ', ' + r.canal.len + ' km';
+    const pir = $('#cPir'); pir.hidden = !(r.danger && r.danger.length); pir.textContent = 'strefy piratów: ' + (r.danger || []).map((x) => x.name).join(', ');
+    $('#mSuez').setAttribute('aria-pressed', k === 'suez'); $('#mPan').setAttribute('aria-pressed', k === 'panama');
+    target = bBox(r); t0 = performance.now(); place(0);
+  }
+  function place(f) {
+    const k = vb[2] / 1000, len = total * f; doneEl.style.strokeDashoffset = total * (1 - f);
+    const p = pathEl.getPointAtLength(len), q = pathEl.getPointAtLength(Math.min(total, len + 3)), ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90;
+    marks.forEach(([g, at, pulse, isShip]) => { if (isShip) g.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ') rotate(' + ang + ') scale(' + (k * 1.15) + ')'); else g.setAttribute('transform', 'translate(' + at[0] + ' ' + at[1] + ') scale(' + k + ')'); });
+  }
+  function setVb(v) { svg.setAttribute('viewBox', v.map((n) => n.toFixed(2)).join(' ')); }
+  const D_ROUTE = 11000, D_HOLD = 3200;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!inView || document.hidden) { t0 += 16; return; }
+    for (let i = 0; i < 4; i++) vb[i] += (target[i] - vb[i]) * 0.07; setVb(vb);
+    let f = RM.matches ? 1 : Math.min(1, (t - t0) / D_ROUTE);
+    place(f);
+    if (!RM.matches && f >= 1) { if (!holdUntil) holdUntil = t + D_HOLD; if (t > holdUntil) { holdUntil = 0; build(userPick ? key : (key === 'suez' ? 'panama' : 'suez')); } }
+  }
+  $('#mSuez').addEventListener('click', () => { userPick = true; build('suez'); });
+  $('#mPan').addEventListener('click', () => { userPick = true; build('panama'); });
+  watch($('.mapwrap'), (v) => { inView = v; }, 0.25);
+  addEventListener('resize', () => { target = bBox(ROUTES[key]); vb = target.slice(); setVb(vb); });
+  build('suez'); vb = target.slice(); setVb(vb); place(RM.matches ? 1 : 0); requestAnimationFrame(loop);
+})();
+
+/* ---- Film: leniwe ładowanie, autoodtwarzanie w widoku, kroki ---- */
+(() => {
+  const v = $('#vid'), box = $('#vwrap'), btn = $('#vplay'), steps = $$('#pipe li');
+  let loaded = false, si = 0;
+  const load = () => { if (loaded) return; loaded = true; $$('source', v).forEach((s) => { s.src = s.dataset.src; }); v.preload = 'auto'; v.load(); };
+  const setPlaying = () => box.classList.toggle('playing', !v.paused);
+  v.addEventListener('play', setPlaying); v.addEventListener('pause', setPlaying);
+  const play = () => { load(); const p = v.play(); if (p && p.catch) p.catch(() => setPlaying()); };
+  btn.addEventListener('click', () => { if (v.paused) play(); else v.pause(); });
+  $('#vrestart').addEventListener('click', () => { load(); v.currentTime = 0; play(); });
+  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { load(); if (!RM.matches) play(); } else v.pause(); }), { threshold: 0.45 }).observe(box);
+  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) load(); }), { rootMargin: '600px 0px' }).observe(box);
+  const mark = (i) => steps.forEach((s, k) => s.classList.toggle('on', k === i));
+  if (RM.matches) return;
+  mark(0); let inV = false; watch($('#pipe'), (x) => { inV = x; });
+  setInterval(() => { if (!inV || document.hidden) return; si = (si + 1) % steps.length; mark(si); }, 2600);
+})();
+})();
+</script>
+</body>
+</html>

@@ -139,7 +139,9 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
   await page.waitForTimeout(800);
   const broken = await page.$$eval('img', (is) => is.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')));
   ok(broken.length === 0, 'wszystkie obrazy się wczytały', broken.join(','));
-  const ext = await page.$$eval('a[href^="http"]', (as) => as.map((a) => a.href)); ok(ext.every((h) => /github\.com\/TOlchawa\/kapitanat/.test(h)), 'jedyne odnośniki zewnętrzne to repozytorium na GitHubie (' + ext.length + ')');
+  const ext = await page.$$eval('a[href^="http"]', (as) => as.map((a) => ({ h: a.href, t: a.textContent.trim(), foot: !!a.closest('footer') })));
+  ok(ext.every((e) => /github\.com\/TOlchawa\/kapitanat\/blob\/main\/docs\/eksport-do-filmu\.md$/.test(e.h)), 'jedyny odnośnik zewnętrzny to opis eksportu filmu (' + ext.length + ')', JSON.stringify(ext));
+  ok(ext.every((e) => !e.foot) && !(await page.$('#ftSrc')), 'stopka nie ma odnośnika do repozytorium (schowany 2026-12-09)');
   ok(logs.filter((l) => !noise(l)).length === 0, 'brak błędów w konsoli', logs.filter((l) => !noise(l)).join(' | '));
   await browser.close();
 }

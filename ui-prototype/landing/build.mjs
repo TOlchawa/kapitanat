@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { pathToFileURL, fileURLToPath } from 'url';
+import { runtimeSource } from '../i18n/dict.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const proto = path.join(here, '..');
@@ -39,7 +40,7 @@ const ladder = SHIPS.map(([key, name, L]) => {
   const span = Math.max(...xs) - Math.min(...xs);
   const w = Math.max(14, L * K_PX * 400 / span), h = w * 88 / 400;
   return '<figure class="ship" style="--w:' + w.toFixed(1) + 'px"><svg viewBox="0 0 400 88" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" role="img" aria-label="' + name + '">' + inner + '</svg>'
-    + '<figcaption><b>' + name + '</b><span>' + (L % 1 ? String(L).replace('.', ',') : L) + ' m</span></figcaption></figure>';
+    + '<figcaption><b>' + name + '</b><span translate="no" data-len="' + L + '">' + (L % 1 ? String(L).replace('.', ',') : L) + ' m</span></figcaption></figure>';     // długość wpisuje skrypt strony (zapis liczby zależy od języka)
 }).join('\n');
 
 // --- 2. lądy świata jako ścieżka SVG (równoleżnikowo, 1000 px = 360°), uproszczona Douglasem–Peuckerem ---
@@ -79,13 +80,24 @@ const PORTS = Object.fromEntries(ports.filter((p) => p.id !== 'cw').map((p) => [
 // --- 4. skład strony ---
 let html = fs.readFileSync(path.join(here, 'index.template.html'), 'utf8');
 const sub = { GAME_URL, LADDER: ladder, LAND_PATH: landPath, VIEW_H: VH.toFixed(1), ROUTES_JSON: JSON.stringify(ROUTES), PORTS_JSON: JSON.stringify(PORTS), RANKS_JSON: JSON.stringify(P.RANKS),
-  N_PORTS: String(ports.filter((p) => p.id !== 'cw').length), N_SHIPS: String(SHIPS.length) };
-for (const [k, v] of Object.entries(sub)) html = html.split('{{' + k + '}}').join(v);
+  N_PORTS: String(ports.filter((p) => p.id !== 'cw').length), N_SHIPS: String(SHIPS.length), I18N: runtimeSource('l') };
+// I18N (słownik) wstawiamy na końcu i dopiero potem szukamy niepodstawionych znaczników
+const { I18N, ...rest } = sub;
+for (const [k, v] of Object.entries(rest)) html = html.split('{{' + k + '}}').join(v);
 const left = html.match(/\{\{[A-Z_]+\}\}/g); if (left) throw new Error('niepodstawione znaczniki: ' + left.join(', '));
+html = html.split('{{I18N}}').join(I18N);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 for (const f of fs.readdirSync(path.join(here, 'assets'))) fs.copyFileSync(path.join(here, 'assets', f), path.join(OUT, 'assets', f));
+// Teksty z danych (nie ma ich w szablonie), które strona tłumaczy w skrypcie przez __(): dla landing/keys.mjs → i18n-keys.json
+if (process.env.LANDING_KEYS_OUT) {
+  const names = new Set();
+  SHIPS.forEach(([, n]) => names.add(n));
+  for (const r of Object.values(ROUTES)) { names.add(r.canal.name); (r.danger || []).forEach((d) => names.add(d.name)); r.ports.forEach((id) => names.add(PORTS[id].n)); }
+  P.RANKS.forEach((n) => names.add(n));
+  fs.writeFileSync(process.env.LANDING_KEYS_OUT, JSON.stringify([...names], null, 1));
+}
 const gameFile = path.join(proto, 'site', 'index.html');
 if (!GAME_URL.startsWith('http') && fs.existsSync(gameFile)) { fs.mkdirSync(path.join(OUT, 'gra'), { recursive: true }); fs.copyFileSync(gameFile, path.join(OUT, 'gra', 'index.html')); }
 fs.rmSync(tmp, { recursive: true, force: true });

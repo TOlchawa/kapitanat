@@ -34,13 +34,13 @@ ok(fs.statSync(path.join(DIST, 'assets/film.mp4')).size < 700 * 1024, 'film.mp4 
 
 async function openPage(opts = {}) {
   const browser = await chromium.launch({ channel: opts.chrome ? 'chrome' : undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: opts.w || 1440, height: opts.h || 900 }, hasTouch: (opts.w || 1440) < 700, isMobile: (opts.w || 1440) < 700, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
+  const ctx = await browser.newContext({ locale: opts.lang || 'pl-PL', viewport: { width: opts.w || 1440, height: opts.h || 900 }, hasTouch: (opts.w || 1440) < 700, isMobile: (opts.w || 1440) < 700, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(); const logs = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
   await page.route('**/*', (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.abort()));
   await page.goto(url); await page.waitForTimeout(600);
-  return { browser, page, logs };
+  return { browser, ctx, page, logs };
 }
 const hash = (page) => page.evaluate(() => { const cv = document.getElementById('heroCv'), c = cv.getContext('2d'); const d = c.getImageData(0, 0, cv.width, cv.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
 const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg').firstChild.nodeValue, 10));
@@ -51,7 +51,7 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
   const src0 = await page.$eval('#vid source', (s) => s.getAttribute('src')); ok(src0 === null, 'film: źródło nie jest ustawione na starcie (leniwe ładowanie, 1,3 MB nie blokuje strony)');
   // 1. START: wszystkie przyciski prowadzą do gry
   const starts = await page.$$eval('a', (as) => as.filter((a) => /^START/.test(a.textContent.trim()) || a.classList.contains('btn-start')).map((a) => a.getAttribute('href')));
-  ok(starts.length >= 4 && starts.every((h) => h === GAME_URL), 'przyciski START (' + starts.length + ': pasek, hero, koniec, stopka) prowadzą do ' + GAME_URL, JSON.stringify(starts));
+  ok(starts.length >= 4 && starts.every((h) => h === GAME_URL + '?lang=pl'), 'przyciski START (' + starts.length + ': pasek, hero, koniec, stopka) prowadzą do ' + GAME_URL + ' z ?lang=pl', JSON.stringify(starts));
   const bs = await page.$eval('#startMain', (a) => { const r = a.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, fs: parseFloat(getComputedStyle(a).fontSize) }; });
   ok(bs.top > 0 && bs.top + bs.h < 900 && bs.fs >= 26 && bs.h >= 56, 'START w hero jest duży i widoczny bez przewijania (' + Math.round(bs.w) + '×' + Math.round(bs.h) + ' px, czcionka ' + bs.fs.toFixed(0) + ' px)');
   const statsVis = await page.$eval('.stats', (e) => e.getBoundingClientRect().bottom <= innerHeight + 1);
@@ -60,7 +60,7 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
   if (fs.existsSync(path.join(DIST, 'gra', 'index.html')) && !GAME_URL.startsWith('http')) {
     const p2 = await page.context().newPage(); await p2.route('**/*', (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.abort()));
     await p2.goto(url); await p2.click('#startMain'); await p2.waitForLoadState('domcontentloaded');
-    ok(p2.url() === BASE + 'gra/' && (await p2.title()) === 'Kapitanat', 'kliknięcie START otwiera grę pod ' + GAME_URL + ' (strona „' + (await p2.title()) + '”)', p2.url());
+    ok(p2.url() === BASE + 'gra/?lang=pl' && (await p2.title()) === 'Kapitanat', 'kliknięcie START otwiera grę pod ' + GAME_URL + ' (strona „' + (await p2.title()) + '”)', p2.url());
     ok(await p2.evaluate(() => !!document.querySelector('#btnRank') || !!document.querySelector('.app')), 'gra pod gra/ ma swój interfejs (kafelki, przyciski)');
     await p2.close();
   } else console.log('(pominięto test START → gra: brak site/start/gra/index.html; zbuduj grę: node ../build.mjs && node ../make-site.mjs)');
@@ -173,6 +173,80 @@ for (const [w, h] of [[390, 844], [360, 640], [704, 285]]) {
   const o = await page.$eval('#rlayer .rdone', (p) => parseFloat(p.style.strokeDashoffset)); ok(o === 0, 'prefers-reduced-motion: trasa na mapie od razu cała');
   ok(logs.filter((l) => !noise(l)).length === 0, 'prefers-reduced-motion: brak błędów w konsoli', logs.join(' | '));
   await browser.close();
+}
+
+
+/* ================= wersje językowe (en, fr, de) i przełącznik ================= */
+{
+  const PLCH = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/, PLW = /\b(jest|nie|się|dla|przez|oraz|przy|który|statek|statki|nabrzeż\w*|manewr\w*|zadani\w*|misj\w*|holownik\w*|pokaż|ukryj|zamknij)\b/i;
+  const scanPl = (page) => page.evaluate(([a, b]) => {
+    const PLCH = new RegExp(a), PLW = new RegExp(b, 'i'), out = [];
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw.nextNode());) { if (/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) continue; out.push(n.nodeValue); }
+    for (const el of document.body.querySelectorAll('*')) for (const k of ['title', 'aria-label', 'alt', 'placeholder']) { const v = el.getAttribute(k); if (v) out.push(v); }
+    out.push(document.title); document.querySelectorAll('meta[name=description],meta[property^="og:"]').forEach((m) => out.push(m.content));
+    return out.map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => t && t !== 'Język / Language' && (PLCH.test(t) || PLW.test(t)));
+  }, [PLCH.source, PLW.source]);
+  const EXP = {
+    en: { title: /^Kapitanat: guide a ship/, km: /along the route/, pir: /pirate zones/, h2: 'One mission, one chance at a clean maneuver', len: '8.5 m', nav: 'Features' },
+    fr: { title: /^Kapitanat : conduisez un navire/, km: /sur la route/, pir: /zones de piraterie/, h2: 'Une mission, une seule chance de réussir une manœuvre propre', len: '8,5 m', nav: 'Fonctions' },
+    de: { title: /^Kapitanat: Führe ein Schiff/, km: /auf der Route/, pir: /Piratenzonen/, h2: 'Ein Auftrag, eine Chance auf ein sauberes Manöver', len: '8,5 m', nav: 'Funktionen' },
+  };
+  for (const [lg, E] of Object.entries(EXP)) {
+    const { browser, page, logs } = await openPage({ w: 1440, h: 900, lang: lg });
+    const st = await page.evaluate(() => ({ lang: document.documentElement.lang, sel: document.getElementById('selLang').value, title: document.title, h2: document.querySelector('#gra h2').textContent, km: document.getElementById('cKm').textContent, pir: document.getElementById('cPir').textContent, len: document.querySelector('.ship [data-len="8.5"]').textContent, nav: document.querySelector('.nav nav a[href="#mozliwosci"]').textContent, starts: [...document.querySelectorAll('a.btn-start,a.btn-sm')].map((a) => a.getAttribute('href')), hudKn: document.querySelector('#hSpd small').textContent, shot: getComputedStyle(document.querySelector('.shot-note')).display, ranks: document.querySelectorAll('#ranks span').length, rank0: document.querySelector('#ranks span').textContent, rankT: document.querySelector('#ranks span').title }));
+    ok(st.lang === lg && st.sel === lg, lg + ': <html lang> i przełącznik języka pokazują ' + lg, JSON.stringify([st.lang, st.sel]));
+    ok(E.title.test(st.title), lg + ': tytuł karty przetłumaczony („' + st.title + '”)');
+    ok(st.h2 === E.h2, lg + ': nagłówek sekcji przetłumaczony („' + st.h2 + '”)');
+    ok(E.km.test(st.km), lg + ': licznik km na mapie w języku strony („' + st.km + '”)');
+    ok(E.pir.test(st.pir) || st.pir === '', lg + ': chip stref piratów („' + st.pir + '”)');
+    ok(st.len === E.len, lg + ': długość statku na drabinie z właściwym znakiem dziesiętnym („' + st.len + '”)');
+    ok(st.nav === E.nav, lg + ': menu przetłumaczone („' + st.nav + '”)');
+    ok(st.starts.every((h) => h === GAME_URL + '?lang=' + lg), lg + ': przyciski START niosą ?lang=' + lg, JSON.stringify(st.starts));
+    ok(st.shot !== 'none', lg + ': notka o polskich zrzutach jest widoczna');
+    ok(st.ranks === 12 && !PLCH.test(st.rank0) && /\d/.test(st.rankT) && !/Ranga/.test(st.rankT), lg + ': rangi i podpowiedzi przetłumaczone („' + st.rank0 + '”, „' + st.rankT + '”)');
+    // przejrzyj całą stronę (zakładki ukryte też są w DOM)
+    const left = await scanPl(page);
+    ok(left.length === 0, lg + ': w drzewie DOM (tekst, title, aria-label, alt, meta) nie ma polskich resztek', JSON.stringify(left.slice(0, 6)));
+    // druga trasa i najazd na tryb ograniczonego ruchu nie psują tekstów
+    await page.click('#mPan'); await page.waitForTimeout(300);
+    const pan = await page.evaluate(() => ({ km: document.getElementById('cKm').textContent, canal: document.getElementById('cCanal').textContent, pir: document.getElementById('cPir').hidden, lab: [...document.querySelectorAll('#rlayer text')].map((t) => t.textContent) }));
+    ok(E.km.test(pan.km) && !/Kanał|Nowy Jork/.test(pan.canal + pan.lab.join()), lg + ': trasa Panama: nazwy kanału i portów przetłumaczone', JSON.stringify(pan));
+    ok(logs.filter((l) => !noise(l)).length === 0, lg + ': brak błędów w konsoli', logs.join(' | '));
+    await browser.close();
+  }
+  // przełącznik: wybór języka zapisuje się, przeładowuje stronę i zostaje po odświeżeniu; ?lang= też zapisuje wybór
+  {
+    const { browser, page, ctx } = await openPage({ w: 1440, h: 900, lang: 'pl-PL' });
+    ok(await page.evaluate(() => document.documentElement.lang === 'pl' && document.title.startsWith('Kapitanat: poprowadź')), 'pl: domyślnie (przeglądarka po polsku) strona jest po polsku');
+    await Promise.all([page.waitForLoadState('load'), page.selectOption('#selLang', 'de')]); await page.waitForTimeout(700);
+    ok(await page.evaluate(() => document.documentElement.lang === 'de' && localStorage.getItem('kap.lang') === 'de' && document.getElementById('selLang').value === 'de'), 'przełącznik: wybór „DE” przeładował stronę po niemiecku i zapisał kap.lang');
+    await page.reload(); await page.waitForTimeout(600);
+    ok(await page.evaluate(() => document.documentElement.lang === 'de'), 'przełącznik: wybór zostaje po odświeżeniu (localStorage)');
+    await page.goto(url + '?lang=fr'); await page.waitForTimeout(600);
+    ok(await page.evaluate(() => document.documentElement.lang === 'fr' && localStorage.getItem('kap.lang') === 'fr'), '?lang=fr wybiera francuski i zapisuje wybór');
+    await page.goto(url + '?lang=xx'); await page.waitForTimeout(500);
+    ok(await page.evaluate(() => document.documentElement.lang === 'fr'), 'nieznany ?lang=xx jest ignorowany (zostaje zapisany francuski)');
+    await ctx.clearCookies(); await page.evaluate(() => localStorage.clear());
+    await browser.close();
+    const b2 = await openPage({ w: 1440, h: 900, lang: 'ja-JP' });
+    ok(await b2.page.evaluate(() => document.documentElement.lang === 'en'), 'nieobsługiwany język przeglądarki (ja) → angielski');
+    await b2.browser.close();
+    const b3 = await openPage({ w: 1440, h: 900, lang: 'fr-CA' });
+    ok(await b3.page.evaluate(() => document.documentElement.lang === 'fr'), 'fr-CA → francuski');
+    await b3.browser.close();
+  }
+  // układ: pasek z przełącznikiem mieści się w każdej szerokości, w każdym języku (brak poziomego przewijania)
+  for (const lg of ['pl-PL', 'en-GB', 'fr-FR', 'de-DE']) {
+    for (const [w, h] of [[1440, 900], [1000, 700], [390, 800], [360, 654], [320, 640]]) {
+      const { browser, page } = await openPage({ w, h, lang: lg });
+      const m = await page.evaluate(() => { const r = (s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return { l: b.left, r: b.right, w: b.width }; }; const nv = document.querySelector('.nav nav'); return { sw: document.documentElement.scrollWidth, vw: innerWidth, brand: r('.nav .brand'), sel: r('#selLang'), start: r('.nav .btn-sm'), nav: getComputedStyle(nv).display === 'none' ? null : r('.nav nav') }; });
+      const seq = [m.brand, m.nav, m.sel, m.start].filter(Boolean);
+      const fits = seq.every((b, i) => i === 0 || b.l >= seq[i - 1].r - 1) && m.start.r <= m.vw + 0.5;
+      ok(m.sw <= m.vw && fits, lg + ' ' + w + '×' + h + ': pasek nawigacji (logo, menu, język, START) mieści się, strona bez poziomego przewijania', JSON.stringify(m));
+      await browser.close();
+    }
+  }
 }
 
 /* ================= film w prawdziwym Chrome (kodek H.264), jeśli jest ================= */

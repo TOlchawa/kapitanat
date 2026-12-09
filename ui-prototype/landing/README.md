@@ -8,7 +8,8 @@ Zwykły HTML, CSS i JavaScript bez bibliotek i bez budowania po stronie przeglą
 - `index.template.html`: cała strona (style i skrypty w środku); znaczniki `{{…}}` podstawia `build.mjs`.
 - `build.mjs`: składa stronę; dane bierze z modułów gry, więc strona pokazuje to samo co gra: sylwetki 13 statków z `art.mjs` (w skali długości z `sim.mjs`), lądy z `world/world-land.json` (uproszczone Douglasem–Peuckerem do ok. 50 KB), szlaki Gdynia → Singapur i Nowy Jork → Los Angeles z `lanePath` (`voyages.mjs`), porty z `ports.json`, rangi z `prestige.mjs`.
 - `assets/`: `film.mp4` (Pireus, Panamax, ×30; 480×832, 13,8 s, H.264 yuv420p z faststart, 336 KB po przekodowaniu z 1,3 MB), `poster.jpg`, zrzuty gry w WebP (`swiat`, `most`, `telefon`, `gratulacje`, `holownik-2d`, `holownik-3d`, `powtorka`, `eksport`) oraz `realizm.webp` (przykładowy realistyczny kadr dostarczony przez użytkowniczkę, 560×974, 73 KB; pokazany w ramce „Na marginesie” pod filmem).
-- `landing.test.mjs`: test przeglądarkowy (Playwright), ok. 60 sprawdzeń.
+- `keys.mjs`: wyciąga teksty strony do tłumaczenia (`i18n-keys.json`).
+- `landing.test.mjs`: test przeglądarkowy (Playwright), ok. 150 sprawdzeń (strona po polsku, a język, liczby, START, przełącznik i pasek nawigacji także po angielsku, francusku i niemiecku).
 
 ## Budowanie i test
 
@@ -28,6 +29,12 @@ Hero z miniaturą symulatora (model Nomoto: bezwładność, ster z ograniczeniem
 cztery kroki gry, „Czy wiesz?” (droga hamowania VLCC ≈ 5 km wg modelu), pokaz siedmiu możliwości (zakładki, samoczynnie co 9 s, strzałki i Home/End), 13 statków w skali długości
 (przeciąganie), 12 rang, animowana mapa rejsów (kadr przybliża się do trasy, kanał, strefy piratów), film z kroków eksportu powtórki z niezobowiązującą ramką „Film zawsze można ulepszyć do bardziej realistycznego” (kadr z gry obok przykładu realistycznego), uczciwe ograniczenia, drugi START.
 Respektuje `prefers-reduced-motion` (hero to nieruchomy kadr, brak pulsowania, trasa od razu cała); film ładuje się dopiero po zbliżeniu i gra tylko w widoku.
+
+## Wersje językowe
+
+Strona jest po polsku, angielsku, francusku i niemiecku (przełącznik w pasku nawigacji, `?lang=`, zapamiętany wybór wspólny z grą, język przeglądarki). Statyczny HTML tłumaczy przejście po DOM (`kapStatic`), teksty z danych
+(nazwy statków, kanałów, portów, rang) i dynamiczne napisy (mapa rejsów, rangi) przechodzą przez `__()`. Przycisk START dostaje `?lang=`. Klucze: `node keys.mjs` → `i18n-keys.json`, potem `node ../i18n/extract.mjs --write`
+i `node ../i18n/tr.mjs list`/`apply`/`check` (opis w `../../docs/wersje-jezykowe.md`). Zrzuty ekranu i film pokazują polski interfejs (w innych językach strona mówi o tym wprost).
 
 ## Dopisywanie
 

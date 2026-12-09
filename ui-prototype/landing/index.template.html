@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <script>document.documentElement.className='js'</script>
+<script>{{I18N}}</script>
 <style>
 :root{
   --abyss:#04141b; --deep:#072633; --sea:#0b3a4c; --teal:#14708a; --cyan:#4cc3e3; --foam:#e8f4f6;
@@ -60,7 +61,13 @@ ul{padding:0;list-style:none}
 .nav nav{display:flex;gap:4px}
 .nav nav a{font-family:var(--cond);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:1rem;text-decoration:none;padding:.5em .9em;border-radius:8px;color:var(--mutedD);transition:color .2s,background .2s}
 .nav nav a:hover,.nav nav a.on{color:#fff;background:rgba(76,195,227,.12)}
-@media (max-width:900px){.nav nav{display:none}}
+.langsel{appearance:none;-webkit-appearance:none;font-family:var(--cond);font-weight:700;font-size:1rem;letter-spacing:.14em;color:var(--foam);cursor:pointer;height:36px;padding:0 26px 0 12px;border-radius:999px;border:1.5px solid rgba(232,244,246,.35);background:rgba(4,20,27,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e8f4f6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/10px 6px}
+.langsel:hover{border-color:var(--cyan)}.langsel option{background:#072633;color:#e8f4f6}
+html[lang=pl] .nonpl{display:none}
+@media (max-width:1180px){.nav .wrap{gap:12px}.nav nav{gap:0}.nav nav a{padding:.5em .6em;font-size:.95rem;letter-spacing:.06em}.brand{letter-spacing:.2em;font-size:1.35rem}}
+@media (max-width:980px){.nav nav{display:none}}
+@media (max-width:560px){.nav .wrap{gap:10px}.brand{font-size:1.25rem;letter-spacing:.2em;gap:.5em}.brand svg{width:28px;height:28px}.langsel{height:32px;padding:0 22px 0 9px;font-size:.92rem;background-position:right 8px center}.btn-sm{font-size:.95rem;padding:.4em .95em}}
+@media (max-width:380px){.nav .wrap{gap:7px}.brand{font-size:1.02rem;letter-spacing:.1em;gap:.4em}.brand svg{width:24px;height:24px}.langsel{padding:0 17px 0 7px;font-size:.82rem;letter-spacing:.06em;background-position:right 6px center}.btn-sm{font-size:.85rem;padding:.4em .7em;letter-spacing:.08em}}
 
 /* ---------- sekcje ---------- */
 .sec{padding:clamp(72px,10vw,130px) 0;position:relative}
@@ -310,6 +317,7 @@ footer p{max-width:46em}
     <nav aria-label="Sekcje strony">
       <a href="#gra">Gra</a><a href="#mozliwosci">Możliwości</a><a href="#statki">Statki</a><a href="#rejsy">Rejsy</a><a href="#film">Film</a><a href="#technika">Technika</a>
     </nav>
+    <select class="langsel" id="selLang" translate="no" aria-label="Język / Language" title="Język / Language"><option value="pl">PL</option><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select>
     <a class="btn btn-sm" href="{{GAME_URL}}" aria-label="START: przejdź do gry">START</a>
   </div>
 </header>
@@ -336,20 +344,20 @@ footer p{max-width:46em}
   </div>
   <aside class="hud" aria-hidden="true">
     <dl>
-      <div><dt>Prędkość</dt><dd id="hSpd">8,8<small>kn</small></dd></div>
-      <div><dt>Kurs</dt><dd id="hHdg">090<small>°</small></dd></div>
-      <div><dt>Zwrot</dt><dd id="hRot">0,0<small>°/min</small></dd></div>
-      <div><dt>Ster</dt><dd id="hRud">0<small>°</small></dd></div>
-      <div style="grid-column:span 2"><dt>Kontury predykcji</dt><dd id="hPred" style="font-size:.95rem">30 · 60 · 90 s</dd></div>
+      <div><dt>Prędkość</dt><dd id="hSpd" translate="no">8,8<small>kn</small></dd></div>
+      <div><dt>Kurs</dt><dd id="hHdg" translate="no">090<small>°</small></dd></div>
+      <div><dt>Zwrot</dt><dd id="hRot" translate="no">0,0<small>°/min</small></dd></div>
+      <div><dt>Ster</dt><dd id="hRud" translate="no">0<small>°</small></dd></div>
+      <div style="grid-column:span 2"><dt>Kontury predykcji</dt><dd id="hPred" translate="no" style="font-size:.95rem">30 · 60 · 90 s</dd></div>
     </dl>
     <div class="leg"><i></i><span>Podgląd w tempie ×30: tak steruje się w grze, tylko wolniej.</span></div>
   </aside>
   <div class="stats">
     <div class="wrap">
-      <div class="stat"><b class="num" data-count="{{N_PORTS}}">0</b><span>portów z prawdziwych map</span></div>
-      <div class="stat"><b class="num" data-count="{{N_SHIPS}}">0</b><span>statków: od motorówki do supertankowca</span></div>
-      <div class="stat"><b class="num" data-count="2">0</b><span>kanały: Sueski i Panamski</span></div>
-      <div class="stat"><b class="num" data-count="12">0</b><span>rang: od Kadeta do Admirała floty</span></div>
+      <div class="stat"><b class="num" translate="no" data-count="{{N_PORTS}}">0</b><span>portów z prawdziwych map</span></div>
+      <div class="stat"><b class="num" translate="no" data-count="{{N_SHIPS}}">0</b><span>statków: od motorówki do supertankowca</span></div>
+      <div class="stat"><b class="num" translate="no" data-count="2">0</b><span>kanały: Sueski i Panamski</span></div>
+      <div class="stat"><b class="num" translate="no" data-count="12">0</b><span>rang: od Kadeta do Admirała floty</span></div>
     </div>
   </div>
 </section>
@@ -435,6 +443,7 @@ footer p{max-width:46em}
 
       </div>
     </div>
+    <p class="shot-note nonpl">Zrzuty ekranu i film pokazują polską wersję interfejsu. Sama gra działa też po angielsku, francusku i niemiecku (przełącznik języka jest w górnym pasku).</p>
   </div>
 </section>
 
@@ -467,7 +476,7 @@ footer p{max-width:46em}
       <div class="mapbar">
         <button id="mSuez" aria-pressed="true">Gdynia → Singapur</button>
         <button id="mPan" aria-pressed="false">Nowy Jork → Los Angeles</button>
-        <div class="chips"><span class="chip" id="cKm">0 km</span><span class="chip" id="cCanal">kanał</span><span class="chip warn" id="cPir" hidden>piraci</span></div>
+        <div class="chips"><span class="chip" id="cKm" translate="no">0 km</span><span class="chip" id="cCanal" translate="no">kanał</span><span class="chip warn" id="cPir" translate="no" hidden>piraci</span></div>
       </div>
       <svg id="map" viewBox="0 0 1000 {{VIEW_H}}" role="img" aria-label="Mapa świata z animowaną trasą rejsu">
         <g id="grat"></g>
@@ -554,7 +563,7 @@ footer p{max-width:46em}
 <footer>
   <div class="wrap">
     <p>Kapitanat · symulator manewrów portowych. Kontury portów: © współtwórcy OpenStreetMap (ODbL), przez Overture Maps. Lądy świata: Natural Earth (domena publiczna).</p>
-    <p><a href="https://github.com/TOlchawa/kapitanat" rel="noopener">Kod źródłowy na GitHubie</a> · <a href="{{GAME_URL}}">START</a></p>
+    <p><a id="ftSrc" href="https://github.com/TOlchawa/kapitanat" rel="noopener">Kod źródłowy na GitHubie</a> · <a id="ftStart" href="{{GAME_URL}}">START</a></p>
   </div>
 </footer>
 
@@ -563,8 +572,17 @@ footer p{max-width:46em}
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-const ROUTES = {{ROUTES_JSON}}, PORTS = {{PORTS_JSON}}, RANKS = {{RANKS_JSON}};
-const fmt = (n, d = 1) => n.toFixed(d).replace('.', ',');
+const ROUTES = {{ROUTES_JSON}}, PORTS = {{PORTS_JSON}}, RANKS = {{RANKS_JSON}}, GAME = '{{GAME_URL}}';
+const fmt = (n, d = 1) => kapDec(n.toFixed(d));
+
+/* ---- język: tłumaczenie statycznego HTML (i18n/runtime.js), tytuł i opisy, wybór języka, START z ?lang= ---- */
+if (KAP_LANG !== 'pl' || globalThis.__kapCollect) kapStatic();
+if (globalThis.__kapCollect) { globalThis.__kapCollect.add(document.title); $$('meta[name=description],meta[property="og:title"],meta[property="og:description"]').forEach((m) => globalThis.__kapCollect.add(m.content)); }
+document.title = __(document.title);
+$$('meta[name=description],meta[property="og:title"],meta[property="og:description"]').forEach((m) => { m.content = __(m.content); });
+const selLang = $('#selLang'); selLang.value = KAP_LANG; selLang.addEventListener('change', () => kapSetLang(selLang.value));
+$$('a[href]').forEach((a) => { if (a.getAttribute('href') === GAME) a.setAttribute('href', GAME + (GAME.includes('?') ? '&' : '?') + 'lang=' + KAP_LANG); });
+$$('.ship [data-len]').forEach((e) => { e.textContent = kapDec(e.dataset.len) + ' m'; });
 const vis = new Map();                          // element → czy widoczny (do wstrzymywania animacji)
 const watch = (el, cb, th = 0.15) => new IntersectionObserver((es) => es.forEach((e) => { vis.set(e.target, e.isIntersecting); cb && cb(e.isIntersecting, e); }), { threshold: th }).observe(el);
 
@@ -584,7 +602,7 @@ const cio = new IntersectionObserver((es) => es.forEach((e) => {
   requestAnimationFrame(tick);
 }), { threshold: 0.6 });
 $$('[data-count]').forEach((el) => cio.observe(el));
-$('#ranks').innerHTML = RANKS.map((r, i) => '<span title="Ranga ' + (i + 1) + ' z ' + RANKS.length + '">' + r + '</span>').join('');
+$('#ranks').innerHTML = RANKS.map((r, i) => '<span title="' + __('Ranga {0} z {1}', i + 1, RANKS.length) + '">' + __(r) + '</span>').join('');
 
 /* ---- HERO: miniatura symulatora (model Nomoto, tempo ×30) ---- */
 (() => {
@@ -680,10 +698,11 @@ $('#ranks').innerHTML = RANKS.map((r, i) => '<span title="Ranga ' + (i + 1) + ' 
     drawShip(S.x, S.y, st.psi, Lp, false);
   }
   const hud = { spd: $('#hSpd'), hdg: $('#hHdg'), rot: $('#hRot'), rud: $('#hRud') };
+  hud.spd.firstChild.nodeValue = fmt(8.8); $$('small', $('.hud')).forEach((u) => { if (u.textContent === 'kn') u.textContent = __('kn'); });
   function updateHud() {
     const deg = ((st.psi * 180 / Math.PI + 90) % 360 + 360) % 360, rot = st.r * 180 / Math.PI * 60, rud = st.d * 180 / Math.PI;
     hud.hdg.firstChild.nodeValue = String(Math.round(deg)).padStart(3, '0'); hud.rot.firstChild.nodeValue = (rot >= 0 ? '' : '−') + fmt(Math.abs(rot));
-    hud.rud.firstChild.nodeValue = (Math.abs(rud) < 0.5 ? '0' : (rud > 0 ? 'P ' : 'L ') + Math.round(Math.abs(rud)));
+    hud.rud.firstChild.nodeValue = (Math.abs(rud) < 0.5 ? '0' : (rud > 0 ? __('P ') : __('L ')) + Math.round(Math.abs(rud)));
   }
   let last = 0, run = false, hudT = 0, wakeT = 0;
   function frame(t) {
@@ -756,12 +775,12 @@ $('#ranks').innerHTML = RANKS.map((r, i) => '<span title="Ranga ' + (i + 1) + ' 
     key = k; const r = ROUTES[k]; layer.textContent = ''; marks = [];
     const d = 'M' + r.pts.map((p) => p.join(' ')).join('L');
     el('path', { class: 'rbg', d }); doneEl = el('path', { class: 'rdone', d }); pathEl = doneEl; total = pathEl.getTotalLength(); doneEl.style.strokeDasharray = total; doneEl.style.strokeDashoffset = total;
-    r.ports.forEach((id) => { const P = PORTS[id]; if (!P) return; const g = el('g', { class: 'pt' }); el('circle', { r: 4.5 }, g); const tx = el('text', { x: 8, y: -7 }, g); tx.textContent = P.n; marks.push([g, P.at]); });
-    if (r.canal) { const g = el('g', { class: 'canal' }); el('circle', { r: 9 }, g); const tx = el('text', { x: 14, y: 4 }, g); tx.textContent = r.canal.name; marks.push([g, r.canal.at]); }
-    (r.danger || []).forEach((dz) => { const g = el('g', { class: 'danger' }); el('circle', { r: dz.r }, g); const tx = dz.side === 'left' ? el('text', { x: -dz.r - 6, y: 4, 'text-anchor': 'end' }, g) : el('text', { x: 0, y: dz.r + 15, 'text-anchor': 'middle' }, g); tx.textContent = dz.name + ': piraci'; marks.push([g, dz.at, true]); });
+    r.ports.forEach((id) => { const P = PORTS[id]; if (!P) return; const g = el('g', { class: 'pt' }); el('circle', { r: 4.5 }, g); const tx = el('text', { x: 8, y: -7 }, g); tx.textContent = __(P.n); marks.push([g, P.at]); });
+    if (r.canal) { const g = el('g', { class: 'canal' }); el('circle', { r: 9 }, g); const tx = el('text', { x: 14, y: 4 }, g); tx.textContent = __(r.canal.name); marks.push([g, r.canal.at]); }
+    (r.danger || []).forEach((dz) => { const g = el('g', { class: 'danger' }); el('circle', { r: dz.r }, g); const tx = dz.side === 'left' ? el('text', { x: -dz.r - 6, y: 4, 'text-anchor': 'end' }, g) : el('text', { x: 0, y: dz.r + 15, 'text-anchor': 'middle' }, g); tx.textContent = __('{0}: piraci', __(dz.name)); marks.push([g, dz.at, true]); });
     shipEl = el('path', { d: 'M0 -9 L6 8 L0 4.5 L-6 8Z', fill: '#f5b83d', stroke: '#2a1c00', 'stroke-width': 1.2 }); marks.push([shipEl, [0, 0], false, true]);
-    $('#cKm').textContent = '≈ ' + r.km.toLocaleString('pl-PL') + ' km po szlaku'; $('#cCanal').textContent = r.canal.name + ', ' + r.canal.len + ' km';
-    const pir = $('#cPir'); pir.hidden = !(r.danger && r.danger.length); pir.textContent = 'strefy piratów: ' + (r.danger || []).map((x) => x.name).join(', ');
+    $('#cKm').textContent = __('≈ {0} km po szlaku', r.km.toLocaleString(KAP_LOCALE)); $('#cCanal').textContent = __('{0}, {1} km', __(r.canal.name), r.canal.len);
+    const pir = $('#cPir'); pir.hidden = !(r.danger && r.danger.length); pir.textContent = __('strefy piratów: {0}', (r.danger || []).map((x) => __(x.name)).join(', '));
     $('#mSuez').setAttribute('aria-pressed', k === 'suez'); $('#mPan').setAttribute('aria-pressed', k === 'panama');
     target = bBox(r); t0 = performance.now(); place(0);
   }

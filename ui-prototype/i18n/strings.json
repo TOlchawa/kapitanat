@@ -6809,18 +6809,6 @@
   "de": "Verkehr auf dem Wasser und Kielwasser",
   "u": "g"
  },
- "Po porcie i zatokach pływają inne jednostki: statki handlowe, holowniki, kutry, motorówki i jachty (typy i rozmiary z danych portu). Wyglądają jak statki stojące, ale mają światła burtowe i topowe. Pojawiają się poza kadrem, a gdy ich nie widzisz, znikają.": {
-  "en": "Other vessels sail around the port and the bays: merchant ships, tugs, cutters, motorboats and yachts (types and sizes come from the port data). They look like the static ships, but they have sidelights and masthead lights. They appear outside the frame and disappear when you cannot see them.",
-  "fr": "D'autres navires évoluent dans le port et les baies : navires marchands, remorqueurs, chalutiers, vedettes et yachts (types et tailles issus des données du port). Ils ressemblent aux navires à l'arrêt, mais ils ont des feux de côté et des feux de mât. Ils apparaissent hors du cadre et disparaissent quand vous ne les voyez pas.",
-  "de": "Im Hafen und in den Buchten fahren andere Fahrzeuge: Handelsschiffe, Schlepper, Kutter, Motorboote und Yachten (Typen und Größen stammen aus den Hafendaten). Sie sehen aus wie die liegenden Schiffe, haben aber Seitenlichter und Topplichter. Sie erscheinen außerhalb des Bildausschnitts und verschwinden, wenn du sie nicht siehst.",
-  "u": "g"
- },
- "Omijają Twój statek: zwalniają, ustępują w prawo, a gdy trzeba, stają. Nie są przeszkodą z założenia, ale <b>zderzenie jest możliwe</b> i kończy próbę tak samo jak statek stojący (cofnij o 15 s klawiszem <kbd>B</kbd>). Ruch nie zmienia punktów.": {
-  "en": "They avoid your ship: they slow down, give way to the right and stop when necessary. They are not an obstacle by design, but <b>a collision is possible</b> and ends the attempt just like a static ship (go back 15 s with the <kbd>B</kbd> key). The traffic does not change the points.",
-  "fr": "Ils évitent votre navire : ils ralentissent, cèdent le passage sur la droite et s'arrêtent si nécessaire. Ils ne sont pas un obstacle par conception, mais <b>une collision est possible</b> et met fin à l'essai tout comme un navire à l'arrêt (revenez de 15 s en arrière avec la touche <kbd>B</kbd>). Le trafic ne modifie pas les points.",
-  "de": "Sie weichen deinem Schiff aus: Sie werden langsamer, weichen nach rechts aus und halten bei Bedarf an. Sie sind nicht von vornherein ein Hindernis, aber <b>eine Kollision ist möglich</b> und beendet den Versuch genau wie bei einem liegenden Schiff (mit der Taste <kbd>B</kbd> gehst du 15 s zurück). Der Verkehr ändert die Punkte nicht.",
-  "u": "g"
- },
  "zderzenie jest możliwe": {
   "en": "a collision is possible",
   "fr": "une collision est possible",
@@ -6831,12 +6819,6 @@
   "en": "B",
   "fr": "B",
   "de": "B",
-  "u": "g"
- },
- "Przycisk z falami przy mapie albo <kbd>J</kbd> zmienia ilość ruchu: wyłączony, mały (3 jednostki naraz), średni (5), duży (8). Wybór jest zapamiętany w przeglądarce. Na minimapie jednostek nie ma.": {
-  "en": "The button with waves next to the map, or <kbd>J</kbd>, changes the amount of traffic: off, small (3 vessels at a time), medium (5), large (8). The choice is remembered in the browser. The vessels are not shown on the minimap.",
-  "fr": "Le bouton avec des vagues près de la carte, ou <kbd>J</kbd>, change la quantité de trafic : désactivé, faible (3 navires à la fois), moyen (5), élevé (8). Le choix est mémorisé dans le navigateur. Les navires ne figurent pas sur la minicarte.",
-  "de": "Die Taste mit den Wellen neben der Karte oder <kbd>J</kbd> ändert die Verkehrsmenge: aus, gering (3 Fahrzeuge gleichzeitig), mittel (5), hoch (8). Die Wahl wird im Browser gespeichert. Auf der Minikarte sind die Fahrzeuge nicht zu sehen.",
   "u": "g"
  },
  "J": {
@@ -7691,12 +7673,6 @@
   "de": "Kapitanat: Simulator für Hafenmanöver",
   "u": "l"
  },
- "Kod źródłowy na GitHubie": {
-  "en": "Source code on GitHub",
-  "fr": "Code source sur GitHub",
-  "de": "Quellcode auf GitHub",
-  "u": "l"
- },
  "Kolejne rangi otwierają większe statki, nowe porty, kanały i dalekie rejsy z piratami. Za każdy odblokowany krok gra Ci gratuluje.": {
   "en": "Each next rank opens larger ships, new ports, canals and long voyages with pirates. For every unlocked step the game congratulates you.",
   "fr": "Chaque nouveau grade ouvre de plus grands navires, de nouveaux ports, des canaux et de longs voyages avec des pirates. Pour chaque étape débloquée, le jeu vous félicite.",
@@ -8415,6 +8391,48 @@
   "en": "<p class=\"jm vnote\">🔒 Next kind of voyage: <b>{0}</b>. It unlocks at {1} pts of prestige (level {2}); you still need {3} pts. Until then the board only shows the kinds you already have.</p>",
   "fr": "<p class=\"jm vnote\">🔒 Prochain type de voyage : <b>{0}</b>. Il se débloque à {1} pts de prestige (niveau {2}) ; il vous manque encore {3} pts. D'ici là, le tableau ne propose que les types que vous avez déjà.</p>",
   "de": "<p class=\"jm vnote\">🔒 Nächste Reiseart: <b>{0}</b>. Sie wird bei {1} Pkt. Prestige freigeschaltet (Stufe {2}); es fehlen noch {3} Pkt. Bis dahin zeigt die Tafel nur die Arten, die du schon hast.</p>",
+  "u": "g"
+ },
+ "Zderzenie z małą jednostką: poszła na dno, a Twój statek płynie dalej bez szkód.": {
+  "en": "Collision with a small vessel: it sank, and your ship sails on unharmed.",
+  "fr": "Collision avec une petite unité : elle a coulé et votre navire poursuit sa route sans dommage.",
+  "de": "Zusammenstoß mit einem kleinen Fahrzeug: Es ist gesunken, und Ihr Schiff fährt unbeschädigt weiter.",
+  "u": "g"
+ },
+ "Po porcie i zatokach pływają inne jednostki: statki handlowe, holowniki, kutry, motorówki i jachty (typy i rozmiary z danych portu). Wyglądają jak statki stojące, ale mają światła burtowe i topowe. Pływają cały czas i każda ma swój cel: dobija do nabrzeża albo staje na kotwicy, po postoju odbija i wychodzi z portu, a małe jednostki czasem najpierw krążą po akwenie. Na Twoich oczach nic się nie pojawia ani nie znika: wpływają i wypływają poza kadrem.": {
+  "en": "Other vessels sail around the port and bays: merchant ships, tugs, fishing boats, motorboats and yachts (types and sizes from the port data). They look like the moored ships, but they carry sidelights and masthead lights. They sail all the time and each one has a goal: it berths at a quay or anchors, leaves after its stay and heads out of the port, and small craft sometimes cruise around the area first. Nothing appears or disappears before your eyes: they arrive and depart outside the view.",
+  "fr": "D’autres unités naviguent dans le port et les baies : navires de commerce, remorqueurs, chalutiers, vedettes et yachts (types et tailles tirés des données du port). Elles ressemblent aux navires à quai, mais portent des feux de côté et de mât. Elles naviguent en permanence et chacune a un but : accoster à un quai ou mouiller, puis, après son escale, appareiller et quitter le port ; les petites unités commencent parfois par croiser dans la zone. Rien n’apparaît ni ne disparaît sous vos yeux : elles arrivent et partent hors du cadre.",
+  "de": "Im Hafen und in den Buchten fahren andere Fahrzeuge: Handelsschiffe, Schlepper, Fischkutter, Motorboote und Yachten (Typen und Größen aus den Hafendaten). Sie sehen aus wie die liegenden Schiffe, tragen aber Seiten- und Topplichter. Sie sind ständig unterwegs und haben jeweils ein Ziel: am Kai festmachen oder ankern, nach der Liegezeit ablegen und den Hafen verlassen; kleine Fahrzeuge kreuzen zuerst manchmal durch das Gebiet. Vor Ihren Augen taucht nichts auf und verschwindet nichts: Sie laufen außerhalb des Bildausschnitts ein und aus.",
+  "u": "g"
+ },
+ "Omijają Twój statek: zwalniają, ustępują w prawo, a gdy trzeba, stają. Nie są przeszkodą z założenia, ale <b>zderzenie jest możliwe</b> i kończy próbę tak samo jak statek stojący (cofnij o 15 s klawiszem <kbd>B</kbd>). Wyjątek: jednostka dużo mniejsza od Twojego statku (motorówka, jacht, mały kuter: do 35 m i nie więcej niż 30 % jego długości) go nie niszczy. Idzie na dno, a Ty płyniesz dalej, tak samo jak przez małe łodzie stojące przy nabrzeżu i w marinach. Ruch nie zmienia punktów.": {
+  "en": "They avoid your ship: they slow down, give way to starboard and stop when needed. They are not meant to be obstacles, but <b>a collision is possible</b> and ends the attempt just like a moored ship does (rewind 15 s with <kbd>B</kbd>). Exception: a vessel much smaller than your ship (motorboat, yacht, small fishing boat: up to 35 m and no more than 30 % of its length) does not destroy it. It sinks and you sail on, just as through small boats moored at quays and in marinas. Traffic does not change the score.",
+  "fr": "Elles évitent votre navire : elles ralentissent, cèdent le passage sur tribord et, si nécessaire, s’arrêtent. Elles ne sont pas conçues comme des obstacles, mais <b>une collision est possible</b> et met fin à l’essai comme avec un navire à quai (revenez de 15 s avec <kbd>B</kbd>). Exception : une unité beaucoup plus petite que votre navire (vedette, yacht, petit chalutier : jusqu’à 35 m et au plus 30 % de sa longueur) ne le détruit pas. Elle coule et vous poursuivez votre route, comme à travers les petits bateaux amarrés aux quais et dans les marinas. Le trafic ne change pas les points.",
+  "de": "Sie weichen Ihrem Schiff aus: Sie werden langsamer, weichen nach Steuerbord aus und halten bei Bedarf an. Sie sind nicht als Hindernisse gedacht, aber <b>ein Zusammenstoß ist möglich</b> und beendet den Versuch genau wie bei einem liegenden Schiff (15 s zurückspulen mit <kbd>B</kbd>). Ausnahme: Ein Fahrzeug, das viel kleiner ist als Ihr Schiff (Motorboot, Yacht, kleiner Kutter: bis 35 m und höchstens 30 % seiner Länge), zerstört es nicht. Es sinkt, und Sie fahren weiter, ebenso wie durch kleine Boote, die an Kais und in Yachthäfen liegen. Der Verkehr ändert die Punkte nicht.",
+  "u": "g"
+ },
+ "Przycisk z falami przy mapie albo <kbd>J</kbd> zmienia ilość ruchu: wyłączony, mały (do 5 jednostek w porcie), średni (9), duży (14). Wybór jest zapamiętany w przeglądarce. Na minimapie jednostek nie ma.": {
+  "en": "The button with waves next to the map, or <kbd>J</kbd>, changes the amount of traffic: off, small (up to 5 vessels in the port), medium (9), large (14). The choice is remembered in the browser. Vessels are not shown on the minimap.",
+  "fr": "Le bouton avec les vagues près de la carte, ou <kbd>J</kbd>, change la quantité de trafic : désactivé, faible (jusqu’à 5 unités dans le port), moyen (9), dense (14). Le choix est mémorisé dans le navigateur. Les unités n’apparaissent pas sur la minicarte.",
+  "de": "Die Schaltfläche mit den Wellen neben der Karte oder <kbd>J</kbd> ändert die Verkehrsmenge: aus, gering (bis zu 5 Fahrzeuge im Hafen), mittel (9), hoch (14). Die Auswahl wird im Browser gespeichert. Auf der Minikarte werden Fahrzeuge nicht angezeigt.",
+  "u": "g"
+ },
+ "Statki, które <b>stoją na kotwicy</b> (także jednostki ruchu, gdy staną na kotwicowisku), mają po prawej burcie przy dziobie <b>magentowy znaczek kotwicy</b>, który dotyka kadłuba. Wygląda inaczej na każdym przybliżeniu: z daleka to sama kropka, od kadłuba ok. 12 px ikonka kotwicy (9 px), a z bliska rośnie do 16 px i dalej już nie rośnie ze statkiem. Ikonka stoi zawsze prosto na ekranie, także w widoku z mostka. Statki przy nabrzeżach i łódki w marinach znaczka nie mają.": {
+  "en": "Ships that are <b>at anchor</b> (including traffic vessels once they anchor in the anchorage) have a <b>magenta anchor mark</b> on the starboard side by the bow, touching the hull. It looks different at every zoom: from far away it is just a dot, from about 12 px of hull length it is an anchor icon (9 px), and up close it grows to 16 px and then stops growing with the ship. The icon always stands upright on the screen, also in the bridge view. Ships at quays and boats in marinas have no mark.",
+  "fr": "Les navires <b>au mouillage</b> (y compris les unités du trafic lorsqu’elles mouillent sur la zone de mouillage) portent à tribord, près de l’étrave, un <b>repère d’ancre magenta</b> qui touche la coque. Son aspect change à chaque niveau de zoom : de loin, ce n’est qu’un point ; à partir d’environ 12 px de longueur de coque, c’est une icône d’ancre (9 px) ; de près, elle grandit jusqu’à 16 px, puis ne grossit plus avec le navire. L’icône reste toujours droite à l’écran, y compris dans la vue depuis la passerelle. Les navires à quai et les bateaux des marinas n’ont pas de repère.",
+  "de": "Schiffe, die <b>vor Anker liegen</b> (auch Verkehrseinheiten, sobald sie auf der Ankerposition ankern), tragen an Steuerbord nahe dem Bug ein <b>magentafarbenes Ankersymbol</b>, das den Rumpf berührt. Es sieht bei jedem Zoom anders aus: Von weitem ist es nur ein Punkt, ab etwa 12 px Rumpflänge ein Anker-Symbol (9 px), und aus der Nähe wächst es auf 16 px und wird dann nicht mehr mit dem Schiff größer. Das Symbol steht auf dem Bildschirm immer aufrecht, auch in der Brückenansicht. Schiffe an Kais und Boote in Marinas haben kein Symbol.",
+  "u": "g"
+ },
+ "stoją na kotwicy": {
+  "en": "at anchor",
+  "fr": "au mouillage",
+  "de": "vor Anker liegen",
+  "u": "g"
+ },
+ "magentowy znaczek kotwicy": {
+  "en": "magenta anchor mark",
+  "fr": "repère d’ancre magenta",
+  "de": "magentafarbenes Ankersymbol",
   "u": "g"
  }
 }

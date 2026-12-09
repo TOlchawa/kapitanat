@@ -120,12 +120,12 @@ const rev = await E(() => {
   K.VESSELS.cw = [['motorowka', s0.x + cx, s0.y + ship.B / 2 - 0.4, 90, 8, 2.8, 0, 1]];
   P.ready = false; P.V = null; P.vh = null; K.setPort('cw');
   const before = hullPts(s0).some(([a, b]) => K.landKind(a, b) === K.K_VESSEL);   // czy któryś punkt kadłuba leży w łodzi? (nie powinien)
-  const hit = K.detectContact(ship, s0);
+  const crush = new Set(), hit = K.detectContact(ship, s0, crush);       // łódź 8 m jest dużo mniejsza niż panamax: odwrotny test ją znajduje, ale nie jest przeszkodą (trafia do zbioru zatopionych)
   const insideBoat = hullPts(s0);
   K.VESSELS.cw = []; P.ready = false; P.V = null; P.vh = null; K.setPort('cw');
-  return { gap, pointInBoat: before, kind: hit ? hit.kind : null, angle: hit ? +hit.angle.toFixed(1) : null };
+  return { gap, pointInBoat: before, kind: hit ? hit.kind : null, crushN: crush.size, angle: hit ? +hit.angle.toFixed(1) : null };
 });
-ok(!rev.err && rev.pointInBoat === false && rev.kind === 'vessel', 'łódź między punktami kontaktu panamaxa (odstęp ' + (rev.gap ? rev.gap.map((x) => x.toFixed(0)).join('…') : '?') + ' m) wykrywa odwrotny test', JSON.stringify(rev));
+ok(!rev.err && rev.pointInBoat === false && rev.crushN === 1 && rev.kind === null, 'łódź między punktami kontaktu panamaxa (odstęp ' + (rev.gap ? rev.gap.map((x) => x.toFixed(0)).join('…') : '?') + ' m) wykrywa odwrotny test, ale jako dużo mniejsza nie niszczy statku (kontakt bez kolizji, łódź w zbiorze zatopionych)', JSON.stringify(rev));
 
 // ---------- 5. efekt brzegu i wiatr nie zależą od statków stojących ----------
 const wind = await E(() => {

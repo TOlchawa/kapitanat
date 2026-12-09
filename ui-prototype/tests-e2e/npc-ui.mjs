@@ -1,5 +1,6 @@
 // Ruch na wodzie: jednostki NPC (statki, holowniki, kutry, motorówki, jachty) i ślady piany (2026-12-03).
-// Sprawdza: silnik (brak wjazdów na ląd i statki stojące, brak nakładania się NPC, odstęp od stojącego gracza, wydajność kroku), spawn tylko poza kadrem i z limitem naraz,
+// Sprawdza: silnik (świat zaludniony od startu, jednostki z celami: cumowanie i wyjście z portu, nic nie pojawia się ani nie znika w kadrze, brak wjazdów na ląd i statki stojące,
+// brak nakładania się NPC, odstęp od stojącego gracza, wydajność kroku, limit naraz),
 // twardą kolizję z NPC (baner, koniec próby), cofanie czasu (NPC wracają do stanu z migawki), niezależność toru statku gracza od NPC (punktacja liczy się z dziennika nastaw),
 // zasięg śladu zależny od zoomu (znika z dużej odległości, w pikselach), wygląd normalny i uproszczony (sylwetki i światła), przełączniki J i L (zapamiętanie, ukrywanie w trybie samej mapy),
 // układ przycisków na telefonie 360×654 i 704×285.
@@ -13,42 +14,52 @@ const noise = (l) => /GL Driver|GPU stall|Failed to load resource|willReadFreque
 // ---------- 1. silnik: symulacja kilku portów ----------
 {
   const { browser, page, logs } = await open({ w: 1440, h: 900, world: true });
+  let mooredAll = 0;
   for (const port of ['gdy', 'ham', 'rtm', 'nyc']) {
     const r = await page.evaluate(async ([port, secs]) => {
       const K = window.__kap;
+      K.NPC.seed = 0x2468ace | 0;                                                // ten sam los przy każdym uruchomieniu testu
       K.setPort(port); K.app.scen = 0; K.app.shipKey = 'kuter'; K.app.loading = 'ballast'; K.loadScenario(); K.closeWorld();
-      K.NPC.rng = 0x2468ace | 0; K.app.s.u = 0; K.setNu(0); K.app.timeScale = 10; K.app.paused = false;
-      let maxN = 0, minGap = 1e9, ground = 0, over = 0, hits = 0, frames = 0, worst = 0, seenFirst = null, inView = 0;
+      K.app.s.u = 0; K.setNu(0); K.app.timeScale = 10; K.app.paused = false; if (K.view) K.view.fitT = performance.now() - 5000;
+      const n0 = K.NPC.list.length, moored0 = K.NPC.list.filter((q) => q.mode === 'moor').length, faded0 = K.NPC.list.filter((q) => q.a < 0.99).length;
+      let maxN = 0, minGap = 1e9, ground = 0, over = 0, hits = 0, frames = 0, worst = 0, popIn = 0, popOut = 0, fadeView = 0;
+      const prev = new Map(K.NPC.list.map((q) => [q.id, { x: q.x, y: q.y, L: q.L, fo: q.fo }]));
       for (let i = 0; i < secs * 10 / 6; i++) {
         const a = performance.now(); K.app.contact = null; K.advance(0.1); worst = Math.max(worst, performance.now() - a); frames++;
         const L = K.NPC.list; maxN = Math.max(maxN, L.filter((q) => !q.fo).length);
+        const now = new Set(L.map((q) => q.id));
+        for (const q of L) if (!prev.has(q.id) && K.npcSeen(q.x, q.y, q.L)) popIn++;               // nowa jednostka od razu w kadrze = „pojawiła się z nikąd”
+        for (const [id, o] of prev) if (!now.has(id)) { if (K.npcSeen(o.x, o.y, -50)) { if (o.fo) fadeView++; else popOut++; } }   // zniknięcie w kadrze (środek jednostki w okręgu opisanym na kadrze; bez wyblaknięcia)
+        prev.clear(); for (const q of L) prev.set(q.id, { x: q.x, y: q.y, L: q.L, fo: q.fo });
         for (const q of L) {
           const c = Math.cos(q.psi), s = Math.sin(q.psi);
           for (const [bx, by] of [[0, 0], [q.L * 0.5, 0], [-q.L * 0.5, 0], [0, q.B * 0.5], [0, -q.B * 0.5]]) { if (K.landKind(q.x + bx * c - by * s, q.y + bx * s + by * c)) { ground++; break; } }
           minGap = Math.min(minGap, Math.hypot(q.x - K.app.s.x, q.y - K.app.s.y) - (q.L + K.app.ship.L) / 2);
-          if (q.a > 0.5 && K.npcSeen(q.x, q.y, q.L)) inView++;
         }
-        for (let a2 = 0; a2 < L.length; a2++) for (let b = a2 + 1; b < L.length; b++) { const A = L[a2], B = L[b]; if (Math.hypot(A.x - B.x, A.y - B.y) < 0.4 * (A.L + B.L)) { over++; break; } }
+        const hp = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.5, 0.4], [-0.5, 0.4], [0.5, -0.4], [-0.5, -0.4]];
+        const inside = (P, Q) => { const c = Math.cos(P.psi), s = Math.sin(P.psi); for (const [fx, fy] of hp) { const bx = fx * P.L * 0.9, by = fy * P.B * 0.8, n = P.x + bx * c - by * s, e = P.y + bx * s + by * c, dn = n - Q.x, de = e - Q.y, qx = dn * Math.cos(Q.psi) + de * Math.sin(Q.psi), qy = -dn * Math.sin(Q.psi) + de * Math.cos(Q.psi); if (Math.abs(qx) < Q.L / 2 && Math.abs(qy) < Q.B / 2) return true; } return false; };
+        let ov1 = false; for (let a2 = 0; a2 < L.length && !ov1; a2++) for (let b = a2 + 1; b < L.length; b++) { const A = L[a2], B = L[b]; if (Math.hypot(A.x - B.x, A.y - B.y) < 0.5 * (A.L + B.L) + 5 && (inside(A, B) || inside(B, A))) { ov1 = true; break; } }       // kadłuby (prostokąty) nachodzą na siebie
+        if (ov1) over++;
         if (K.npcHit(K.app.ship, K.app.s)) hits++;
       }
-      return { maxN, minGap: Math.round(minGap), ground, over, hits, frames, worst: +worst.toFixed(1), spawn: K.NPC.stat.spawn, stuck: K.NPC.stat.stuck, inView };
-    }, [port, 600]);
+      return { n0, moored0, faded0, maxN, minGap: Math.round(minGap), ground, over, hits, frames, worst: +worst.toFixed(1), spawn: K.NPC.stat.spawn, dock: K.NPC.stat.dock, depart: K.NPC.stat.depart, stuck: K.NPC.stat.stuck, popIn, popOut, fadeView };
+    }, [port, 900]);
     console.log(port, JSON.stringify(r));
-    ok(r.spawn >= 4, `${port}: w 10 minutach pojawiło się co najmniej 4 jednostki (${r.spawn})`);
-    ok(r.maxN <= 5, `${port}: naraz nie więcej niż 5 jednostek w ustawieniu średnim (${r.maxN})`);
+    ok(r.n0 >= 5 && r.faded0 === 0, `${port}: świat jest zaludniony od wczytania (${r.n0} jednostek, żadna nie wyłania się stopniowo)`);
+    ok(r.n0 - r.moored0 >= 1, `${port}: na starcie część płynie (${r.n0 - r.moored0}), a ${r.moored0} stoi przy nabrzeżu lub na kotwicy`);
+    mooredAll += r.moored0;
+    ok(r.maxN <= 9, `${port}: naraz nie więcej niż 9 jednostek w ustawieniu średnim (${r.maxN})`);
+    ok(r.dock + r.depart >= 2, `${port}: jednostki mają cele: w 15 minutach ${r.dock} zacumowań i ${r.depart} wyjść z portu`);
+    ok(r.popIn === 0 && r.popOut === 0 && r.fadeView <= 1, `${port}: nic nie pojawia się ani nie znika w kadrze (z nikąd ${r.popIn}, w nic ${r.popOut}, wyblaknięć w kadrze ${r.fadeView})`);
     ok(r.ground === 0, `${port}: żadna jednostka nie wjechała na ląd ani statek stojący (${r.ground} klatek)`);
-    ok(r.over <= r.frames * 0.01, `${port}: jednostki prawie się nie nakładają (${r.over} z ${r.frames} klatek)`);
+    ok(r.over <= r.frames * 0.04, `${port}: kadłuby jednostek rzadko nachodzą na siebie (drobne łódki mijają duże statki tuż przy burcie) (${r.over} z ${r.frames} klatek)`);
     ok(r.hits === 0 && r.minGap > 5, `${port}: stojący gracz nie został uderzony, najmniejszy odstęp ${r.minGap} m`);
     ok(r.worst < 80, `${port}: najdłuższy krok symulacji z NPC ${r.worst} ms (limit 80)`);
   }
-  // pojawianie się poza kadrem: w chwili spawnu żadna nowa jednostka nie jest w kadrze
-  const sp = await page.evaluate(async () => {
-    const K = window.__kap; K.setPort('gdy'); K.app.scen = 0; K.loadScenario(); K.NPC.rng = 0x1357 | 0; K.app.paused = false; K.app.s.u = 0; K.setNu(0); K.app.timeScale = 10;
-    const seen = new Set(); let inView = 0;
-    for (let i = 0; i < 400; i++) { K.advance(0.1); for (const q of K.NPC.list) if (!seen.has(q.id)) { seen.add(q.id); if (K.npcSeen(q.x, q.y, q.L)) inView++; } }
-    return { n: seen.size, inView };
-  });
-  ok(sp.n >= 3 && sp.inView === 0, `nowe jednostki pojawiają się poza kadrem (${sp.n} pojawień, ${sp.inView} w kadrze)`);
+  ok(mooredAll >= 3, `w czterech portach na starcie stoi łącznie ${mooredAll} jednostek przy nabrzeżu lub na kotwicy`);
+  // początek: przy większym ruchu świat ma więcej jednostek, a po wyłączeniu nic nie zostaje
+  const dn = await page.evaluate(() => { const K = window.__kap, out = {}; K.NPC.seed = 5; K.setPort('gdy'); K.app.scen = 0; K.loadScenario(); K.closeWorld(); for (const d of [1, 2, 3]) { K.setTraffic(d, false); out[d] = K.NPC.list.filter((q) => !q.fo).length; } return out; });
+  ok(dn[1] >= 2 && dn[1] < dn[2] && dn[2] <= dn[3] && dn[3] <= 14, `ilość ruchu: mały ${dn[1]}, średni ${dn[2]}, duży ${dn[3]} jednostek (do 14)`, JSON.stringify(dn));
   // brak ruchu w basenie ćwiczebnym i na morzu
   for (const port of ['cw', 'sea']) {
     const n = await page.evaluate(async (port) => { const K = window.__kap; K.setPort(port); K.app.scen = 0; K.loadScenario(); K.app.paused = false; K.app.timeScale = 10; for (let i = 0; i < 200; i++) K.advance(0.1); return K.NPC.list.length; }, port);
@@ -82,10 +93,10 @@ const noise = (l) => /GL Driver|GPU stall|Failed to load resource|willReadFreque
   });
   ok(col.kind === 'vessel' && col.mover, 'npcHit: kolizja z jednostką w ruchu (kind vessel, mover)');
   ok(col.ended === 'on' && !col.hidden && /Kolizja z inną jednostką/.test(col.banner), 'twarda kolizja z NPC kończy próbę i pokazuje baner „Kolizja z inną jednostką”', col.banner.slice(0, 80));
-  // 2b. cofanie czasu: jednostki wracają do stanu z migawki
-  await prep();
+  // 2b. cofanie czasu: jednostki wracają do stanu z migawki (świat zaludniony od wczytania, z dobiciami i wyjściami w trakcie)
   const rw = await page.evaluate(() => {
-    const K = window.__kap; K.NPC.manual = false; K.NPC.rng = 0x777 | 0; K.app.s.u = 0; K.setNu(0); K.app.timeScale = 10;
+    const K = window.__kap; K.NPC.manual = false; K.NPC.seed = 0x777 | 0; K.setPort('gdy'); K.app.scen = 0; K.app.shipKey = 'kuter'; K.app.loading = 'ballast'; K.loadScenario(); K.closeWorld();
+    K.NPC.manual = false; K.app.paused = false; K.app.contact = null; K.app.s.u = 0; K.setNu(0); K.app.timeScale = 10; if (K.view) K.view.fitT = performance.now() - 5000;
     const rec = new Map();
     const take = () => rec.set(Math.round(K.app.s.t), K.NPC.list.map((q) => [q.id, q.x, q.y, q.psi]));
     for (let i = 0; i < 100; i++) { K.app.contact = null; K.advance(0.1); take(); }
@@ -100,6 +111,7 @@ const noise = (l) => /GL Driver|GPU stall|Failed to load resource|willReadFreque
     const replay = cmp(K.NPC.list.map((q) => [q.id, q.x, q.y]), before);
     return { t1: Math.round(t1), t2: Math.round(t2), n1, n2: after.length, same: maxd < 999, maxd: +maxd.toFixed(2), replay: +replay.toFixed(1), tail: K.NPC.list.length };
   });
+  ok(rw.n1 >= 5, `w chwili cofania na wodzie jest ruch (${rw.n1} jednostek)`);
   ok(rw.t2 <= rw.t1 - 14, `Cofnij 15 s cofa zegar (${rw.t1} → ${rw.t2} s)`);
   ok(rw.same && rw.maxd < 0.01, `po cofnięciu jednostki są dokładnie tam, gdzie były w migawce (${rw.n2} jednostek, przesunięcie ${rw.maxd} m)`);
   ok(rw.replay < 6, `ponowny bieg po cofnięciu daje ten sam ruch jednostek (rozbieżność ${rw.replay} m po 15 s)`);
@@ -163,7 +175,7 @@ const noise = (l) => /GL Driver|GPU stall|Failed to load resource|willReadFreque
     await page.evaluate((simple) => {
       const K = window.__kap, A = K.app;
       K.setPort('gdy'); A.scen = 0; A.shipKey = 'holownik'; A.loading = 'ballast'; K.loadScenario(); K.closeWorld();
-      K.NPC.manual = true; K.NPC.list.length = 0; K.setTrafficLook(simple, false); K.setHeadUp(false, false); K.view.hu = 0;
+      K.NPC.manual = true; K.NPC.list.length = 0; for (const w of [...K.WAKE.all]) if (w !== A.wk) K.WAKE.all.delete(w); K.setTrafficLook(simple, false); K.setHeadUp(false, false); K.view.hu = 0;
       A.timeScale = 10; A.paused = false; A.windSpd = 0; K.setNu(0.6);
       const s = A.s, c = Math.cos(s.psi), sn = Math.sin(s.psi);
       // NPC płynie równolegle po prawej burcie, 60 m od gracza, od 40 s

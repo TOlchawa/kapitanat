@@ -256,6 +256,20 @@ ul{padding:0;list-style:none}
 .pipe+p{margin-top:1.2rem;font-size:.92rem;color:#a9c4cc}
 .pipe+p a{color:var(--amber2);font-weight:600}
 @media (max-width:860px){.film-grid{grid-template-columns:1fr}.pipe li.on{transform:none}}
+.upgrade{margin-top:clamp(48px,7vw,90px);display:grid;grid-template-columns:1fr auto;gap:clamp(26px,5vw,64px);align-items:center;padding:clamp(22px,3.4vw,40px);border-radius:24px;border:1px solid rgba(120,200,225,.16);background:linear-gradient(135deg,rgba(7,38,51,.72),rgba(4,20,27,.45))}
+.upgrade h3{font-family:var(--cond);font-weight:700;font-size:clamp(1.8rem,3.6vw,2.5rem);line-height:1.08;letter-spacing:.01em;margin:.3em 0 .55em}
+.upgrade-txt p:not(.eyebrow){color:#a9c4cc;max-width:36em}
+.upgrade-txt p+p{margin-top:.8em}
+.upgrade-note{font-size:.9rem;color:var(--mutedD)!important;border-left:3px solid var(--amber);padding-left:12px}
+.pair{--pw:min(190px,34vw);display:flex;align-items:flex-start;justify-content:center;gap:clamp(8px,2vw,22px)}
+.pair figure{margin:0;text-align:center}
+.pair .phone{width:var(--pw);border-width:7px;border-radius:28px;box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1.5px #2a4452}
+.pair .phone img{border-radius:20px}
+.pair figcaption{margin-top:12px;font-size:.82rem;color:var(--mutedD);line-height:1.25}
+.pair figure:last-child figcaption{color:var(--amber2);font-weight:600}
+.pair-arrow{width:34px;height:34px;flex:none;color:var(--amber);margin-top:calc(var(--pw)*.85 - 17px)}
+@media (max-width:860px){.upgrade{grid-template-columns:1fr}.pair{--pw:min(210px,38vw)}}
+@media (max-width:420px){.pair-arrow{width:22px;height:22px;margin-top:calc(var(--pw)*.85 - 11px)}}
 
 /* ---------- technika ---------- */
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:3rem}
@@ -490,6 +504,25 @@ footer p{max-width:46em}
         <p>Szczegóły, ustawienia i przykładowa paczka: <a href="https://github.com/TOlchawa/kapitanat/blob/main/docs/eksport-do-filmu.md" rel="noopener">opis eksportu do filmu</a>.</p>
       </div>
     </div>
+    <aside class="upgrade rv" id="realizm" aria-labelledby="realizmH">
+      <div class="upgrade-txt">
+        <p class="eyebrow">Na marginesie</p>
+        <h3 id="realizmH">Film zawsze można ulepszyć do bardziej realistycznego</h3>
+        <p>Film z gry jest prosty, bo pokazuje wprost to, co policzyła fizyka. Jeśli masz ochotę, potraktuj go jak szkic: ten sam manewr możesz puścić przez model wideo, a wtedy statek dostaje prawdziwe fale, światło i port. To tylko dodatek, do samej gry niczego nie potrzebujesz.</p>
+        <p class="upgrade-note">Obok przykład takiego kadru. To przykład, a nie obietnica: wynik zależy od modelu i jego ustawień.</p>
+      </div>
+      <div class="pair">
+        <figure>
+          <div class="phone"><img src="assets/poster.jpg" width="480" height="832" loading="lazy" decoding="async" alt="Kadr z gry: statek kontenerowy w porcie, widok z góry, uproszczona grafika"></div>
+          <figcaption>Z gry</figcaption>
+        </figure>
+        <svg class="pair-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <figure>
+          <div class="phone"><img src="assets/realizm.webp" width="560" height="974" loading="lazy" decoding="async" alt="Przykład realistycznego kadru: kontenerowiec z czerwonym kadłubem i kolorowymi kontenerami wypływa z portu, widok z lotu ptaka na morze ze śladem piany"></div>
+          <figcaption>Przykład realistycznej wersji</figcaption>
+        </figure>
+      </div>
+    </aside>
   </div>
 </section>
 

@@ -125,6 +125,13 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
   const steps = await page.$$eval('#pipe li', (l) => l.length); ok(steps === 5, '5 kroków od manewru do filmu');
   await page.waitForTimeout(3000); const act = await page.$$eval('#pipe li', (l) => l.findIndex((x) => x.classList.contains('on'))); ok(act >= 0, 'film: podświetla się kolejne kroki (aktywny ' + (act + 1) + ')');
 
+  // 6b. niezobowiązująca wzmianka o realistyczniejszej wersji filmu (dwa kadry obok siebie)
+  await page.evaluate(() => document.getElementById('realizm').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1200);
+  const rz = await page.$eval('#realizm', (e) => ({ h: e.querySelector('h3').textContent, imgs: [...e.querySelectorAll('img')].map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0, alt: i.alt.length, lazy: i.loading })), vis: getComputedStyle(e).opacity }));
+  ok(/ulepszy.* do bardziej realistycznego/.test(rz.h) && rz.vis === '1', 'film: wzmianka „można ulepszyć do bardziej realistycznego” jest w sekcji i widoczna');
+  ok(rz.imgs.length === 2 && rz.imgs[0].src === 'assets/poster.jpg' && rz.imgs[1].src === 'assets/realizm.webp' && rz.imgs.every((i) => i.ok && i.alt > 20 && i.lazy === 'lazy'), 'film: obok siebie kadr z gry i przykład realistyczny (wczytane, z opisami, leniwie)', JSON.stringify(rz.imgs));
+  const rzSize = fs.statSync(path.join(DIST, 'assets/realizm.webp')).size; ok(rzSize < 160 * 1024, 'realizm.webp jest lekki (< 160 KB): ' + (rzSize / 1024).toFixed(0) + ' KB');
+
   // 7. odnośniki i obrazy
   const anchors = await page.$$eval('a[href^="#"]', (as) => as.map((a) => a.getAttribute('href')).filter((h) => h.length > 1 && !document.querySelector(h)));
   ok(anchors.length === 0, 'wszystkie odnośniki #sekcja wskazują istniejące sekcje', anchors.join(','));

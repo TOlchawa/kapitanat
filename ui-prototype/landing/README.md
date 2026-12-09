@@ -7,7 +7,7 @@ Zwykły HTML, CSS i JavaScript bez bibliotek i bez budowania po stronie przeglą
 
 - `index.template.html`: cała strona (style i skrypty w środku); znaczniki `{{…}}` podstawia `build.mjs`.
 - `build.mjs`: składa stronę; dane bierze z modułów gry, więc strona pokazuje to samo co gra: sylwetki 13 statków z `art.mjs` (w skali długości z `sim.mjs`), lądy z `world/world-land.json` (uproszczone Douglasem–Peuckerem do ok. 50 KB), szlaki Gdynia → Singapur i Nowy Jork → Los Angeles z `lanePath` (`voyages.mjs`), porty z `ports.json`, rangi z `prestige.mjs`.
-- `assets/`: `film.mp4` (Pireus, Panamax, ×30; 480×832, 13,8 s, H.264 yuv420p z faststart, 336 KB po przekodowaniu z 1,3 MB), `poster.jpg`, zrzuty gry w WebP (`swiat`, `most`, `telefon`, `gratulacje`, `holownik-2d`, `holownik-3d`, `powtorka`, `eksport`).
+- `assets/`: `film.mp4` (Pireus, Panamax, ×30; 480×832, 13,8 s, H.264 yuv420p z faststart, 336 KB po przekodowaniu z 1,3 MB), `poster.jpg`, zrzuty gry w WebP (`swiat`, `most`, `telefon`, `gratulacje`, `holownik-2d`, `holownik-3d`, `powtorka`, `eksport`) oraz `realizm.webp` (przykładowy realistyczny kadr dostarczony przez użytkowniczkę, 560×974, 73 KB; pokazany w ramce „Na marginesie” pod filmem).
 - `landing.test.mjs`: test przeglądarkowy (Playwright), ok. 60 sprawdzeń.
 
 ## Budowanie i test
@@ -26,10 +26,10 @@ Folder `../site/start/` jest gotowym drzewem do wdrożenia: strona startowa w `i
 
 Hero z miniaturą symulatora (model Nomoto: bezwładność, ster z ograniczeniem prędkości, kontury predykcji 30/60/90 s, tempo ×30; statek skręca w stronę kursora lub dotyku), przycisk START,
 cztery kroki gry, „Czy wiesz?” (droga hamowania VLCC ≈ 5 km wg modelu), pokaz siedmiu możliwości (zakładki, samoczynnie co 9 s, strzałki i Home/End), 13 statków w skali długości
-(przeciąganie), 12 rang, animowana mapa rejsów (kadr przybliża się do trasy, kanał, strefy piratów), film z kroków eksportu powtórki, uczciwe ograniczenia, drugi START.
+(przeciąganie), 12 rang, animowana mapa rejsów (kadr przybliża się do trasy, kanał, strefy piratów), film z kroków eksportu powtórki z niezobowiązującą ramką „Film zawsze można ulepszyć do bardziej realistycznego” (kadr z gry obok przykładu realistycznego), uczciwe ograniczenia, drugi START.
 Respektuje `prefers-reduced-motion` (hero to nieruchomy kadr, brak pulsowania, trasa od razu cała); film ładuje się dopiero po zbliżeniu i gra tylko w widoku.
 
 ## Dopisywanie
 
 Nowa możliwość: kolejna para `<button class="tab">` + `<div class="panel">` w `#show` (indeksy `t0…`, `p0…` muszą być kolejne), zrzut do `assets/`. Nowy statek: wpis w `SHIPS` w `build.mjs` (klucz z `art.mjs`, nazwa, długość z `sim.mjs`).
-Nowy film: podmień `assets/film.mp4` i `poster.jpg` (`ffmpeg -vf "scale=in_range=full:out_range=limited,format=yuv420p" -c:v libx264 -crf 24 -preset veryslow -movflags +faststart -an`).
+Inny przykład realistyczny: podmień `assets/realizm.webp` (ok. 560 px szerokości, stosunek jak w filmie 480×832; `Image.resize` + zapis WebP q72). Nowy film: podmień `assets/film.mp4` i `poster.jpg` (`ffmpeg -vf "scale=in_range=full:out_range=limited,format=yuv420p" -c:v libx264 -crf 24 -preset veryslow -movflags +faststart -an`).

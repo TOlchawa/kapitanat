@@ -1084,7 +1084,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
     <h4>Ruch na wodzie i ślady</h4>
     <ul>
       <li>Po porcie i zatokach pływają inne jednostki: statki handlowe, holowniki, kutry, motorówki i jachty (typy i rozmiary z danych portu). Wyglądają jak statki stojące, ale mają światła burtowe i topowe. Pływają cały czas i każda ma swój cel: dobija do nabrzeża albo staje na kotwicy, po postoju odbija i wychodzi z portu, a małe jednostki czasem najpierw krążą po akwenie. Na Twoich oczach nic się nie pojawia ani nie znika: wpływają i wypływają poza kadrem.</li>
-      <li>Statki, które <b>stoją na kotwicy</b> (także jednostki ruchu, gdy staną na kotwicowisku), mają po prawej burcie przy dziobie <b>magentowy znaczek kotwicy</b>, który dotyka kadłuba. Wygląda inaczej na każdym przybliżeniu: z daleka to sama kropka, od kadłuba ok. 12 px ikonka kotwicy (9 px), a z bliska rośnie do 16 px i dalej już nie rośnie ze statkiem. Ikonka stoi zawsze prosto na ekranie, także w widoku z mostka. Statki przy nabrzeżach i łódki w marinach znaczka nie mają.</li>
+      <li>Statki, które <b>stoją na kotwicy</b> (także jednostki ruchu, gdy staną na kotwicowisku), mają za rufą, na osi statku, <b>morski znaczek kotwicy</b> (w kolorze morskiego błękitu interfejsu), który dotyka kadłuba. Wygląda inaczej na każdym przybliżeniu: z daleka to sama kropka, od kadłuba ok. 12 px ikonka kotwicy (9 px), a z bliska rośnie do 16 px i dalej już nie rośnie ze statkiem. Ikonka stoi zawsze prosto na ekranie, także w widoku z mostka. Statki przy nabrzeżach i łódki w marinach znaczka nie mają.</li>
       <li>Omijają Twój statek: zwalniają, ustępują w prawo, a gdy trzeba, stają. Nie są przeszkodą z założenia, ale <b>zderzenie jest możliwe</b> i kończy próbę tak samo jak statek stojący (cofnij o 15 s klawiszem <kbd>B</kbd>). Wyjątek: jednostka dużo mniejsza od Twojego statku (motorówka, jacht, mały kuter: do 35 m i nie więcej niż 30 % jego długości) go nie niszczy. Idzie na dno, a Ty płyniesz dalej, tak samo jak przez małe łodzie stojące przy nabrzeżu i w marinach. Ruch nie zmienia punktów.</li>
       <li>Przycisk z falami przy mapie albo <kbd>J</kbd> zmienia ilość ruchu: wyłączony, mały (do 5 jednostek w porcie), średni (9), duży (14). Wybór jest zapamiętany w przeglądarce. Na minimapie jednostek nie ma.</li>
       <li>Drugi przycisk (kadłub z kreskami) albo <kbd>L</kbd> przełącza wygląd jednostek: <b>normalny</b> (jak statki stojące: nadbudówki, kontenery, pasy pokładu) albo <b>uproszczony</b> (jednolite sylwetki w kolorze tekstu i światła burtowe; mniej szczegółów, mniej rysowania). Ślady są w obu wyglądach. Wygląd statku gracza i statków stojących się nie zmienia.</li>
@@ -3682,50 +3682,50 @@ function vesselDc(v) {                                              // dekoracje
   });
   return v.dc;
 }
-/* Znacznik kotwicy przy statku, który stoi na kotwicy (wybór użytkownika 2026-12-09 spośród czterech wariantów: A „ikonka obok dziobu”, ale styka się z kadłubem i jest w kolorze magenta).
+/* Znacznik kotwicy przy statku, który stoi na kotwicy (wybór użytkownika 2026-12-09: wariant A „ikonka przy statku”, styka się z kadłubem; 2026-12-10: w kolorze morskim, za statkiem od strony rufy).
    Wygląd zależy od zoomu (rozmiary w pikselach ekranu, nie rosną ze statkiem): kadłub poniżej 4 px bez znacznika, potem sama kropka (3 px), od kadłuba 12 px ikonka kotwicy 9 px,
-   a z bliska ikonka rośnie do 16 px (od kadłuba 120 px). Leży po prawej burcie przy dziobie i dotyka kadłuba; ikonka jest zawsze prosto na ekranie (też w widoku z mostka),
-   więc jej położenie liczy się z okręgu opisanego na ikonie, a nie z prostokąta (po obrocie kamery też styka się z kadłubem). Statki stojące: place === 2; NPC: cumujące na kotwicowisku. */
+   a z bliska ikonka rośnie do 16 px (od kadłuba 120 px). Leży za rufą na osi statku i dotyka kadłuba; ikonka jest zawsze prosto na ekranie (też w widoku z mostka),
+   więc jej położenie liczy się z punktów samej ikony (po obrocie kamery też styka się z rufą). Statki stojące: place === 2; NPC: cumujące na kotwicowisku. */
 const ANCH = (() => {
   const qb = (a, c, b, n) => { const o = []; for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; o.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } return o; };   // krzywa kwadratowa
   const arms = [[4, 14.5], ...qb([4, 14.5], [4.5, 21], [12, 21], 6), ...qb([12, 21], [19.5, 21], [20, 14.5], 6)];
   return { ring: [12, 4.5, 2.5], lines: [[[12, 7], [12, 21]], [[7.5, 10.5], [16.5, 10.5]], arms, [[2.2, 16.3], [4, 14.3], [6, 16.3]], [[18, 16.3], [20, 14.3], [21.8, 16.3]]] };   // siatka 24 × 24 jak ikona portu
 })();
 const ANCH_R = 0.45;                                              // promień okręgu opisanego na ikonie w jej bokach (najdalszy punkt: końcówka kotwicy)
-const anchColor = () => (isDarkSea() ? 0xff5bd8 : 0xc2008a);      // magenta: ciemniejsza na jasnym morzu, jaśniejsza na ciemnym
-function hullHalfW(ol, x) {                                       // półszerokość kadłuba po prawej burcie w przekroju x (układ statku: x do przodu)
-  let m = 0;
-  for (let i = 0, n = ol.length; i < n; i++) { const a = ol[i], b = ol[(i + 1) % n]; if ((a[0] - x) * (b[0] - x) > 0) continue; const dx = b[0] - a[0], y = dx ? a[1] + (b[1] - a[1]) * (x - a[0]) / dx : Math.max(a[1], b[1]); if (y > m) m = y; }
+const anchColor = () => pal.accent;                               // morski błękit interfejsu: ciemny na jasnym morzu (#0a6987), jasny na ciemnym (#4cc3e3)
+function hullRear(ol, y) {                                        // najdalej wysunięty do tyłu punkt kadłuba w przekroju bocznym y (układ statku: y na prawą burtę), 1e9 gdy kadłub tam nie sięga
+  let m = 1e9;
+  for (let i = 0, n = ol.length; i < n; i++) { const a = ol[i], b = ol[(i + 1) % n]; if ((a[1] - y) * (b[1] - y) > 0) continue; const dy = b[1] - a[1], x = dy ? a[0] + (b[0] - a[0]) * (y - a[1]) / dy : Math.min(a[0], b[0]); if (x < m) m = x; }
   return m;
 }
-function hullSideMax(ol, x0, x1) { let m = Math.max(hullHalfW(ol, x0), hullHalfW(ol, x1)); for (let i = 0; i < ol.length; i++) { const p = ol[i]; if (p[0] >= x0 && p[0] <= x1 && p[1] > m) m = p[1]; } return m; }
-// Środek kropki o promieniu r [m] w układzie statku: przy dziobie, na prawej burcie, okręgiem stycznym do kadłuba
+// Środek kropki o promieniu r [m] w układzie statku: na osi, tuż za rufą (styczna do kadłuba)
 function anchorSpot(ol, L, r, ov) {
-  const bx = Math.max(-0.3 * L, 0.5 * L - 0.8 * r);
-  return { bx, by: hullSideMax(ol, bx - r, Math.min(bx + r, 0.5 * L)) + r - ov };
+  const rear = hullRear(ol, 0);
+  return { bx: (rear < 1e8 ? rear : -0.5 * L) - r + ov, by: 0 };
 }
 // s: statek w układzie świata (x, y, psi), ol: obrys w układzie statku, sz: długość kadłuba na ekranie [px], al: nieprzezroczystość całości
 function anchorMark(g, s, ol, L, sz, al) {
   const a0 = smooth01(3.5, 7, sz) * al; if (a0 < 0.02 || !ol) return;
   const px = view.px, col = anchColor(), halo = isDarkSea() ? 0x04121a : 0xffffff, k = smooth01(10, 14, sz);   // k: 0 = kropka, 1 = ikonka
-  if (k < 0.98) {                                                 // z daleka: kropka 3 px przy dziobie
+  if (k < 0.98) {                                                 // z daleka: kropka 3 px za rufą
     const r = 1.7 * px, c = anchorSpot(ol, L, r, 0.3 * r), P = bw(s, c.bx, c.by), a = a0 * (1 - k);
     g.fillStyle(halo, 0.5 * a); g.fillCircle(P.x, P.y, r + 0.8 * px); g.fillStyle(col, a); g.fillCircle(P.x, P.y, r);
   }
   if (k > 0.02) {                                                 // ikonka kotwicy: 9 px, od kadłuba 18 px rośnie do 16 px
-    const big = 9 + 7 * smooth01(18, 120, sz), lw = Math.max(1.2, Math.min(1.9, big * 0.11)) * px, r = ANCH_R * big * px;
+    const big = 9 + 7 * smooth01(18, 120, sz), lw = Math.max(1.2, Math.min(1.9, big * 0.11)) * px;
     const sc = big * px / 24, cr = Math.cos(view.rot), sr = Math.sin(view.rot), c = Math.cos(s.psi), sn = Math.sin(s.psi);
     // przesunięcia punktów ikony od jej środka w układzie rysowania; ikona stoi prosto na ekranie, więc odwracamy obrót kamery
     const off = (u, v) => { const ox = (u - 12) * sc, oy = (v - 12) * sc; return [ox * cr + oy * sr, -ox * sr + oy * cr]; };
     const lines = ANCH.lines.map((l) => l.map(([u, v]) => off(u, v))), rc = off(ANCH.ring[0], ANCH.ring[1]), rr = ANCH.ring[2] * sc;
-    // Środek ikony na prawej burcie tak, żeby żaden jej punkt nie leżał w kadłubie, a najbliższy go dotykał (dla każdego obrotu kamery): w układzie statku punkt ikony
-    // (ax, ay) = (do przodu, na prawą burtę) musi spełniać by + ay ≥ półszerokość kadłuba w przekroju bx + ax
-    const bx = Math.max(-0.3 * L, 0.5 * L - 0.8 * r); let by = -1e9;
-    const need = (gx, gy) => { const v = hullHalfW(ol, bx + gx * sn - gy * c) - (gx * c + gy * sn); if (v > by) by = v; };
-    for (const l of lines) for (const p of l) need(p[0], p[1]);
+    // Środek ikony na osi za rufą tak, żeby żaden jej punkt nie leżał w kadłubie, a najbliższy go dotykał (dla każdego obrotu kamery): w układzie statku punkt ikony
+    // (ax, ay) = (do przodu, na prawą burtę) względem środka ikony musi spełniać bx + ax ≤ najdalszy do tyłu punkt kadłuba w przekroju ay (punkty poza szerokością kadłuba nie ograniczają)
+    let bx = 1e9;
+    const need = (gx, gy) => { const ay = gx * c + gy * sn, r0 = hullRear(ol, ay); if (r0 < 1e8) { const v = r0 - (gx * sn - gy * c); if (v < bx) bx = v; } };
+    for (const l of lines) for (let i = 0; i < l.length; i++) { need(l[i][0], l[i][1]); if (i) need((l[i][0] + l[i - 1][0]) / 2, (l[i][1] + l[i - 1][1]) / 2); }
     for (let q = 0; q < 8; q++) need(rc[0] + rr * Math.cos(q * Math.PI / 4), rc[1] + rr * Math.sin(q * Math.PI / 4));
-    const P = bw(s, bx, by + 0.5 * lw), a = a0 * k, pts = lines.map((l) => l.map((p) => ({ x: P.x + p[0], y: P.y + p[1] })));
-    for (let pass = 0; pass < 2; pass++) {                        // najpierw jasna obwódka (czytelność na każdym tle), potem magenta
+    if (bx > 1e8) bx = hullRear(ol, 0) - ANCH_R * big * px;
+    const P = bw(s, bx + 0.5 * lw, 0), a = a0 * k, pts = lines.map((l) => l.map((p) => ({ x: P.x + p[0], y: P.y + p[1] })));
+    for (let pass = 0; pass < 2; pass++) {                        // najpierw jasna obwódka (czytelność na każdym tle), potem kolor morski
       g.lineStyle(pass ? lw : lw + 1.6 * px, pass ? col : halo, pass ? a : 0.5 * a);
       for (const l of pts) g.strokePoints(l, false, false);
       g.strokeCircle(P.x + rc[0], P.y + rc[1], rr);

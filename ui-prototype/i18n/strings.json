@@ -8417,22 +8417,22 @@
   "de": "Die Schaltfläche mit den Wellen neben der Karte oder <kbd>J</kbd> ändert die Verkehrsmenge: aus, gering (bis zu 5 Fahrzeuge im Hafen), mittel (9), hoch (14). Die Auswahl wird im Browser gespeichert. Auf der Minikarte werden Fahrzeuge nicht angezeigt.",
   "u": "g"
  },
- "Statki, które <b>stoją na kotwicy</b> (także jednostki ruchu, gdy staną na kotwicowisku), mają po prawej burcie przy dziobie <b>magentowy znaczek kotwicy</b>, który dotyka kadłuba. Wygląda inaczej na każdym przybliżeniu: z daleka to sama kropka, od kadłuba ok. 12 px ikonka kotwicy (9 px), a z bliska rośnie do 16 px i dalej już nie rośnie ze statkiem. Ikonka stoi zawsze prosto na ekranie, także w widoku z mostka. Statki przy nabrzeżach i łódki w marinach znaczka nie mają.": {
-  "en": "Ships that are <b>at anchor</b> (including traffic vessels once they anchor in the anchorage) have a <b>magenta anchor mark</b> on the starboard side by the bow, touching the hull. It looks different at every zoom: from far away it is just a dot, from about 12 px of hull length it is an anchor icon (9 px), and up close it grows to 16 px and then stops growing with the ship. The icon always stands upright on the screen, also in the bridge view. Ships at quays and boats in marinas have no mark.",
-  "fr": "Les navires <b>au mouillage</b> (y compris les unités du trafic lorsqu’elles mouillent sur la zone de mouillage) portent à tribord, près de l’étrave, un <b>repère d’ancre magenta</b> qui touche la coque. Son aspect change à chaque niveau de zoom : de loin, ce n’est qu’un point ; à partir d’environ 12 px de longueur de coque, c’est une icône d’ancre (9 px) ; de près, elle grandit jusqu’à 16 px, puis ne grossit plus avec le navire. L’icône reste toujours droite à l’écran, y compris dans la vue depuis la passerelle. Les navires à quai et les bateaux des marinas n’ont pas de repère.",
-  "de": "Schiffe, die <b>vor Anker liegen</b> (auch Verkehrseinheiten, sobald sie auf der Ankerposition ankern), tragen an Steuerbord nahe dem Bug ein <b>magentafarbenes Ankersymbol</b>, das den Rumpf berührt. Es sieht bei jedem Zoom anders aus: Von weitem ist es nur ein Punkt, ab etwa 12 px Rumpflänge ein Anker-Symbol (9 px), und aus der Nähe wächst es auf 16 px und wird dann nicht mehr mit dem Schiff größer. Das Symbol steht auf dem Bildschirm immer aufrecht, auch in der Brückenansicht. Schiffe an Kais und Boote in Marinas haben kein Symbol.",
-  "u": "g"
- },
  "stoją na kotwicy": {
   "en": "at anchor",
   "fr": "au mouillage",
   "de": "vor Anker liegen",
   "u": "g"
  },
- "magentowy znaczek kotwicy": {
-  "en": "magenta anchor mark",
-  "fr": "repère d’ancre magenta",
-  "de": "magentafarbenes Ankersymbol",
+ "Statki, które <b>stoją na kotwicy</b> (także jednostki ruchu, gdy staną na kotwicowisku), mają za rufą, na osi statku, <b>morski znaczek kotwicy</b> (w kolorze morskiego błękitu interfejsu), który dotyka kadłuba. Wygląda inaczej na każdym przybliżeniu: z daleka to sama kropka, od kadłuba ok. 12 px ikonka kotwicy (9 px), a z bliska rośnie do 16 px i dalej już nie rośnie ze statkiem. Ikonka stoi zawsze prosto na ekranie, także w widoku z mostka. Statki przy nabrzeżach i łódki w marinach znaczka nie mają.": {
+  "en": "Ships that are <b>at anchor</b> (including traffic vessels once they anchor in the anchorage) have a <b>sea-blue anchor mark</b> (in the interface's sea-blue colour) behind the stern, on the ship's centreline, touching the hull. It looks different at every zoom: from far away it is just a dot, from about 12 px of hull length it is an anchor icon (9 px), and up close it grows to 16 px and then stops growing with the ship. The icon always stands upright on the screen, also in the bridge view. Ships at quays and boats in marinas have no mark.",
+  "fr": "Les navires <b>au mouillage</b> (y compris les unités du trafic lorsqu’elles mouillent sur la zone de mouillage) portent derrière la poupe, dans l’axe du navire, un <b>repère d’ancre bleu marine</b> (de la couleur bleu marine de l’interface) qui touche la coque. Son aspect change à chaque niveau de zoom : de loin, ce n’est qu’un point ; à partir d’environ 12 px de longueur de coque, c’est une icône d’ancre (9 px) ; de près, elle grandit jusqu’à 16 px, puis ne grossit plus avec le navire. L’icône reste toujours droite à l’écran, y compris dans la vue depuis la passerelle. Les navires à quai et les bateaux des marinas n’ont pas de repère.",
+  "de": "Schiffe, die <b>vor Anker liegen</b> (auch Verkehrseinheiten, sobald sie auf der Ankerposition ankern), tragen hinter dem Heck, in der Mittschiffslinie, ein <b>meerblaues Ankersymbol</b> (in der meerblauen Farbe der Oberfläche), das den Rumpf berührt. Es sieht bei jedem Zoom anders aus: Von weitem ist es nur ein Punkt, ab etwa 12 px Rumpflänge ein Anker-Symbol (9 px), und aus der Nähe wächst es auf 16 px und wird dann nicht mehr mit dem Schiff größer. Das Symbol steht auf dem Bildschirm immer aufrecht, auch in der Brückenansicht. Schiffe an Kais und Boote in Marinas haben kein Symbol.",
+  "u": "g"
+ },
+ "morski znaczek kotwicy": {
+  "en": "sea-blue anchor mark",
+  "fr": "repère d’ancre bleu marine",
+  "de": "meerblaues Ankersymbol",
   "u": "g"
  }
 }

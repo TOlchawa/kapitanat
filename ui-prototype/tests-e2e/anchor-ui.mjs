@@ -1,7 +1,7 @@
-// Znaczniki kotwic przy statkach stojących na kotwicy (2026-12-09; wybrany wariant A „ikonka obok dziobu”, styka się z kadłubem, kolor magenta; inny wygląd na każdym zoomie).
+// Znaczniki kotwic przy statkach stojących na kotwicy (2026-12-09; wybrany wariant A „ikonka przy statku”, styka się z kadłubem; 2026-12-10 kolor morski i położenie za rufą; inny wygląd na każdym zoomie).
 // Sprawdza (przez nagrywanie poleceń rysowania drawVessels i drawNpcs, bez zrzutów ekranu): znacznik mają tylko statki na kotwicy (nie nabrzeża i mariny, nie zatopione),
-// z daleka jest sama kropka, od 12 px kadłuba ikonka 9 px, z bliska 16 px i nie rośnie dalej ze statkiem, ikonka dotyka kadłuba po prawej burcie przy dziobie (nie wchodzi w kadłub),
-// stoi prosto na ekranie przy obróconej kamerze (widok z mostka), kolor to magenta o dobrym kontraście z morzem w jasnym i ciemnym motywie, NPC cumujący na kotwicowisku też ma znacznik,
+// z daleka jest sama kropka, od 12 px kadłuba ikonka 9 px, z bliska 16 px i nie rośnie dalej ze statkiem, ikonka dotyka kadłuba za rufą na osi statku (nie wchodzi w kadłub),
+// stoi prosto na ekranie przy obróconej kamerze (widok z mostka), kolor to morski błękit interfejsu (akcent motywu) o dobrym kontraście z morzem w jasnym i ciemnym motywie, NPC cumujący na kotwicowisku też ma znacznik,
 // a koszt rysowania floty pozostaje mały.
 // Uruchomienie z tego katalogu: node wrap.mjs ../mostek.html wrapped.html && node anchor-ui.mjs   (PHASER_JS=ścieżka do phaser.min.js)
 import { open } from './shot.mjs';
@@ -19,7 +19,7 @@ const REC = `(() => {
 
 for (const scheme of ['light', 'dark']) {
   const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme, ship: 'kuter', load: 'laden', world: false });
-  const MAG = scheme === 'dark' ? 0xff5bd8 : 0xc2008a;
+  const MAG = scheme === 'dark' ? 0x4cc3e3 : 0x0a6987;      // akcent motywu: morski błękit
 
   // Ustawia kamerę na statku stojącym i zwraca zarejestrowane polecenia drawVessels + dane do pomiarów
   await page.evaluate(() => {
@@ -97,15 +97,15 @@ for (const scheme of ['light', 'dark']) {
       const dseg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
       let dmin = 1e9, deep = 0, cx = 0, cy = 0;
       for (const p of pts) { let d = 1e9; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) d = Math.min(d, dseg(p, poly[i], poly[j])); if (inside(p)) { deep = Math.max(deep, d); d = 0; } dmin = Math.min(dmin, d); cx += p.x / pts.length; cy += p.y / pts.length; }
-      // strona: iloczyn wektorowy kierunku dziobu (psi: x = N cos, y = E sin → w układzie rysowania (sin psi, −cos psi)) i wektora od środka statku do ikonki; dodatni = prawa burta
+      // strona: iloczyn wektorowy kierunku dziobu (psi: x = N cos, y = E sin → w układzie rysowania (sin psi, −cos psi)) i wektora od środka statku do ikonki (0 = na osi, dodatni = prawa burta)
       const fx = Math.sin(v.psi), fy = -Math.cos(v.psi), rx = cx - v.e, ry = cy + v.n, side = fx * ry - fy * rx, along = fx * rx + fy * ry;
-      return { dmin: dmin / px, deep: deep / px, side, along: along / v.L };
+      return { dmin: dmin / px, deep: deep / px, side, along: along / v.L, px };
     }, { idx, pts: m.pts, px: m.px });
   };
   for (const [zoom, name] of [[0.06, 'z daleka'], [0.1, 'średnio'], [0.5, 'z bliska'], [3, 'z bardzo bliska']]) {
     const g = await geo(big, zoom);
     ok(g.dmin <= 2.2 && g.deep <= 1.2, `${name} (zoom ${zoom}): ikonka dotyka kadłuba (odstęp ${g.dmin.toFixed(2)} px, wejście w kadłub ${g.deep.toFixed(2)} px)`, JSON.stringify(g));
-    ok(g.side > 0 && g.along > 0.2, `${name}: po prawej burcie, przy dziobie (przód ${(g.along * 100).toFixed(0)} % długości od środka)`, JSON.stringify(g));
+    ok(g.along < -0.45 && Math.abs(g.side) / g.px <= 0.3 * wOf(await measure(big, zoom)), `${name}: za rufą, na osi statku (${(g.along * 100).toFixed(0)} % długości od środka, odchylenie od osi ${(g.side / g.px).toFixed(1)} px)`, JSON.stringify(g));
   }
   // przy każdym obrocie kamery (widok z mostka) ikonka dalej dotyka kadłuba i stoi prosto na ekranie
   for (const rot of [0.7, -2.3, 3.0]) {
@@ -126,13 +126,13 @@ for (const scheme of ['light', 'dark']) {
   const back = await measure(big, 0.5);
   ok(back.any, 'po cofnięciu czasu (statek wraca) znacznik też wraca');
 
-  // ---------- 5. kolor: magenta, dobry kontraście z morzem ----------
-  const col = await page.evaluate(() => { const K = window.__kap; return { c: K.anchColor(), sea: getComputedStyle(document.documentElement).getPropertyValue('--sea').trim() }; });
+  // ---------- 5. kolor: morski błękit (akcent interfejsu), dobry kontrast z morzem ----------
+  const col = await page.evaluate(() => { const K = window.__kap, cs = getComputedStyle(document.documentElement); return { c: K.anchColor(), sea: cs.getPropertyValue('--sea').trim(), accent: cs.getPropertyValue('--accent').trim() }; });
   const lum = (n) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
   const seaN = parseInt(col.sea.replace('#', ''), 16), L1 = lum(col.c), L2 = lum(seaN), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
   const r = col.c >> 16 & 255, gch = col.c >> 8 & 255, b = col.c & 255;
-  ok(col.c === MAG && r > 150 && b > 120 && gch < 110 && r > gch + 80 && b > gch + 60, `kolor znacznika to magenta (#${col.c.toString(16)}) w motywie ${scheme}`);
-  ok(ratio >= 3.5, `kontrast magenty z morzem ${col.sea}: ${ratio.toFixed(1)} : 1 (co najmniej 3,5)`);
+  ok(col.c === MAG && col.c === parseInt(col.accent.replace('#', ''), 16) && b > gch && gch > r && b - r > 80, `kolor znacznika to morski błękit (#${col.c.toString(16).padStart(6, '0')}, akcent motywu ${scheme})`);
+  ok(ratio >= 3.5, `kontrast koloru znacznika z morzem ${col.sea}: ${ratio.toFixed(1)} : 1 (co najmniej 3,5)`);
 
   // ---------- 6. NPC cumujący na kotwicowisku ----------
   const npc = await page.evaluate(({ src, mag }) => {

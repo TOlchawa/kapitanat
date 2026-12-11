@@ -9,8 +9,10 @@ const fakeShips = [
   { key: 'coaster', name: 'Kabotażowiec 3000 dwt', L: 90, B: 14, vKn: 11.5, stopKm: 0.9358 },
   { key: 'feeder', name: 'Feeder 1000 TEU', L: 150, B: 23, vKn: 18, stopKm: 1.2 },
   { key: 'ulcc', name: 'Supertankowiec ULCC 440 000 dwt', L: 380, B: 68, vKn: 16.5, stopKm: 9 },
+  { key: 'carrierw', name: 'Lotniskowiec szerokokadłubowy (koncepcyjny)', L: 333, B: 52, vKn: 31, stopKm: 2.5 },
+  { key: 'heavylift', name: 'Statek ciężarowy z platformą (typ Vanguard)', L: 275, B: 70, vKn: 12, stopKm: 2.2, only: ['exit'] },
 ];
-const shipMin = { 'kuter.ballast': 0.02, 'kuter.laden': 0.28, 'coaster.ballast': 2.11, 'coaster.laden': 2.58, 'feeder.ballast': 3.12, 'feeder.laden': 3.46, 'ulcc.ballast': 6.01, 'ulcc.laden': 6.73 };
+const shipMin = { 'kuter.ballast': 0.02, 'kuter.laden': 0.28, 'coaster.ballast': 2.11, 'coaster.laden': 2.58, 'feeder.ballast': 3.12, 'feeder.laden': 3.46, 'ulcc.ballast': 6.01, 'ulcc.laden': 6.73, 'carrierw.ballast': 4.7, 'carrierw.laden': 4.9, 'heavylift.ballast': 5.17, 'heavylift.laden': 5.51 };
 const ports = [
   { id: 'alg', name: 'Algeciras', country: 'Hiszpania', note: 'Zatoka Algeciras: długi falochron. Kontury z OpenStreetMap.', types: ['dock', 'exit'] },
   { id: 'sin', name: 'Singapur (Pasir Panjang)', country: 'Singapur', note: 'Terminale na półwyspach.', types: ['dock', 'exit'] },
@@ -31,6 +33,17 @@ ok(new Set(ids(cat)).size === cat.length, 'id są unikalne');
 ok(!cat.some((d) => d.id === 'ship:kuter'), 'kuter (szkoleniowy) nie ma odblokowania');
 ok(cat.filter((d) => d.kind === 'rank').length === M.RANKS.length - 1, 'rangi 1…n');
 ok(cat.find((d) => d.id === 'load:coaster') && !cat.find((d) => d.id === 'load:nic'), 'ładunek kabotażowca');
+
+// 1b. nowe statki (plan 2026-12-11): opis z własnego tekstu, a statek z ograniczeniem (ONLY_TYPES) dostaje zdanie o rodzaju zadań
+{
+  const hl = cat.find((d) => d.id === 'ship:heavylift'), cw = cat.find((d) => d.id === 'ship:carrierw');
+  ok(hl && cw, 'katalog ma oba nowe statki');
+  const bh = hl.body(st(1e300)), bc = cw.body(st(1e300));
+  ok(/Vanguard/.test(bh.text) && /szerokokadłubowy/.test(bc.text), 'opisy własne, nie ogólny tekst o nowym statku');
+  ok(/wyłącznie w zadaniach typu: wyjście z portu\./.test(bh.text), 'statek ciężarowy: zdanie „tylko wyjście z portu”: ' + bh.text.slice(-70));
+  ok(!/wyłącznie w zadaniach/.test(bc.text), 'lotniskowiec szerokokadłubowy bez ograniczenia');
+  ok(bh.chips.includes('szerokość 70 m') && bc.chips.includes('szerokość 52 m'), 'plakietki z szerokością');
+}
 
 // 2. start gry: nic nie jest otwarte poza tym, co ma gracz od zera; brak listy = stan wyjściowy
 const s0 = st(0);

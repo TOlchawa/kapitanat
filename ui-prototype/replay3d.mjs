@@ -13,7 +13,8 @@ export function shipDims(key, L, B, T, Tl) {
   const small = L < 40, tank = key === 'vlcc' || key === 'ulcc' || key === 'tanker';
   let F = Math.max(0.9, (tank ? 0.026 : 0.03) * L, small ? 0.06 * L : 0);        // nadwodzie załadowanego statku
   let D = (Tl == null ? T : Tl) + F;                                              // wysokość boczna kadłuba
-  if (key === 'carrier') { D = (Tl == null ? T : Tl) + 0.09 * L; }
+  if (key === 'carrier' || key === 'carrierw') { D = (Tl == null ? T : Tl) + 0.09 * L; }
+  if (key === 'heavylift') { D = 15.5; }                                          // wysokość boczna z danych producenta (Vanguard: 15,5 m); nadwodzie wychodzi z zanurzenia (4,6 m załadowany, 8 m w balaście)
   F = Math.max(0.6, D - T);                                                       // w balaście kadłub wynurza się
   const cont = key === 'feeder' || key === 'panamax' || key === 'ulcv';
   return {
@@ -22,7 +23,7 @@ export function shipDims(key, L, B, T, Tl) {
     contH: Math.max(3, Math.min(22, 0.04 * L)),
     hatchH: Math.max(0.7, Math.min(2.2, 0.012 * L)),
     blockH: Math.max(4, Math.min(24, 0.1 * L)),                                   // PCTC: pudełko garażu
-    mode: key === 'pctc' ? 'block' : key === 'carrier' ? 'deck' : cont ? 'cont' : tank ? 'tank' : 'hatch',
+    mode: key === 'pctc' ? 'block' : key === 'carrier' || key === 'carrierw' ? 'deck' : key === 'heavylift' ? 'rig' : cont ? 'cont' : tank ? 'tank' : 'hatch',
   };
 }
 
@@ -90,9 +91,9 @@ export function buildShipGeo(THREE, sp, P) {
   dec.forEach((d, k) => {
     const x0 = d.x0 * L, x1 = d.x1 * L;
     if (d.kind === 'bridge') {
-      const y0 = d.y0 != null ? d.y0 * half : -d.w * half, y1 = d.y1 != null ? d.y1 * half : d.w * half, h = dm.bridgeH * (sp.key === 'carrier' ? 1.5 : 1);
+      const y0 = d.y0 != null ? d.y0 * half : -d.w * half, y1 = d.y1 != null ? d.y1 * half : d.w * half, h = dm.bridgeH * (sp.key === 'carrier' || sp.key === 'carrierw' ? 1.5 : sp.key === 'heavylift' && d.x0 < 0.3 ? 0.5 : 1);   // statek ciężarowy: niskie kasztele na rogach pokładu, wysoka nadbudówka tylko na dziobie
       box(x0, x1, y0, y1, h, C(P.bridge));
-      if (L > 30 && sp.key !== 'carrier') box(x0 + (x1 - x0) * 0.15, x1 - (x1 - x0) * 0.15, y0 * 0.7, y1 * 0.7, Math.max(0.8, h * 0.22), C(mix(P.bridge, '#000000', 0.18)), dm.F + h);   // sterówka nad nadbudówką
+      if (L > 30 && sp.key !== 'carrier' && sp.key !== 'carrierw') box(x0 + (x1 - x0) * 0.15, x1 - (x1 - x0) * 0.15, y0 * 0.7, y1 * 0.7, Math.max(0.8, h * 0.22), C(mix(P.bridge, '#000000', 0.18)), dm.F + h);   // sterówka nad nadbudówką
     } else if (d.kind === 'line') {
       const w = d.w * half * (d.w < 0.1 ? 0.25 : 1); box(x0, x1, -w, w, dm.mode === 'tank' ? 0.9 : 0.5, C(mix(deckC, '#000000', 0.25)));
     } else if (dm.mode === 'cont') {                                    // rząd ładowni: trzy stosy kontenerów w poprzek, każdy innej wysokości i barwy
@@ -101,6 +102,12 @@ export function buildShipGeo(THREE, sp, P) {
         const hh = dm.contH * (0.65 + 0.35 * (((k * 7 + i * 3 + (sp.variant || 0)) % 5) / 4));
         box(x0, x1, -w + i * sw + 0.12, -w + (i + 1) * sw - 0.12, hh, C(P.conts[(k * 2 + i + (sp.variant || 0)) % P.conts.length]));
       }
+    } else if (dm.mode === 'rig') {                                     // platforma na pokładzie: kadłub platformy, cztery podniesione nogi kratownicowe (bryły), żuraw i heliport
+      const w = d.w * half, ph = 9, lw = 3.6, lh = 0.3 * L, rc = C(mix(P.bridge, hullC, 0.2)), lc = C(mix(deckC, '#000000', 0.35));
+      box(x0, x1, -w, w, ph, rc);
+      for (const fx of [0.14, 0.86]) for (const fy of [-0.72, 0.72]) { const lx = x0 + (x1 - x0) * fx, ly = w * fy; box(lx - lw / 2, lx + lw / 2, ly - lw / 2, ly + lw / 2, lh, lc, dm.F + ph); }
+      box(x0 + (x1 - x0) * 0.46, x0 + (x1 - x0) * 0.56, w * 0.5, w * 0.78, 0.14 * L, C(P.bridge), dm.F + ph);
+      box(x1 - 14, x1 - 2, -w * 0.15, w * 0.15, 3, C(mix(P.bridge, '#000000', 0.25)), dm.F + ph);
     } else if (dm.mode === 'block') box(x0, x1, -d.w * half, d.w * half, dm.blockH, C(mix(P.bridge, hullC, 0.35)));
     else if (dm.mode === 'deck') box(x0, x1, -d.w * half, d.w * half, 0.7, C(mix(deckC, '#000000', 0.15)));
     else box(x0, x1, -d.w * half, d.w * half, dm.hatchH, C(mix(deckC, '#000000', 0.12)));

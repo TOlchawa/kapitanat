@@ -48,6 +48,8 @@ const SHIP_BLURB = {
   feeder: __('Kontenerowiec zasilający wozi kontenery między wielkimi portami przeładunkowymi a mniejszymi. Dłuższy i cięższy od kabotażowca: droga hamowania liczy się już w kilometrach, więc na wejście do portu trzeba zacząć zwalniać wcześniej.'),
   pctc: __('Samochodowiec: wysoki, pudełkowaty kadłub mieści na pokładach kilka tysięcy aut. Ma ogromną nawiewność, więc boczny wiatr znosi go znacznie mocniej niż inne statki tej wielkości. Ma za to ster dziobowy i holowniki do pomocy.'),
   carrier: __('Lotniskowiec: ponad 330 m długości, ale lekki i zwrotny jak na swoje rozmiary. Szybki, jednak do dobicia wymaga dużo miejsca i spokojnej ręki.'),
+  carrierw: __('Lotniskowiec szerokokadłubowy (koncepcyjny): ponad 330 m długości i kadłub o ponad jedną czwartą szerszy niż u dzisiejszych okrętów, które mają wąski kadłub i szeroki pokład. Bardzo ciężki i szybki, więc zatrzymuje się dopiero po kilku kilometrach, a w ciasnym porcie brakuje mu miejsca na zakręt.'),
+  heavylift: __('Statek ciężarowy typu Vanguard: 275 m długości i 70 m szerokości, płaski pokład do wożenia platform wiertniczych i innych ciężkich konstrukcji. Ma ogromną nawiewność, słaby ster i słaby bieg wsteczny, więc przy wietrze potrzebuje holowników.'),
   panamax: __('Kontenerowiec typu Panamax: największy statek, który mieścił się w dawnych śluzach Kanału Panamskiego. Długi, cięższy od feedera i wymagający na krętych torach.'),
   ulcv: __('Jeden z największych kontenerowców świata: około 400 m długości i ponad 20 tysięcy kontenerów. Przyjmują go tylko największe porty, a każdy błąd na torze kosztuje dużo miejsca.'),
   vlcc: __('Supertankowiec VLCC: 330 m i około 320 tysięcy ton nośności. Rozpędzony zatrzymuje się dopiero po kilku kilometrach, więc o manewrze decyduje się dużo wcześniej niż w porcie.'),
@@ -91,7 +93,8 @@ export function buildCatalogue(ctx) {
         const n = ctx.maneuversOpen(s.key, st.prestige);
         return {
           text: (SHIP_BLURB[s.key] || SHIP_BLURB_OTHER)
-            + (both ? __(' Możesz nim pływać zarówno w balaście, jak i załadowanym.') : __(' Na razie w balaście (bez ładunku); załadowany odblokuje się wyżej.')),
+            + (both ? __(' Możesz nim pływać zarówno w balaście, jak i załadowanym.') : __(' Na razie w balaście (bez ładunku); załadowany odblokuje się wyżej.'))
+            + (s.only && s.only.length ? __(' Ten statek pływa wyłącznie w zadaniach typu: {0}.', joinPl(s.only.map((t) => TYPE_NAME_LONG[t] || t))) : ''),
           chips: [__('długość {0} m', fmtNum(s.L)), __('szerokość {0} m', fmtNum(s.B)), __('{0} węzłów', fmtNum(s.vKn, s.vKn % 1 ? 1 : 0)),
             __('s. hamowania ok. {0}', s.stopKm >= 1 ? fmtNum(s.stopKm, 1) + ' km' : fmtNum(Math.round(s.stopKm * 100) * 10) + ' m'), __('manewry: {0}', n)],
         };

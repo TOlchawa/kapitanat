@@ -2,15 +2,18 @@
 // Użycie: node route-fit.mjs [statki] [porty] [scenariusze]   np.: node route-fit.mjs ulcv,vlcc rtm,nyc entry,transit
 // entry: do końca osi podejścia (60 m od jej końca, 250 m przed nabrzeżem); transit: do zielonej linii na końcu toru.
 // To pilot skryptowy, nie człowiek: porażka znaczy „trudne”, nie „niemożliwe”.
+// Piąty argument `assist`: pilot dodatkowo steruje parą holowników (dziobowy i rufowy w przeciwnych kierunkach, tak jak skręt sterem); dla statków, które bez holowników
+// nie utrzymają kursu przy wietrze (heavylift: ogromna nawiewność, mała prędkość), czyli tak, jak pływałby człowiek.
 import { open } from './shot.mjs';
 const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light' });
 await page.waitForTimeout(1500);
 const SHIPS = (process.argv[2] || 'feeder,pctc,ulcv,vlcc').split(',');
 const only = (process.argv[3] || '').split(',').filter(Boolean);
 const SCENS = (process.argv[4] || 'entry,transit').split(',');
+const ASSIST = process.argv[5] === 'assist';
 const ids = await page.evaluate((only) => window.__kap.PORTS.filter((p) => p.id !== 'cw' && (!only.length || only.includes(p.id))).map((p) => p.id), only);
 for (const ID of ids) for (const SC of SCENS) for (const SHIP of SHIPS) {
-  const out = await page.evaluate(([ID, SHIP, SC]) => {
+  const out = await page.evaluate(([ID, SHIP, SC, ASSIST]) => {
     const K = window.__kap, A = K.app, D = Math.PI / 180, wrap = (a) => ((a + 540) % 360) - 180;
     const si = K.PORTS.find((p) => p.id === ID).scen.findIndex((x) => x.id === SC);
     if (si < 0) return null;
@@ -32,14 +35,16 @@ for (const ID of ids) for (const SC of SCENS) for (const SHIP of SHIPS) {
         const b1 = Math.atan2(tg.ty - s.y, tg.tx - s.x) / D, b2 = Math.atan2(tg2.ty - tg.ty, tg2.tx - tg.tx) / D;
         const want = (SLOW || Math.abs(wrap(b2 - b1)) > 18 || Math.abs(wrap(b1 - s.psi / D)) > 20 ? 5 : 6) + (SHIP === 'motorowka' ? 1 : 0);   // motorówka: o stopień szybciej (przy 3 kn wiatr znosi lekką łódź z toru)
         if (want !== tel) { tel = want; K.setTel(tel); }
-        K.setRudder(Math.max(-25, Math.min(25, 8 * wrap(b1 - s.psi / D) - 150 * (s.r / D))));
+        const rc = Math.max(-25, Math.min(25, 8 * wrap(b1 - s.psi / D) - 150 * (s.r / D)));
+        K.setRudder(rc);
+        if (ASSIST) { K.setTug('bow', rc / 25); K.setTug('stern', -rc / 25); }
         K.advance(0.1);
       }
-      r = { id: ID, sc: SC, ship: SHIP, ok: reached, contact: A.contact && A.contact.kind, at: [Math.round(A.s.x), Math.round(A.s.y)], t: Math.round(A.s.t), maxOff: Math.round(maxOff), LA, slow: SLOW };
+      r = { id: ID, sc: SC, ship: SHIP, ok: reached, contact: A.contact && A.contact.kind, at: [Math.round(A.s.x), Math.round(A.s.y)], t: Math.round(A.s.t), maxOff: Math.round(maxOff), LA, slow: SLOW, assist: ASSIST };
       if (reached) break;
     }
     return r;
-  }, [ID, SHIP, SC]);
+  }, [ID, SHIP, SC, ASSIST]);
   if (out) console.log(JSON.stringify(out));
 }
 await browser.close();

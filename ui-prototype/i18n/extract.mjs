@@ -58,6 +58,8 @@ const dataKeys = async () => {
   const M = await import(pathToFileURL(path.join(ROOT, 'missions.mjs')).href);
   for (const list of Object.values(M.CARGO)) for (const c of list) { add(c.n, 'g', 'ładunek'); add(c.u, 'g', 'jednostka'); }
   for (const l of Object.values(M.NEARBY)) for (const [n] of l) add(n, 'g', 'przystań');
+  for (const l of Object.values(M.SITES)) for (const [n] of l) add(n, 'g', 'pole instalacji');
+  for (const v of Object.values(M.LABEL_SITE)) add(v, 'g', 'etykieta misji');
   for (const r of Object.values(M.RIVERS)) { add(r.river, 'g', 'rzeka'); for (const [n] of r.ends) add(n, 'g', 'przystań rzeczna'); }
   for (const c of Object.values(M.CANAL)) add(c.name, 'g', 'kanał');
   for (const r of Object.values(M.LABEL)) for (const v of Object.values(r)) add(v, 'g', 'etykieta misji');

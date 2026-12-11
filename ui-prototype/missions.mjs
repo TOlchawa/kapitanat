@@ -36,6 +36,31 @@ export const RIVERS = {
   gdn: { river: 'Wisła', ends: [['Tczew', 45], ['Kwidzyn', 105], ['Grudziądz', 170]] },
 };
 
+// Statki specjalistyczne, które płyną „na pole instalacji”: z portu na morze do stanowiska (zamiast do sąsiedniej przystani). Zob. SITES i PARAMS.ONLY_TYPES (prestige.mjs): tylko wyjście z portu.
+export const SITE_SHIPS = ['heavylift'];
+// Stanowiska instalacji na morzu (platformy wiertnicze, pola naftowe i gazowe, farmy wiatrowe) w okolicy portów gry: [nazwa, km]. ORIENTACYJNE (z pamięci autora, nie z map):
+// nazwy prawdziwych pól i farm, odległości drogą morską zaokrąglone; jak NEARBY, do poprawienia po sprawdzeniu.
+export const SITES = {
+  rtm: [['farma wiatrowa Hollandse Kust', 60], ['pole gazowe K14 (Morze Północne)', 150]],
+  ham: [['farma wiatrowa przy Helgolandzie', 190], ['farma wiatrowa Borkum Riffgrund', 280]],
+  gdn: [['farma wiatrowa Baltic Power', 120], ['platforma B3 (Bałtyk)', 100]],
+  gdy: [['farma wiatrowa Baltic Power', 110], ['platforma B3 (Bałtyk)', 95]],
+  alg: [['budowa farmy wiatrowej w Zatoce Kadyksu', 150], ['stanowisko instalacji w Cieśninie Gibraltarskiej', 30]],
+  pir: [['złoże Prinos (Morze Trackie)', 560], ['stanowisko instalacji w Zatoce Sarońskiej', 40]],
+  psd: [['złoże Zohr (Morze Śródziemne)', 190], ['stanowisko instalacji u wybrzeży Delty Nilu', 70]],
+  suz: [['pole naftowe July (Zatoka Sueska)', 160], ['stanowisko instalacji w Zatoce Sueskiej', 60]],
+  sin: [['pole gazowe Natuna D-Alpha', 1100], ['stanowisko instalacji u wybrzeży Wietnamu', 1250]],
+  sha: [['farma wiatrowa Donghai Bridge', 70], ['pole gazowe Pinghu (Morze Wschodniochińskie)', 400]],
+  lax: [['pole Beta (Long Beach)', 35], ['platformy Santa Barbara Channel', 160]],
+  nyc: [['farma wiatrowa Empire Wind', 80], ['farma wiatrowa Atlantic Shores', 130]],
+  bal: [['stanowisko instalacji w Zatoce Panamskiej', 100], ['złoże Amistad (Zatoka Guayaquil)', 1300]],
+  cri: [['stanowisko instalacji u wybrzeży Panamy', 90], ['złoże Chuchupa (Kolumbia)', 800]],
+  sts: [['złoże Tupi (pre-sal, basen Santos)', 300], ['złoże Sapinhoá (pre-sal)', 290]],
+  jea: [['pole Upper Zakum', 220], ['wyspa Das (Abu Zabi)', 270]],
+  cpt: [['stanowisko instalacji w Zatoce Saldanha', 140], ['pole gazowe Ibhubesi', 380]],
+  syd: [['strefa wiatrowa Hunter (Newcastle)', 160], ['platformy Bass Strait (Kingfish)', 900]],
+};
+
 // Najbliższe przystanie portów morskich (dla małych statków morskich i kabotażowców bez dalszego partnera): [nazwa, km].
 export const NEARBY = {
   rtm: [['Scheveningen', 25], ['IJmuiden', 70], ['Zeebrugge', 95]],
@@ -90,6 +115,8 @@ export const CARGO = {
   vlcc: [{ n: 'ropa naftowa', u: 't', q: [200000, 300000], rate: 0.0025 }],
   ulcc: [{ n: 'ropa naftowa', u: 't', q: [320000, 420000], rate: 0.0025 }],
   carrier: [{ n: 'grupa lotnicza (przerzut)', u: 'samolotów', q: [40, 70], rate: 2 }],
+  carrierw: [{ n: 'grupa lotnicza (przerzut)', u: 'samolotów', q: [50, 90], rate: 2 }],
+  heavylift: [{ n: 'platforma wiertnicza typu jack-up', u: 't', q: [9000, 15000], rate: 0.12 }, { n: 'kadłub platformy półzanurzalnej', u: 't', q: [25000, 50000], rate: 0.06 }, { n: 'moduły górnej części platformy (topside)', u: 't', q: [5000, 20000], rate: 0.1 }],
 };
 
 const R = 6371;
@@ -162,6 +189,7 @@ function partnerFor(e, ports, rng) {
     const km = (gcKm(org, here) + c.len + gcKm(ports.get(c.opp), dst)) * JOB.SEA_K;
     return { name: dst.name, id: dst.id, org: org.name, orgId: org.id, km, via: c.name, kind: 'voyage' };
   }
+  if (SITE_SHIPS.includes(e.k)) { const [name, km] = pick(SITES[e.port] || [['stanowisko instalacji na morzu', 80]], rng); return { name, km, kind: 'site' }; }   // statek specjalistyczny: z portu na pole instalacji
   if (LOCAL.includes(e.k)) return near();
   const range = RANGE_KM[e.k] || Infinity;
   const cand = [...ports.values()].filter((p) => p.id !== e.port && p.id !== 'cw' && p.lat != null && gcKm(here, p) * JOB.SEA_K <= range);
@@ -182,6 +210,7 @@ export const LABEL = {
   depart: { laden: 'Rejs z ładunkiem', ballast: 'Wyjście w balaście' },
   pass: { laden: 'Przejście kanału z ładunkiem', ballast: 'Przejście kanału w balaście' },
 };
+export const LABEL_SITE = { laden: 'Dowóz platformy na pole instalacji', ballast: 'Wyjście po kolejną platformę' };   // wyjście statku specjalistycznego na pole instalacji
 export const TASK = { dock: 'wejście do portu i zacumowanie', exit: 'wyjście z portu od nabrzeża', transit: 'przejście toru' };
 
 // Pełna misja dla wpisu katalogu: { id, key, port, sc, k, ld, type, m, R1, from, to, via, km, label, cargo, pay, kind, task }.
@@ -200,7 +229,7 @@ export function makeJob(e, ctx, rng) {
   else { from = me; to = { name: pt.name, id: pt.id }; }                                                         // wyjście albo przejście kanału
   return {
     id: e.key + '#' + Math.floor(rng() * 1e9).toString(36), key: e.key, port: e.port, sc: e.sc, k: e.k, ld: e.ld, type: e.type, m: e.m, R1: e.R1,
-    from, to, via: pt.via || null, km: Math.round(km), kind: pt.kind, label: LABEL[role][e.ld], task: TASK[e.type],
+    from, to, via: pt.via || null, km: Math.round(km), kind: pt.kind, label: pt.kind === 'site' ? LABEL_SITE[e.ld] : LABEL[role][e.ld], task: TASK[e.type],
     cargo: laden ? { name: cg.n, qty: q, unit: cg.u } : null, pay,
   };
 }

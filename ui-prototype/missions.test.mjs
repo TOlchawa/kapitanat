@@ -138,5 +138,24 @@ t('format: ilości i kasa z twardymi spacjami, zaokrąglenia ładunków', () => 
   assert.strictEqual(J.roundPay(123456), 123000); assert.strictEqual(J.roundPay(87), 87);
 });
 
+t('statek ciężarowy (Vanguard): tylko wyjścia z portu na pole instalacji, z ładunkiem platformy; lotniskowiec szeroki jak zwykły statek morski', () => {
+  const js = many(1e300, 600), hl = js.filter((j) => j.k === 'heavylift'), cw = js.filter((j) => j.k === 'carrierw');
+  assert.ok(hl.length > 20, 'statek ciężarowy dostaje misje przy wysokim prestiżu (' + hl.length + ')');
+  for (const j of hl) {
+    assert.strictEqual(j.type, 'exit', j.key + ': tylko wyjście');
+    assert.strictEqual(j.from.id, j.port, j.key + ': trasa zaczyna się w porcie');
+    assert.strictEqual(j.kind, 'site', j.key + ': cel to pole instalacji, nie port');
+    assert.ok(J.SITES[j.port] && J.SITES[j.port].some(([name]) => name === j.to.name), j.key + ': nazwa pola z tabeli SITES (' + j.to.name + ')');
+    assert.ok(!j.label.includes('Wejście') && j.label.length > 5, j.key + ': opis ' + j.label);
+    if (j.ld === 'laden') assert.ok(j.cargo && /platform|jack-up|kadłub|moduł/i.test(j.cargo.name), j.key + ': ładunek ' + (j.cargo && j.cargo.name)); else assert.strictEqual(j.cargo, null);
+  }
+  assert.ok(hl.some((j) => j.ld === 'laden') && hl.some((j) => j.ld === 'ballast'), 'oba załadowania');
+  assert.ok(!entries.some((e) => e.k === 'heavylift' && e.type !== 'exit'), 'katalog bez dokowania i przejścia dla statku ciężarowego');
+  assert.ok(cw.some((j) => j.type === 'dock') && cw.some((j) => j.type === 'exit') && cw.some((j) => j.type === 'transit'), 'lotniskowiec szerokokadłubowy: wszystkie rodzaje manewrów');
+  for (const j of cw) if (j.ld === 'laden') assert.ok(j.cargo && j.cargo.qty > 0, j.key);
+  for (const id of ['rtm', 'jea']) assert.ok(!ports.get(id).fit.includes('carrierw'), id + ': pilot nie przeprowadził szerokiego lotniskowca (zostaje poza misjami tego portu)');
+  assert.ok(!ports.get('gdy').fit.includes('heavylift') && ports.get('rtm').fit.includes('heavylift'), 'wejście statku ciężarowego (z holownikami) odrzucone tylko w Gdyni');
+});
+
 function near(a, b, tol, msg) { assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' oczekiwano ' + b + ' ± ' + tol + ', jest ' + a); }
 console.log('\nGotowe: ' + n + ' testów misji przeszło.');

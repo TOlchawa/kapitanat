@@ -1,6 +1,7 @@
 // Testy zapisu powtórki (replay.mjs): node replay.test.mjs
 import assert from 'assert';
 import * as R from './replay.mjs';
+import { shipDims } from './replay3d.mjs';
 
 let n = 0;
 const ok = (c, m) => { assert(c, m); n++; };
@@ -116,5 +117,12 @@ const mk = (t) => ({ t, x: 100, y: 5 * t, psi: Math.PI / 2, u: 5, v: 0, r: 0, ru
   near(p.tg[1].vis, 0.1, 1e-9, 'rufa: przezroczystość'); ok(p.tg === out.tg, 'obiekt wyniku jest używany ponownie');
   R.recTrunc(rec, 0.04);
   ok(rec.n === 1, 'cofnięcie ścina także kanały holowników');
+}
+{   // nowe statki (plan 2026-12-11): szeroki lotniskowiec ma pokład lotniczy jak dzisiejszy, statek ciężarowy ma własny tryb „rig” (platforma z nogami na płaskim pokładzie)
+  const cw = shipDims('carrierw', 333, 52, 12, 12), c = shipDims('carrier', 333, 41, 11.3, 11.3);
+  ok(cw.mode === 'deck' && c.mode === 'deck' && Math.abs(cw.D - c.D - 0.7) < 1e-9, 'lotniskowiec szerokokadłubowy: tryb pokładu, wysokość boczna z długości (0,09 L nad zanurzeniem)');
+  const hl = shipDims('heavylift', 275, 70, 10.94, 10.94), hb = shipDims('heavylift', 275, 70, 7.5, 7.5);
+  ok(hl.mode === 'rig' && hb.mode === 'rig' && hl.D === 15.5 && hb.D === 15.5, 'statek ciężarowy: tryb „rig”, wysokość boczna 15,5 m (dane Vanguarda)');
+  ok(Math.abs(hl.F - 4.56) < 0.01 && Math.abs(hb.F - 8) < 0.01, 'nadwodzie: 4,6 m załadowany, 8 m w balaście');
 }
 console.log('replay.test.mjs: ' + n + ' sprawdzeń OK');

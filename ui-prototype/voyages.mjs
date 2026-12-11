@@ -16,9 +16,9 @@
 
 const __ = typeof globalThis.__kapT === 'function' ? globalThis.__kapT : (k, ...a) => (a.length ? k.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : k);   // i18n-prelude: w grze podstawia się globalne __ (build.mjs usuwa tę linię), w testach w Node działa jako tożsamość
 export const VOY = {
-  DEEP: ['pctc', 'panamax', 'carrier', 'vlcc', 'ulcv', 'ulcc'],   // statki dalekomorskie (poniżej to kabotaż i żegluga bliska)
+  DEEP: ['pctc', 'panamax', 'carrier', 'carrierw', 'vlcc', 'ulcv', 'ulcc'],   // statki dalekomorskie (poniżej to kabotaż i żegluga bliska)
   SHORT_KM: 3000,        // rejs krótki: do 3000 km (po drodze morskiej)
-  SHIPS: ['coaster', 'feeder', 'pctc', 'panamax', 'carrier', 'vlcc', 'ulcv', 'ulcc'],   // statki, które mogą pływać rejsami (kabotażowiec i feeder tylko w swoim zasięgu: RANGE_KM z missions.mjs)
+  SHIPS: ['coaster', 'feeder', 'pctc', 'panamax', 'carrier', 'carrierw', 'vlcc', 'ulcv', 'ulcc'],   // statki, które mogą pływać rejsami (kabotażowiec i feeder tylko w swoim zasięgu: RANGE_KM z missions.mjs)
   DL: { short: 0, long: 0.75, canal: 1.5, pirates: 2.25 },   // o ile poziomów prestiżu (każdy to 100 razy więcej punktów) później niż pierwszy statek dalekomorski
   N: 3,                  // tyle rejsów leży na tablicy
   BONUS: 0.5,            // premia za ukończenie rejsu: 50% sumy punktów prestiżu ze wszystkich etapów (łącznie z piratami)

@@ -7421,12 +7421,6 @@
   "de": "12 Ränge vom Kadetten bis zum Flottenadmiral. Wenn du ein Schiff, einen Hafen oder eine Reise freischaltest, zeigt das Spiel ein Glückwunschfenster mit einer Zeichnung.",
   "u": "l"
  },
- "13 statków w jednej skali. Przewiń i zobacz, ile różnią się rozmiarem, a w grze także masą, drogą hamowania i czasem reakcji: każdy ma własną fizykę.": {
-  "en": "13 ships on a single scale. Scroll and see how much they differ in size, and in the game also in mass, stopping distance and reaction time: each has its own physics.",
-  "fr": "13 navires à la même échelle. Faites défiler et voyez à quel point leur taille diffère, et dans le jeu aussi leur masse, leur distance d'arrêt et leur temps de réaction : chacun a sa propre physique.",
-  "de": "13 Schiffe in einem Maßstab. Scrolle und sieh, wie sehr sie sich in der Größe unterscheiden, im Spiel auch in Masse, Bremsweg und Reaktionszeit: Jedes hat seine eigene Physik.",
-  "u": "l"
- },
  "Barka rzeczna": {
   "en": "River barge",
   "fr": "Péniche fluviale",
@@ -7979,12 +7973,6 @@
   "de": "Prestige und Ränge",
   "u": "l"
  },
- "Prowadź statki do portów, z portów i przez kanały. 18 portów z prawdziwych map, 13 statków, wiatr, holowniki, powtórka w 3D.": {
-  "en": "Guide ships into ports, out of ports and through canals. 18 ports from real maps, 13 ships, wind, tugs, a 3D replay.",
-  "fr": "Conduisez des navires vers les ports, hors des ports et à travers les canaux. 18 ports issus de vraies cartes, 13 navires, du vent, des remorqueurs, une rediffusion en 3D.",
-  "de": "Führe Schiffe in Häfen hinein, aus Häfen heraus und durch Kanäle. 18 Häfen nach echten Karten, 13 Schiffe, Wind, Schlepper, 3D-Wiederholung.",
-  "u": "l"
- },
  "Prowadź statki do portów, z portów i przez kanały. Z prawdziwą bezwładnością, wiatrem i holownikami.": {
   "en": "Guide ships into ports, out of ports and through canals. With real inertia, wind and tugs.",
   "fr": "Conduisez des navires vers les ports, hors des ports et à travers les canaux. Avec une vraie inertie, du vent et des remorqueurs.",
@@ -8512,5 +8500,317 @@
   "fr": "=",
   "de": "=",
   "u": "g"
+ },
+ "pole instalacji": {
+  "en": "installation site",
+  "fr": "site d'installation",
+  "de": "Installationsfeld",
+  "u": "g"
+ },
+ "Ten statek pływa tylko w zadaniach wyjścia z portu": {
+  "en": "This ship only sails on leaving-port jobs",
+  "fr": "Ce navire ne fait que des sorties de port",
+  "de": "Dieses Schiff fährt nur Aufträge zum Auslaufen aus dem Hafen",
+  "u": "g"
+ },
+ "<button class=\"btn\" data-i=\"{0}\" disabled title=\"{1}\"><span>{2}</span><small>tylko wyjście z portu</small></button>": {
+  "en": "<button class=\"btn\" data-i=\"{0}\" disabled title=\"{1}\"><span>{2}</span><small>leaving port only</small></button>",
+  "fr": "<button class=\"btn\" data-i=\"{0}\" disabled title=\"{1}\"><span>{2}</span><small>sortie de port uniquement</small></button>",
+  "de": "<button class=\"btn\" data-i=\"{0}\" disabled title=\"{1}\"><span>{2}</span><small>nur Auslaufen</small></button>",
+  "u": "g"
+ },
+ " (tylko wyjście z portu)": {
+  "en": " (leaving port only)",
+  "fr": " (sortie de port uniquement)",
+  "de": " (nur Auslaufen)",
+  "u": "g"
+ },
+ "Statek ciężarowy typu Vanguard: 275 m długości i 70 m szerokości, płaski pokład do wożenia platform wiertniczych i innych ciężkich konstrukcji. Ma ogromną nawiewność, słaby ster i słaby bieg wsteczny, więc przy wietrze potrzebuje holowników.": {
+  "en": "A Vanguard-type heavy-lift ship: 275 m long and 70 m wide, with a flat deck for carrying drilling rigs and other heavy structures. It has a huge windage area, weak steering and a weak astern, so in wind it needs tugs.",
+  "fr": "Un navire de charges lourdes de type Vanguard : 275 m de long et 70 m de large, avec un pont plat pour transporter des plates-formes de forage et d'autres structures lourdes. Il offre une prise au vent énorme, une direction faible et une marche arrière faible : par vent, il a besoin de remorqueurs.",
+  "de": "Ein Schwerlastschiff vom Typ Vanguard: 275 m lang und 70 m breit, mit einem flachen Deck für Bohrplattformen und andere schwere Konstruktionen. Es hat eine riesige Windangriffsfläche, ein schwaches Ruder und einen schwachen Rückwärtsgang, bei Wind braucht es daher Schlepper.",
+  "u": "g"
+ },
+ " Ten statek pływa wyłącznie w zadaniach typu: {0}.": {
+  "en": " This ship only sails on jobs of this type: {0}.",
+  "fr": " Ce navire ne fait que les missions de ce type : {0}.",
+  "de": " Dieses Schiff fährt nur Aufträge dieser Art: {0}.",
+  "u": "g"
+ },
+ "Lotniskowiec szerokokadłubowy (koncepcyjny)": {
+  "en": "Wide-hull aircraft carrier (concept)",
+  "fr": "Porte-avions à coque large (concept)",
+  "de": "Flugzeugträger mit breitem Rumpf (Konzept)",
+  "u": "g"
+ },
+ "Statek ciężarowy z platformą (typ Vanguard)": {
+  "en": "Heavy-lift ship with a platform (Vanguard type)",
+  "fr": "Navire de charges lourdes avec plate-forme (type Vanguard)",
+  "de": "Schwerlastschiff mit Plattform (Typ Vanguard)",
+  "u": "g"
+ },
+ "platforma wiertnicza typu jack-up": {
+  "en": "jack-up drilling rig",
+  "fr": "plate-forme autoélévatrice (jack-up)",
+  "de": "Hubinsel (Jack-up-Plattform)",
+  "u": "g"
+ },
+ "kadłub platformy półzanurzalnej": {
+  "en": "semi-submersible platform hull",
+  "fr": "coque de plate-forme semi-submersible",
+  "de": "Rumpf einer halbtauchenden Plattform",
+  "u": "g"
+ },
+ "moduły górnej części platformy (topside)": {
+  "en": "platform topside modules",
+  "fr": "modules de superstructure de plate-forme (topside)",
+  "de": "Topside-Module einer Plattform",
+  "u": "g"
+ },
+ "farma wiatrowa Hollandse Kust": {
+  "en": "Hollandse Kust wind farm",
+  "fr": "parc éolien Hollandse Kust",
+  "de": "Windpark Hollandse Kust",
+  "u": "g"
+ },
+ "pole gazowe K14 (Morze Północne)": {
+  "en": "K14 gas field (North Sea)",
+  "fr": "champ gazier K14 (mer du Nord)",
+  "de": "Gasfeld K14 (Nordsee)",
+  "u": "g"
+ },
+ "farma wiatrowa przy Helgolandzie": {
+  "en": "wind farm near Heligoland",
+  "fr": "parc éolien près d'Héligoland",
+  "de": "Windpark bei Helgoland",
+  "u": "g"
+ },
+ "farma wiatrowa Borkum Riffgrund": {
+  "en": "Borkum Riffgrund wind farm",
+  "fr": "parc éolien Borkum Riffgrund",
+  "de": "Windpark Borkum Riffgrund",
+  "u": "g"
+ },
+ "farma wiatrowa Baltic Power": {
+  "en": "Baltic Power wind farm",
+  "fr": "parc éolien Baltic Power",
+  "de": "Windpark Baltic Power",
+  "u": "g"
+ },
+ "platforma B3 (Bałtyk)": {
+  "en": "B3 platform (Baltic)",
+  "fr": "plate-forme B3 (Baltique)",
+  "de": "Plattform B3 (Ostsee)",
+  "u": "g"
+ },
+ "budowa farmy wiatrowej w Zatoce Kadyksu": {
+  "en": "wind farm construction in the Gulf of Cádiz",
+  "fr": "construction d'un parc éolien dans le golfe de Cadix",
+  "de": "Windparkbau im Golf von Cádiz",
+  "u": "g"
+ },
+ "stanowisko instalacji w Cieśninie Gibraltarskiej": {
+  "en": "installation site in the Strait of Gibraltar",
+  "fr": "site d'installation dans le détroit de Gibraltar",
+  "de": "Installationsfeld in der Straße von Gibraltar",
+  "u": "g"
+ },
+ "złoże Prinos (Morze Trackie)": {
+  "en": "Prinos field (Thracian Sea)",
+  "fr": "gisement de Prinos (mer de Thrace)",
+  "de": "Feld Prinos (Thrakisches Meer)",
+  "u": "g"
+ },
+ "stanowisko instalacji w Zatoce Sarońskiej": {
+  "en": "installation site in the Saronic Gulf",
+  "fr": "site d'installation dans le golfe Saronique",
+  "de": "Installationsfeld im Saronischen Golf",
+  "u": "g"
+ },
+ "złoże Zohr (Morze Śródziemne)": {
+  "en": "Zohr field (Mediterranean)",
+  "fr": "gisement de Zohr (Méditerranée)",
+  "de": "Feld Zohr (Mittelmeer)",
+  "u": "g"
+ },
+ "stanowisko instalacji u wybrzeży Delty Nilu": {
+  "en": "installation site off the Nile Delta",
+  "fr": "site d'installation au large du delta du Nil",
+  "de": "Installationsfeld vor dem Nildelta",
+  "u": "g"
+ },
+ "pole naftowe July (Zatoka Sueska)": {
+  "en": "July oil field (Gulf of Suez)",
+  "fr": "champ pétrolier July (golfe de Suez)",
+  "de": "Ölfeld July (Golf von Sues)",
+  "u": "g"
+ },
+ "stanowisko instalacji w Zatoce Sueskiej": {
+  "en": "installation site in the Gulf of Suez",
+  "fr": "site d'installation dans le golfe de Suez",
+  "de": "Installationsfeld im Golf von Sues",
+  "u": "g"
+ },
+ "pole gazowe Natuna D-Alpha": {
+  "en": "Natuna D-Alpha gas field",
+  "fr": "champ gazier Natuna D-Alpha",
+  "de": "Gasfeld Natuna D-Alpha",
+  "u": "g"
+ },
+ "stanowisko instalacji u wybrzeży Wietnamu": {
+  "en": "installation site off Vietnam",
+  "fr": "site d'installation au large du Viêt Nam",
+  "de": "Installationsfeld vor Vietnam",
+  "u": "g"
+ },
+ "farma wiatrowa Donghai Bridge": {
+  "en": "Donghai Bridge wind farm",
+  "fr": "parc éolien Donghai Bridge",
+  "de": "Windpark Donghai Bridge",
+  "u": "g"
+ },
+ "pole gazowe Pinghu (Morze Wschodniochińskie)": {
+  "en": "Pinghu gas field (East China Sea)",
+  "fr": "champ gazier de Pinghu (mer de Chine orientale)",
+  "de": "Gasfeld Pinghu (Ostchinesisches Meer)",
+  "u": "g"
+ },
+ "pole Beta (Long Beach)": {
+  "en": "Beta field (Long Beach)",
+  "fr": "champ Beta (Long Beach)",
+  "de": "Feld Beta (Long Beach)",
+  "u": "g"
+ },
+ "platformy Santa Barbara Channel": {
+  "en": "Santa Barbara Channel platforms",
+  "fr": "plates-formes du canal de Santa Barbara",
+  "de": "Plattformen im Santa-Barbara-Kanal",
+  "u": "g"
+ },
+ "farma wiatrowa Empire Wind": {
+  "en": "Empire Wind wind farm",
+  "fr": "parc éolien Empire Wind",
+  "de": "Windpark Empire Wind",
+  "u": "g"
+ },
+ "farma wiatrowa Atlantic Shores": {
+  "en": "Atlantic Shores wind farm",
+  "fr": "parc éolien Atlantic Shores",
+  "de": "Windpark Atlantic Shores",
+  "u": "g"
+ },
+ "stanowisko instalacji w Zatoce Panamskiej": {
+  "en": "installation site in the Gulf of Panama",
+  "fr": "site d'installation dans le golfe de Panama",
+  "de": "Installationsfeld im Golf von Panama",
+  "u": "g"
+ },
+ "złoże Amistad (Zatoka Guayaquil)": {
+  "en": "Amistad field (Gulf of Guayaquil)",
+  "fr": "gisement d'Amistad (golfe de Guayaquil)",
+  "de": "Feld Amistad (Golf von Guayaquil)",
+  "u": "g"
+ },
+ "stanowisko instalacji u wybrzeży Panamy": {
+  "en": "installation site off Panama",
+  "fr": "site d'installation au large du Panama",
+  "de": "Installationsfeld vor Panama",
+  "u": "g"
+ },
+ "złoże Chuchupa (Kolumbia)": {
+  "en": "Chuchupa field (Colombia)",
+  "fr": "gisement de Chuchupa (Colombie)",
+  "de": "Feld Chuchupa (Kolumbien)",
+  "u": "g"
+ },
+ "złoże Tupi (pre-sal, basen Santos)": {
+  "en": "Tupi field (pre-salt, Santos Basin)",
+  "fr": "gisement de Tupi (pré-sel, bassin de Santos)",
+  "de": "Feld Tupi (Pre-Salt, Santos-Becken)",
+  "u": "g"
+ },
+ "złoże Sapinhoá (pre-sal)": {
+  "en": "Sapinhoá field (pre-salt)",
+  "fr": "gisement de Sapinhoá (pré-sel)",
+  "de": "Feld Sapinhoá (Pre-Salt)",
+  "u": "g"
+ },
+ "pole Upper Zakum": {
+  "en": "Upper Zakum field",
+  "fr": "champ d'Upper Zakum",
+  "de": "Feld Upper Zakum",
+  "u": "g"
+ },
+ "wyspa Das (Abu Zabi)": {
+  "en": "Das Island (Abu Dhabi)",
+  "fr": "île de Das (Abou Dabi)",
+  "de": "Das Island (Abu Dhabi)",
+  "u": "g"
+ },
+ "stanowisko instalacji w Zatoce Saldanha": {
+  "en": "installation site in Saldanha Bay",
+  "fr": "site d'installation dans la baie de Saldanha",
+  "de": "Installationsfeld in der Saldanha-Bucht",
+  "u": "g"
+ },
+ "pole gazowe Ibhubesi": {
+  "en": "Ibhubesi gas field",
+  "fr": "champ gazier d'Ibhubesi",
+  "de": "Gasfeld Ibhubesi",
+  "u": "g"
+ },
+ "strefa wiatrowa Hunter (Newcastle)": {
+  "en": "Hunter wind zone (Newcastle)",
+  "fr": "zone éolienne de Hunter (Newcastle)",
+  "de": "Windzone Hunter (Newcastle)",
+  "u": "g"
+ },
+ "platformy Bass Strait (Kingfish)": {
+  "en": "Bass Strait platforms (Kingfish)",
+  "fr": "plates-formes du détroit de Bass (Kingfish)",
+  "de": "Plattformen in der Bass-Straße (Kingfish)",
+  "u": "g"
+ },
+ "Dowóz platformy na pole instalacji": {
+  "en": "Delivering a platform to the installation site",
+  "fr": "Livraison d'une plate-forme au site d'installation",
+  "de": "Plattform zum Installationsfeld bringen",
+  "u": "g"
+ },
+ "Wyjście po kolejną platformę": {
+  "en": "Leaving port to pick up the next platform",
+  "fr": "Sortie de port pour aller chercher la plate-forme suivante",
+  "de": "Auslaufen, um die nächste Plattform zu holen",
+  "u": "g"
+ },
+ "Lotniskowiec szerokokadłubowy (koncepcyjny): ponad 330 m długości i kadłub o ponad jedną czwartą szerszy niż u dzisiejszych okrętów, które mają wąski kadłub i szeroki pokład. Bardzo ciężki i szybki, więc zatrzymuje się dopiero po kilku kilometrach, a w ciasnym porcie brakuje mu miejsca na zakręt.": {
+  "en": "A wide-hull aircraft carrier (concept): over 330 m long, with a hull more than a quarter wider than today's warships, which have a narrow hull and a wide deck. Very heavy and fast, so it needs several kilometres to stop, and in a tight port it lacks room to turn.",
+  "fr": "Un porte-avions à coque large (concept) : plus de 330 m de long, avec une coque plus large de plus d'un quart que celle des navires actuels, qui ont une coque étroite et un pont large. Très lourd et rapide, il lui faut plusieurs kilomètres pour s'arrêter, et dans un port étroit il manque de place pour tourner.",
+  "de": "Ein Flugzeugträger mit breitem Rumpf (Konzept): über 330 m lang, mit einem Rumpf, der mehr als ein Viertel breiter ist als bei heutigen Schiffen, die einen schmalen Rumpf und ein breites Deck haben. Sehr schwer und schnell, er braucht mehrere Kilometer zum Anhalten, und in einem engen Hafen fehlt ihm der Platz zum Wenden.",
+  "u": "g"
+ },
+ "15 statków w jednej skali. Przewiń i zobacz, ile różnią się rozmiarem, a w grze także masą, drogą hamowania i czasem reakcji: każdy ma własną fizykę.": {
+  "en": "15 ships on a single scale. Scroll and see how much they differ in size, and in the game also in mass, stopping distance and reaction time: each has its own physics.",
+  "fr": "15 navires à la même échelle. Faites défiler et voyez à quel point leur taille diffère, et dans le jeu aussi leur masse, leur distance d'arrêt et leur temps de réaction : chacun a sa propre physique.",
+  "de": "15 Schiffe in einem Maßstab. Scrolle und sieh, wie sehr sie sich in der Größe unterscheiden, im Spiel auch in Masse, Bremsweg und Reaktionszeit: Jedes hat seine eigene Physik.",
+  "u": "l"
+ },
+ "Lotniskowiec szerokokadłubowy": {
+  "en": "Wide-hull aircraft carrier",
+  "fr": "Porte-avions à coque large",
+  "de": "Flugzeugträger mit breitem Rumpf",
+  "u": "l"
+ },
+ "Statek ciężarowy typu Vanguard": {
+  "en": "Vanguard-type heavy-lift ship",
+  "fr": "Navire de charges lourdes de type Vanguard",
+  "de": "Schwerlastschiff vom Typ Vanguard",
+  "u": "l"
+ },
+ "Prowadź statki do portów, z portów i przez kanały. 18 portów z prawdziwych map, 15 statków, wiatr, holowniki, powtórka w 3D.": {
+  "en": "Guide ships into ports, out of ports and through canals. 18 ports from real maps, 15 ships, wind, tugs, a 3D replay.",
+  "fr": "Conduisez des navires vers les ports, hors des ports et à travers les canaux. 18 ports issus de vraies cartes, 15 navires, du vent, des remorqueurs, une rediffusion en 3D.",
+  "de": "Führe Schiffe in Häfen hinein, aus Häfen heraus und durch Kanäle. 18 Häfen nach echten Karten, 15 Schiffe, Wind, Schlepper, 3D-Wiederholung.",
+  "u": "l"
  }
 }

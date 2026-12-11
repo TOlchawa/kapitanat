@@ -207,5 +207,11 @@ const P = (id) => ports.get(id);
   const sh = mk(7.7), pts = V.newSkiffs(4, sh, rng(9)), d = pts.map((k) => Math.hypot(k.x, k.y));
   ok(d.every((x) => x >= 799 && x <= 1101), 'łodzie startują 800–1100 m od statku');
 }
+{   // nowe statki (plan 2026-12-11): szeroki lotniskowiec pływa rejsami jak dzisiejszy, statek ciężarowy ma tylko wyjście z portu, więc rejsów nie obsługuje
+  const cs = V.candidates(ctx);
+  ok(V.VOY.DEEP.includes('carrierw') && V.VOY.SHIPS.includes('carrierw'), 'lotniskowiec szerokokadłubowy jest statkiem dalekomorskim i może pływać rejsami');
+  ok(!V.VOY.SHIPS.includes('heavylift') && !V.VOY.DEEP.includes('heavylift') && !cs.some((c) => c.k === 'heavylift'), 'statek ciężarowy (tylko wyjście z portu) nie występuje w rejsach, kanałach ani u piratów');
+  ok(cs.some((c) => c.k === 'carrierw'), 'rejsy mają kandydatów z lotniskowcem szerokokadłubowym (' + cs.filter((c) => c.k === 'carrierw').length + ')');
+}
 console.log(fails ? '\n' + fails + ' NIEUDANYCH' : '\nwszystkie testy przeszły');
 process.exit(fails ? 1 : 0);

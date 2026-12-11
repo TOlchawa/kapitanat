@@ -37,6 +37,7 @@ export const PARAMS = {
   CLEAR_B: 0.5,      // końcówka wyjścia/przejścia: odstęp od brzegu do 0,5 szerokości statku daje pełną ocenę
   CF_MIN: 0.05,      // dolna granica oceny końcówki
   REF_SHIP: 'kuter.ballast',   // statek odniesienia skali s (s = 0)
+  ONLY_TYPES: { heavylift: ['exit'] },   // statki specjalistyczne: wolno im tylko wymienione rodzaje manewru (dock, exit, transit); statek ciężarowy z platformą pływa wyłącznie w zadaniach wyjścia z portu (od użytkownika, 2026-12-11)
   SHIP_ADJ: { barka: -3.0 },   // redakcyjna korekta trudności statku (decyzja użytkownika o kolejności: barka rzeczna na szczeblu małego kutra, choć z masy i drogi hamowania wychodzi nad kutrem 25 m)
   TOP_N: 5,          // ranking: ile najlepszych zaliczeń liczy się do wskaźnika czystości
 };
@@ -71,6 +72,15 @@ export const isOpen = (m, prestige, P = PARAMS) => prestige >= threshold(m, P);
 export const level = (prestige, P = PARAMS) => (prestige <= 0 ? 0 : Math.max(0, Math.log(prestige / (P.K * P.R0)) / Math.log(P.KAPPA)));
 export const RANKS = [__('Kadet'), __('Marynarz'), __('Sternik'), __('Oficer'), __('Starszy oficer'), __('Kapitan'), __('Kapitan portowy'), __('Starszy kapitan'), __('Komandor'), __('Kontradmirał'), __('Admirał'), __('Admirał floty')];
 export const rankName = (mu) => RANKS[Math.min(RANKS.length - 1, Math.floor(mu))];
+
+/* ---------- statki specjalistyczne: dozwolone rodzaje manewru ---------- */
+// Jedno miejsce prawdy dla reguły „ten statek tylko wyjście z portu”: katalog manewrów (describe), blokady na listach (playable), misje i testy czytają PARAMS.ONLY_TYPES.
+export const onlyTypes = (shipKey, P = PARAMS) => P.ONLY_TYPES[shipKey] || null;                            // null = statek ogólny, wolno wszystko
+export const typeAllowed = (shipKey, type, P = PARAMS) => { const o = onlyTypes(shipKey, P); return !o || o.includes(type); };
+const SC_TYPE = { entry: 'dock', exit: 'exit', transit: 'transit' };                                         // rodzaj scenariusza portu → rodzaj manewru
+export const scenType = (sc) => (sc && SC_TYPE[sc.type]) || null;                                            // null = trening (np. basen), bez rodzaju
+// Czy scenariusz jest dozwolony dla statku (także scenariusze treningowe bez punktów: statek ograniczony ma tylko swoje rodzaje).
+export const scenAllowed = (shipKey, sc, P = PARAMS) => { const o = onlyTypes(shipKey, P); return !o || (!!scenType(sc) && o.includes(scenType(sc))); };
 
 /* ---------- katalog manewrów ---------- */
 // Rodzaj manewru z opisu scenariusza portu; null = trening (bez punktów).
@@ -115,6 +125,7 @@ export function describe({ port, sc, shipKey, load, IND, DIFF, SHIPS, P = PARAMS
   const type = maneuverType(sc);
   const met = DIFF[port.id];
   if (!type || !met || port.id === 'cw') return null;
+  if (!typeAllowed(shipKey, type, P)) return null;               // statek specjalistyczny: manewru tego rodzaju nie ma w katalogu
   const ref = IND[P.REF_SHIP], ind = IND[shipKey + '.' + load];
   const s = shipS(ind, ref, P.SHIP_ADJ[shipKey] || 0), parts = portP(met, SHIPS[shipKey].B, P);
   const m = maneuverM(s, parts.total, type, P), wm = windMult(sc.wind ? sc.wind[1] : met.wind, P);

@@ -196,4 +196,41 @@ t('kariera zachłanna (zawsze najtrudniejszy otwarty manewr, bez porażek): ok. 
   const top = Math.max(...Object.keys(atLevel).map(Number));   // wiatr nie wchodzi już do trudności, więc najtrudniejszy manewr jest nieco łatwiejszy niż dawniej
   for (let lv = 2; lv < top; lv++) { const d = atLevel[lv + 1] - atLevel[lv]; assert.ok(d >= 10 && d <= 18, 'poziom ' + lv + ' trwa ' + d); }
 });
+t('lotniskowiec szerokokadłubowy i statek ciężarowy: miejsce na drabinie (plan 2026-12-11)', () => {
+  const ref = IND[P.REF_SHIP], S = (k, ld) => M.shipS(IND[k + '.' + ld], ref, P.SHIP_ADJ[k] || 0);
+  for (const ld of ['laden', 'ballast']) {
+    assert.ok(S('carrierw', ld) > S('carrier', ld) && S('carrierw', ld) < S('vlcc', ld), 'lotniskowiec szerokokadłubowy między dzisiejszym a VLCC (' + ld + ')');
+    assert.ok(S('heavylift', ld) > S('panamax', ld) - 0.01 && S('heavylift', ld) < S('vlcc', ld), 'statek ciężarowy między Panamaxem a VLCC (' + ld + ')');
+  }
+  near(S('carrierw', 'laden'), 4.87, 0.05, 'carrierw zał.'); near(S('heavylift', 'laden'), 5.18, 0.05, 'heavylift zał.'); near(S('heavylift', 'ballast'), 4.84, 0.05, 'heavylift bal.');
+  assert.ok(SHIPS.carrierw.B > SHIPS.carrier.B + 10, 'kadłub szerszy o ponad 10 m'); assert.strictEqual(SHIPS.carrierw.L, SHIPS.carrier.L);
+});
+t('ONLY_TYPES: statek ciężarowy ma tylko wyjście z portu; pozostałe statki nie są ograniczone', () => {
+  assert.deepStrictEqual(M.onlyTypes('heavylift'), ['exit']); assert.strictEqual(M.onlyTypes('carrier'), null); assert.strictEqual(M.onlyTypes('carrierw'), null);
+  assert.ok(M.typeAllowed('heavylift', 'exit') && !M.typeAllowed('heavylift', 'dock') && !M.typeAllowed('heavylift', 'transit'));
+  for (const k of Object.keys(SHIPS)) if (k !== 'heavylift') for (const ty of ['dock', 'exit', 'transit']) assert.ok(M.typeAllowed(k, ty), k + ' ' + ty);
+  const sc = (type, mission) => ({ type, mission: { type: mission } });
+  assert.strictEqual(M.scenType(sc('entry', 'berth')), 'dock'); assert.strictEqual(M.scenType(sc('exit', 'gate')), 'exit'); assert.strictEqual(M.scenType(sc('transit', 'gate')), 'transit'); assert.strictEqual(M.scenType({ type: 'practice' }), null);
+  assert.ok(M.scenAllowed('heavylift', sc('exit', 'gate')) && !M.scenAllowed('heavylift', sc('entry', 'berth')) && !M.scenAllowed('heavylift', sc('transit', 'gate')) && !M.scenAllowed('heavylift', { type: 'practice' }), 'także trening: tylko wyjście');
+  assert.ok(M.scenAllowed('carrier', { type: 'practice' }) && M.scenAllowed('carrierw', sc('entry', 'berth')), 'statki ogólne mają wszystko');
+});
+t('katalog: statek ciężarowy ma wpisy wyłącznie dla wyjścia (każdy port ze scenariuszem wyjścia), a progi mieszczą się w planie', () => {
+  const types = new Set(); let nExit = 0, nPorts = 0; const mins = {};
+  for (const port of PORTS) {
+    if (port.id === 'cw') continue;
+    let any = false;
+    for (const sc of port.scen) for (const ld of ['laden', 'ballast']) {
+      const d = M.describe({ port, sc, shipKey: 'heavylift', load: ld, IND, DIFF, SHIPS });
+      if (!d) continue; types.add(d.type); any = true; nExit++;
+      if (!mins[ld] || d.m < mins[ld].m) mins[ld] = { m: d.m, port: port.id };
+    }
+    if (any) nPorts++;
+    assert.ok(any, port.id + ': statek ciężarowy może wyjść z każdego portu (w katalogu)');
+  }
+  assert.deepStrictEqual([...types], ['exit']); assert.strictEqual(nPorts, 18); assert.strictEqual(nExit, 36);
+  near(mins.ballast.m, 5.17, 0.06, 'najłatwiejsze wyjście w balaście'); near(mins.laden.m, 5.51, 0.06, 'najłatwiejsze wyjście załadowanego'); assert.strictEqual(mins.laden.port, 'sin');
+  assert.strictEqual(M.rankName(M.level(M.threshold(mins.ballast.m))), 'Kapitan', 'ranga pierwszego wyjścia statku ciężarowego');
+  const cw = M.describe({ port: PORTS.find((p) => p.id === 'alg'), sc: PORTS.find((p) => p.id === 'alg').scen.find((x) => x.type === 'entry'), shipKey: 'carrierw', load: 'laden', IND, DIFF, SHIPS });
+  assert.ok(cw && cw.type === 'dock', 'lotniskowiec szerokokadłubowy dokuje normalnie');
+});
 console.log('\nGotowe: ' + n + ' testów przeszło.');

@@ -7,7 +7,8 @@
   "holownik",
   "kuter",
   "coaster",
-  "carrier"
+  "carrier",
+  "heavylift"
  ],
  "ham": [
   "feeder",
@@ -19,7 +20,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "gdn": [
   "feeder",
@@ -30,7 +33,9 @@
   "barka",
   "kuter",
   "coaster",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "gdy": [
   "feeder",
@@ -40,7 +45,8 @@
   "barka",
   "kuter",
   "coaster",
-  "panamax"
+  "panamax",
+  "carrierw"
  ],
  "alg": [
   "feeder",
@@ -52,7 +58,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "pir": [
   "feeder",
@@ -64,7 +72,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "psd": [
   "feeder",
@@ -76,7 +86,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "suz": [
   "feeder",
@@ -88,7 +100,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "sha": [
   "feeder",
@@ -100,7 +114,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "lax": [
   "feeder",
@@ -112,7 +128,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "nyc": [
   "feeder",
@@ -123,7 +141,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "bal": [
   "feeder",
@@ -136,7 +156,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "cri": [
   "feeder",
@@ -148,7 +170,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "sts": [
   "feeder",
@@ -160,7 +184,9 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "jea": [
   "feeder",
@@ -170,14 +196,17 @@
   "holownik",
   "barka",
   "kuter",
-  "coaster"
+  "coaster",
+  "heavylift"
  ],
  "cpt": [
   "feeder",
   "pctc",
   "kuterek",
   "holownik",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ],
  "syd": [
   "feeder",
@@ -190,6 +219,8 @@
   "kuter",
   "coaster",
   "panamax",
-  "carrier"
+  "carrier",
+  "carrierw",
+  "heavylift"
  ]
 }

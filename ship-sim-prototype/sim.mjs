@@ -79,6 +79,26 @@ export const SHIPS = {
     },
     tug: { n: 4, bpT: 60 },
   },
+  // --- klasy dodane 2026-12-11 (plan: https://claude.ai/artifact/2B6d3k4Cd5DsFEgGHmGWxB); kalibracja: calibrate5.mjs ---
+  carrierw: {   // lotniskowiec szerokokadłubowy: KONCEPCYJNY (brak odpowiednika; prawdziwe mają ok. 41 m na linii wodnej). Kadłub 52 m, ok. 130 tys. t; moc i prędkość jak Ford/Nimitz, moc podniesiona do masy
+    name: 'Lotniskowiec szerokokadłubowy (koncepcyjny)', L: 333, B: 52.0, prop: 'FPP', powerW: 230e6, vDesignKn: 31, etaD: 0.65,
+    rudderAreaRatio: 1 / 45, thrusterW: 0, thrusterX: 0.42, xWindFrac: 0.0,
+    loading: {
+      laden: { T: 12.0, Cb: 0.62, AL: 10200, AF: 2600 },
+      ballast: { T: 10.3, Cb: 0.58, AL: 10900, AF: 2700 },
+    },
+    tug: { n: 4, bpT: 60 },
+  },
+  heavylift: {   // półzanurzalny statek ciężarowy typu Vanguard (275 × 70 m, Boskalis) z platformą wiertniczą na pokładzie (załadowany) albo z pustym pokładem (balast). Dostępny tylko w zadaniach wyjścia z portu (PARAMS.ONLY_TYPES)
+    name: 'Statek ciężarowy z platformą (typ Vanguard)', L: 275, B: 70.0, prop: 'FPP', powerW: 27e6, vDesignKn: 12, etaD: 0.65,
+    hull: { type: 'box', rb: 0.4, rs: 0.12 },   // płaski pokład bez dziobu: obrys prostokątny z zaokrąglonymi narożnikami (rysunek i kontakt z lądem; fizyka bez zmian)
+    rudderAreaRatio: 1 / 45, thrusterW: 3.0e6, thrusterX: 0.42, xWindFrac: -0.10,   // prawdziwy statek ma dwie śruby, dwa chowane pędniki azymutalne i ster dziobowy: ster 1/45 (jak u lotniskowca) zastępuje skuteczność skrętu pędników, ster dziobowy 3 MW ich uzupełnienie
+    loading: {
+      laden: { T: 10.94, Cb: 0.84, AL: 8500, AF: 4000 },
+      ballast: { T: 7.5, Cb: 0.80, AL: 3000, AF: 800 },
+    },
+    tug: { n: 3, bpT: 70 },
+  },
   ulcc: {
     name: 'Supertankowiec ULCC 440 000 dwt', L: 380, B: 68.0, prop: 'FPP', powerW: 36.8e6, vDesignKn: 16.5, etaD: 0.7,
     rudderAreaRatio: 1 / 75, thrusterW: 0, thrusterX: 0.42, xWindFrac: -0.08,

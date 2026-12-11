@@ -159,6 +159,46 @@
   "L": 333,
   "B": 41
  },
+ "carrierw.laden": {
+  "dispKt": 132.0518,
+  "stopKm": 2.4978,
+  "Tp": 1.1,
+  "advL": 2.87,
+  "tdL": 3.32,
+  "stopL": 7.5,
+  "L": 333,
+  "B": 52
+ },
+ "carrierw.ballast": {
+  "dispKt": 106.0319,
+  "stopKm": 2.1852,
+  "Tp": 1.05,
+  "advL": 2.84,
+  "tdL": 3.3,
+  "stopL": 6.6,
+  "L": 333,
+  "B": 52
+ },
+ "heavylift.laden": {
+  "dispKt": 181.3223,
+  "stopKm": 2.1996,
+  "Tp": 1.73,
+  "advL": 3.1,
+  "tdL": 3.4,
+  "stopL": 8,
+  "L": 275,
+  "B": 70
+ },
+ "heavylift.ballast": {
+  "dispKt": 118.3875,
+  "stopKm": 1.7328,
+  "Tp": 1.66,
+  "advL": 3.1,
+  "tdL": 3.4,
+  "stopL": 6.3,
+  "L": 275,
+  "B": 70
+ },
  "ulcc.laden": {
   "dispKt": 551.571,
   "stopKm": 6.4615,

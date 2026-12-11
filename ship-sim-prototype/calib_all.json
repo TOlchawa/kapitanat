@@ -310,5 +310,53 @@
     "tAstUp": 2,
     "tUp": 2,
     "astern": 0.643
+  },
+  "carrierw.laden": {
+    "kR": 0.86,
+    "kH": 2.185,
+    "cd": 1.2,
+    "kappa": 0,
+    "kz": 0.296,
+    "tDown": 30,
+    "tHold": 10,
+    "tAstUp": 30,
+    "tUp": 40,
+    "astern": 0.327
+  },
+  "heavylift.laden": {
+    "kR": 0.668,
+    "kH": 3.27,
+    "cd": 1.2,
+    "kappa": 0.023,
+    "kz": 0.281,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 100,
+    "astern": 0.18
+  },
+  "carrierw.ballast": {
+    "kR": 0.664,
+    "kH": 2.118,
+    "cd": 1.2,
+    "kappa": 0,
+    "kz": 0.3,
+    "tDown": 30,
+    "tHold": 10,
+    "tAstUp": 30,
+    "tUp": 40,
+    "astern": 0.327
+  },
+  "heavylift.ballast": {
+    "kR": 0.409,
+    "kH": 2.738,
+    "cd": 1.2,
+    "kappa": 0.001,
+    "kz": 0.3,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 100,
+    "astern": 0.18
   }
 }

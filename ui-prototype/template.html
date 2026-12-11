@@ -1537,7 +1537,7 @@ function makeContactPts(poly, maxSeg = 0) {
 }
 
 // Dekoracje w ułamkach L (x) i połowy B (w). kind: bridge | cargo | line
-function decorFor(key) {
+function decorFor(key, load) {
   const rows = (x0, x1, n, w, kind = 'cargo') => {
     const out = []; const step = (x1 - x0) / n;
     for (let i = 0; i < n; i++) out.push({ x0: x0 + i * step + 0.004, x1: x0 + (i + 1) * step - 0.004, w, kind });
@@ -1551,6 +1551,10 @@ function decorFor(key) {
   if (key === 'coaster') return [...rows(-0.12, 0.38, 2, 0.58), { x0: -0.40, x1: -0.26, w: 0.8, kind: 'bridge' }];
   if (key === 'panamax') return [...rows(-0.20, 0.40, 7, 0.72), { x0: -0.38, x1: -0.28, w: 0.8, kind: 'bridge' }];
   if (key === 'carrier') return [{ x0: -0.46, x1: 0.47, w: 0.96, kind: 'cargo' }, { x0: -0.40, x1: 0.40, w: 0.03, kind: 'line' }, { x0: -0.12, x1: 0.02, y0: 0.62, y1: 1.0, w: 1, kind: 'bridge' }];   // pokład lotniczy i wyspa na prawej burcie
+  if (key === 'carrierw') return [{ x0: -0.46, x1: 0.47, w: 0.98, kind: 'cargo' }, { x0: -0.40, x1: 0.40, w: 0.03, kind: 'line' }, { x0: -0.14, x1: 0.0, y0: 0.62, y1: 1.0, w: 1, kind: 'bridge' }];   // szerszy pokład lotniczy, wyspa na prawej burcie
+  if (key === 'heavylift') return [{ x0: 0.36, x1: 0.47, y0: 0.25, y1: 1.0, w: 1, kind: 'bridge' }, { x0: -0.47, x1: -0.38, y0: -1.0, y1: -0.76, w: 1, kind: 'bridge' }, { x0: -0.47, x1: -0.38, y0: 0.76, y1: 1.0, w: 1, kind: 'bridge' },
+    { x0: 0.12, x1: 0.21, y0: -1.0, y1: -0.76, w: 1, kind: 'bridge' }, { x0: 0.12, x1: 0.21, y0: 0.76, y1: 1.0, w: 1, kind: 'bridge' },
+    ...(load === 'laden' ? [{ x0: -0.30, x1: 0.28, w: 0.62, kind: 'cargo' }, { x0: -0.22, x1: 0.20, w: 0.03, kind: 'line' }] : [])];   // statek ciężarowy: sterówka na dziobie z prawej burty, cztery ruchome obudowy (kasztele) na rogach pokładu, załadowany wiezie platformę
   if (key === 'feeder') return [...rows(-0.22, 0.34, 4, 0.62), { x0: -0.36, x1: -0.27, w: 0.8, kind: 'bridge' }];
   if (key === 'ulcc') return [{ x0: -0.42, x1: -0.34, w: 0.8, kind: 'bridge' }, { x0: -0.31, x1: 0.42, w: 0.07, kind: 'line' }, { x0: -0.015, x1: 0.015, w: 0.7, kind: 'line' }, { x0: 0.22, x1: 0.24, w: 0.5, kind: 'line' }];
   if (key === 'ulcv') return [...rows(-0.44, -0.32, 2, 0.7), ...rows(-0.20, 0.40, 8, 0.7), { x0: -0.30, x1: -0.24, w: 0.6, kind: 'bridge' }, { x0: -0.14, x1: -0.07, w: 0.8, kind: 'bridge' }];
@@ -2814,7 +2818,7 @@ function loadScenario() {
   ship.outline = makeOutline(ship.L, ship.B, ship.Cb, ship.spec.hull);
   ship.contactPts = makeContactPts(ship.outline, ship.spec.hull ? 10 : 0);   // prosty kadłub: punkty kontaktu co ok. 10 m (siatka lądu ma 12 m)
   ship.tugHw = [TG.hullHalfAt(ship.outline, 0.38 * ship.L), TG.hullHalfAt(ship.outline, -0.38 * ship.L)];   // połowa szerokości kadłuba tam, gdzie stoją holowniki
-  ship.decor = decorFor(app.shipKey);
+  ship.decor = decorFor(app.shipKey, app.loading);
   ship.lim = M.berthLimits(IND[app.shipKey + '.' + app.loading]);   // limity dobicia i zasięg cumy zależne od statku
   const o = startFor(sc, ship);
   app.tel = o.tel; app.nu = TELE[app.tel].nu; app.rudder = 0; app.rotSet = 0; app.steerMode = steerProf().rot ? 'rot' : 'angle'; buildSteerUI(); app.thr = 0; app.tugBow = 0; app.tugStern = 0;
@@ -2853,7 +2857,7 @@ function buildUI() {
   selLoad.add(new Option(__('Załadowany'), 'laden')); selLoad.add(new Option(__('Balast'), 'ballast'));
   selShip.value = app.shipKey; selLoad.value = app.loading;
   // Zablokowane kombinacje są wyszarzone (refreshLocks); zmiana statku przełącza załadowanie, jeśli tylko drugie jest otwarte.
-  selShip.onchange = () => { if (app.job) { selShip.value = app.shipKey; return; } app.shipKey = selShip.value; fixLoading(); loadScenario(); selLoad.value = app.loading; };
+  selShip.onchange = () => { if (app.job) { selShip.value = app.shipKey; return; } app.shipKey = selShip.value; fixScen(); fixLoading(); loadScenario(); selLoad.value = app.loading; selScen.value = String(app.scen); };
   selLoad.onchange = () => { if (app.job) { selLoad.value = app.loading; return; } app.loading = selLoad.value; loadScenario(); };
   selScen.onchange = () => { if (app.job) { selScen.value = String(app.scen); return; } app.scen = +selScen.value; loadScenario(); };
   $('#lnBow').onclick = () => toggleLine('bow'); $('#lnStern').onclick = () => toggleLine('stern'); $('#lnOff').onclick = () => releaseLine();
@@ -4561,7 +4565,7 @@ function jobCard(j, i) {
   const km = f0.format(j.km) + ' km' + (j.via ? ' · ' + __(j.via) : '');
   const cargo = j.cargo ? __('<p><b>Ładunek:</b> {0}, <span class="num">{1}</span></p>', __(j.cargo.name), J.fmtQty(j.cargo.qty, j.cargo.unit)) : __('<p><b>Bez ładunku</b> (balast): opłata za podstawienie.</p>');
   const warn = e.m < 0 ? __(' · samouczek') : '';
-  return __('<article class="job" data-i="{0}" data-id="{1}" aria-pressed="{2}" tabindex="0"><div class="jt"><span>{3}</span><span class="num">{4}</span></div><h4>{5} → {6}</h4><p class="jm">{7} · <span class="num">{8}</span></p>{9}<p class="jpay"><span><b>Zapłata:</b> do <span class="num">{10}</span></span><span class="jm num">+ do {11} pkt</span></p><p class="jm">Manewr: {12} ({13}) · trudność <span class="num">{14}</span>{15}</p><button class="btn go" data-go="{16}">Przyjmij misję</button></article>', i, j.id, sel, __(j.label), j.kind === 'river' ? __('rzeka') : j.kind === 'canal' || j.kind === 'voyage' ? __('kanał') : j.kind === 'local' ? __('okolica portu') : __('morze'), __(j.from.name), __(j.to.name), ship, km, cargo, J.fmtMoney(j.pay), M.fmtPts(e.R1), __(j.task), __(P.name), f1.format(e.m), warn, i);
+  return __('<article class="job" data-i="{0}" data-id="{1}" aria-pressed="{2}" tabindex="0"><div class="jt"><span>{3}</span><span class="num">{4}</span></div><h4>{5} → {6}</h4><p class="jm">{7} · <span class="num">{8}</span></p>{9}<p class="jpay"><span><b>Zapłata:</b> do <span class="num">{10}</span></span><span class="jm num">+ do {11} pkt</span></p><p class="jm">Manewr: {12} ({13}) · trudność <span class="num">{14}</span>{15}</p><button class="btn go" data-go="{16}">Przyjmij misję</button></article>', i, j.id, sel, __(j.label), j.kind === 'river' ? __('rzeka') : j.kind === 'canal' || j.kind === 'voyage' ? __('kanał') : j.kind === 'local' ? __('okolica portu') : j.kind === 'site' ? __('pole instalacji') : __('morze'), __(j.from.name), __(j.to.name), ship, km, cargo, J.fmtMoney(j.pay), M.fmtPts(e.R1), __(j.task), __(P.name), f1.format(e.m), warn, i);
 }
 function renderJobs() {
   const box = $('#jobBoard'); if (!box || !Career.d) return;
@@ -4738,6 +4742,7 @@ function renderCard() {
   const fid = P.fidelity === 'osm' ? __('Kontury portu pochodzą z prawdziwych map: © autorzy OpenStreetMap (licencja ODbL), przez Overture Maps. Linia brzegu, nabrzeża, falochrony i skala są prawdziwe z dokładnością kilku metrów, ale uproszczone. Nie ma głębokości, prądów ani pływów, a tor podejścia i nazwy nabrzeży wyznaczył algorytm, nie zarząd portu.') : P.fidelity === 'szkic' ? __('Układ portu to uproszczony szkic oparty na położeniu i orientacyjnych wymiarach prawdziwego portu. To nie jest mapa z OpenStreetMap, kierunki i wymiary są przybliżone.') : __('Basen szkoleniowy, ten sam co w pierwszym prototypie.');
   const scenBtn = (sc, i) => {
     const e = CAT.get(catKey(P.id, sc.id, app.shipKey, app.loading)), tip = sc.hint.replace(/"/g, '&quot;');
+    if (!M.scenAllowed(app.shipKey, sc)) return __('<button class="btn" data-i="{0}" disabled title="{1}"><span>{2}</span><small>tylko wyjście z portu</small></button>', i, __('Ten statek pływa tylko w zadaniach wyjścia z portu'), sc.name);
     if (!e) return __('<button class="btn" data-i="{0}" title="{1}"><span>{2}</span><small>trening, bez punktów</small></button>', i, tip, sc.name);
     if (!manOpen(e)) return __('<button class="btn" data-i="{0}" disabled title="{1}"><span>{2}</span><small class="num">zablokowany: poziom {3}</small></button>', i, lockText(e), sc.name, f1.format(e.m));
     return __('<button class="btn" data-i="{0}" title="{1}{2}"><span>{3}</span><small class="num">{4}trudność {5} · do {6} pkt</small></button>', i, tip, e.m < 0 ? __(' Samouczek: trudność poniżej skali dużego kutra rybackiego, więc punkty są małe.') : '', sc.name, e.m < 0 ? __('samouczek · ') : '', f1.format(e.m), M.fmtPts(e.R1));
@@ -4831,11 +4836,20 @@ const lockText = (e) => __('Odblokujesz na poziomie {0} (prestiż {1} pkt)', f1.
 
 // Blokady: manewr (port, scenariusz, statek, załadowanie) jest dostępny, gdy prestiż osiągnął jego próg; scenariusze treningowe (bez punktów)
 // wymagają tylko otwartego statku. Selecty na mostku i na mapie świata wyszarzają zablokowane kombinacje.
+const scOf = (portId, scId) => { const P = PORTS.find((q) => q.id === portId); return P ? P.scen.find((x) => x.id === scId) : null; };
 function playable(portId, scId, k, ld) {
+  const sc = scOf(portId, scId);
+  if (sc && !M.scenAllowed(k, sc)) return false;        // statek specjalistyczny (PARAMS.ONLY_TYPES: statek ciężarowy tylko wyjście z portu): inne scenariusze, także treningowe, są zamknięte
   const e = CAT.get(catKey(portId, scId, k, ld));
   return e ? manOpen(e) : shipOpen(k, ld);
 }
 const otherLoad = (ld) => (ld === 'laden' ? 'ballast' : 'laden');
+function fixScen() {               // statek specjalistyczny w scenariuszu, którego nie wolno mu grać (np. wejście): przełącz na pierwszy dozwolony i otwarty (wyjście z portu)
+  const sc = PORT && PORT.scen[app.scen];
+  if (!sc || M.scenAllowed(app.shipKey, sc)) return;
+  const i = PORT.scen.findIndex((x) => M.scenAllowed(app.shipKey, x) && (playable(PORT.id, x.id, app.shipKey, 'laden') || playable(PORT.id, x.id, app.shipKey, 'ballast')));
+  if (i >= 0) { app.scen = i; $('#selScen').value = String(i); }
+}
 function fixLoading() {            // po zmianie statku: jeśli bieżące załadowanie jest zablokowane, a drugie nie, przełącz
   const sc = PORT ? PORT.scen[app.scen] : null;
   const ok = (ld) => (sc ? playable(PORT.id, sc.id, app.shipKey, ld) : shipOpen(app.shipKey, ld));
@@ -4846,11 +4860,16 @@ function refreshLocks() {
   if (!PORT || !selShip || !selShip.options.length || !app.ship) return;
   const sc = PORT.scen[app.scen];
   [...selShip.options].forEach((o) => {
-    const ok = playable(PORT.id, sc.id, o.value, 'laden') || playable(PORT.id, sc.id, o.value, 'ballast');
-    o.disabled = !ok; o.textContent = SHIP_NAMES[o.value] + (ok ? '' : __(' (zablokowany)'));
+    const only = M.onlyTypes(o.value);              // statek specjalistyczny jest do wybrania, gdy ma w tym porcie otwarty scenariusz, który wolno mu grać (wybór przestawia scenariusz: fixScen)
+    const ok = playable(PORT.id, sc.id, o.value, 'laden') || playable(PORT.id, sc.id, o.value, 'ballast')
+      || (only && PORT.scen.some((x) => playable(PORT.id, x.id, o.value, 'laden') || playable(PORT.id, x.id, o.value, 'ballast')));
+    o.disabled = !ok; o.textContent = SHIP_NAMES[o.value] + (!ok ? __(' (zablokowany)') : only && !M.scenAllowed(o.value, sc) ? __(' (tylko wyjście z portu)') : '');
   });
   [...selLoad.options].forEach((o) => { o.disabled = !playable(PORT.id, sc.id, app.shipKey, o.value); });
-  [...selScen.options].forEach((o) => { o.disabled = !playable(PORT.id, PORT.scen[+o.value].id, app.shipKey, app.loading); });
+  [...selScen.options].forEach((o) => {
+    const x = PORT.scen[+o.value]; o.disabled = !playable(PORT.id, x.id, app.shipKey, app.loading);
+    o.title = M.scenAllowed(app.shipKey, x) ? '' : __('Ten statek pływa tylko w zadaniach wyjścia z portu');
+  });
 }
 // Po zerowaniu postępu bieżący wybór może być zablokowany: wracamy do najłatwiejszego statku w basenie treningowym.
 function ensurePlayable() {
@@ -5430,7 +5449,7 @@ const Unlocks = (() => {
     const shipMin = {}; for (const sk of Object.keys(SHIP_MIN)) shipMin[sk] = SHIP_MIN[sk].m;
     const order = ['dock', 'exit', 'transit'];
     base = UL.buildCatalogue({
-      ships: SHIP_LIST.map(([k, name]) => { const sp = SHIPS[k], ind = IND[k + '.laden'] || IND[k + '.ballast'] || {}; return { key: k, name, L: sp.L, B: sp.B, vKn: sp.vDesignKn, stopKm: ind.stopKm || 0 }; }),
+      ships: SHIP_LIST.map(([k, name]) => { const sp = SHIPS[k], ind = IND[k + '.laden'] || IND[k + '.ballast'] || {}; return { key: k, name, L: sp.L, B: sp.B, vKn: sp.vDesignKn, stopKm: ind.stopKm || 0, only: M.onlyTypes(k) }; }),
       shipMin, portMin,
       ports: PORTS.filter((p) => p.id in portMin).map((p) => ({ id: p.id, name: p.name, country: p.country, note: p.note, noteShort: p.noteShort, types: order.filter((t) => portTypes[p.id].has(t)) })),
       isOpen: M.isOpen, rankNames: M.RANKS, levelPts: (n) => 2 * M.PARAMS.R0 * Math.pow(M.PARAMS.KAPPA, n), fmtPts: M.fmtPts,

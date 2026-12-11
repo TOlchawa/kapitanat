@@ -1,6 +1,6 @@
 // Składa pojedynczy plik HTML: wstawia rdzeń symulatora (sim.mjs, bez zmian poza usunięciem słowa `export`),
 // kalibrację (calib_all.json), uproszczone lądy świata (world/world-land.json) i mapy portów (world/ports.json) w szablon interfejsu.
-// Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs), odblokowania z oknem gratulacji (unlocks.mjs) oraz powtórkę manewru (replay.mjs zapis, replay3d.mjs scena Three.js, export.mjs paczka do generowania filmu), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
+// Dźwięk: moduł audio.mjs i próbki z folderu audio/ (base64). Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs), odblokowania z oknem gratulacji (unlocks.mjs) oraz powtórkę manewru (replay.mjs zapis, replay3d.mjs scena Three.js, export.mjs paczka do generowania filmu), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
 // Użycie: node build.mjs [sim.mjs] [calib_all.json] [wyjście.html] [world-land.json] [ports.json]
 import fs from 'fs';
 import { runtimeSource } from './i18n/dict.mjs';
@@ -25,9 +25,15 @@ const wrapMod = (file) => {          // moduł z `export` owinięty w funkcję z
   const src = noPre(fs.readFileSync(new URL(file, dir), 'utf8')), names = [...src.matchAll(/^export (?:const|async function|function) (\w+)/gm)].map((m) => m[1]);
   return '(() => {\n' + src.replace(/^export /gm, '') + '\nreturn { ' + names.join(', ') + ' };\n})()';
 };
+const sounds = () => {                // próbki dźwięku (audio/*.mp3, CC0, zob. audio/LICENCJE.md) jako base64; brak folderu = gra bez dźwięku
+  const dirA = new URL('./audio/', dir), o = {};
+  if (fs.existsSync(dirA)) for (const f of fs.readdirSync(dirA).sort()) if (f.endsWith('.mp3')) o[f.slice(0, -4)] = fs.readFileSync(new URL(f, dirA)).toString('base64');
+  return JSON.stringify(o);
+};
 const out = tpl.replace('/*@@I18N@@*/', () => runtimeSource('g')).replace('/*@@CORE@@*/', () => core).replace('/*@@PRESTIGE@@*/', () => prestige).replace('/*@@MISSIONS@@*/', () => missions).replace('/*@@VOYAGES@@*/', () => wrapMod('./voyages.mjs')).replace('/*@@ART@@*/', () => wrapMod('./art.mjs'))
   .replace('/*@@UNLOCKS@@*/', () => wrapMod('./unlocks.mjs'))
   .replace('/*@@TUGS@@*/', () => wrapMod('./tugs.mjs'))
+  .replace('/*@@AUDIO@@*/', () => wrapMod('./audio.mjs')).replace('/*@@SOUNDS@@*/', () => sounds())
   .replace('/*@@REPLAY@@*/', () => wrapMod('./replay.mjs')).replace('/*@@REPLAY3D@@*/', () => wrapMod('./replay3d.mjs')).replace('/*@@EXPORT@@*/', () => wrapMod('./export.mjs'))
   .replace('/*@@IND@@*/', () => json(new URL('../ship-sim-prototype/ship-indicators.json', dir).pathname)).replace('/*@@DIFF@@*/', () => json(new URL('./world/difficulty.json', dir).pathname)).replace('/*@@CALIB@@*/', () => json(calibPath))
   .replace('/*@@VESSELS@@*/', () => json(new URL('./world/vessels.json', dir).pathname)).replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));

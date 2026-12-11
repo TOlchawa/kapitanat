@@ -267,6 +267,17 @@ details.why li::marker{color:var(--accent)}
 .help ul{margin:4px 0;padding-left:18px}
 .help kbd{font:12px var(--font-mono);padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;background:var(--panel2)}
 .help .acts{display:flex;justify-content:flex-end;margin-top:14px}
+.snd-in{width:min(460px,100%)}
+.snd-on{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px;cursor:pointer}
+.snd-on input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.snd-rows{margin:6px 0 10px}
+.snd-row{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:2px 0;font-size:14px}
+.snd-row output{font:12px var(--font-mono);color:var(--muted);text-align:right}
+.snd-rows.off .snd-row{opacity:.45}
+@media (max-width:639px){#btnSound{display:none}}   /* nagłówek wąskiego telefonu jest pełny: tam okno dźwięku otwiera przycisk w pomocy (?) */
+#btnSound .sx{display:none}
+#btnSound.muted .sw{display:none}#btnSound.muted .sx{display:inline}
+@media (max-width:420px){.snd-row{grid-template-columns:104px minmax(0,1fr) 40px;gap:6px;font-size:13px}}
 
 @media (max-width:899px){
   .panel{width:340px}
@@ -726,6 +737,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
       <button class="btn" id="btnRewind" aria-label="Cofnij o 15 sekund" title="Cofnij o 15 s symulacji (B)">↶<span class="lbl"> 15 s</span></button>
       <button class="btn" id="btnReset" aria-label="Od nowa" title="Zacznij scenariusz od nowa (R)"><span class="ico" aria-hidden="true">⟲</span><span class="lbl">Od nowa</span></button>
       <button class="btn" id="btnHelp" aria-expanded="false" title="Jak czytać ekran i skróty klawiszowe">?</button>
+      <button class="btn" id="btnSound" aria-expanded="false" aria-label="Dźwięk" title="Dźwięk: głośność i wyciszenie (D)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.2h2.6L9 4.2v9.6l-3.4-3H3z"/><path class="sw" d="M11.6 6.6c1 .7 1.5 1.5 1.5 2.4s-.5 1.7-1.5 2.4M13.4 4.6c1.7 1.2 2.6 2.7 2.6 4.4s-.9 3.2-2.6 4.4"/><path class="sx" d="M11.5 6.5l4.5 5M16 6.5l-4.5 5"/></svg></button>
     </div>
   </header>
 
@@ -1045,10 +1057,28 @@ select:disabled{opacity:.6;cursor:not-allowed}
   </div>
 </div>
 
+<div class="help" id="sndDlg" hidden>
+  <div class="help-in snd-in" role="dialog" aria-modal="true" aria-labelledby="sndTitle">
+    <h3 id="sndTitle">Dźwięk</h3>
+    <label class="snd-on"><input type="checkbox" id="sndOn"><span>Dźwięk włączony</span></label>
+    <p class="sub">Dźwięk gra tylko w tempie ×1. Przy pauzie, przyspieszeniu czasu, mapie świata i powtórce cichnie, bo przyspieszony silnik i fale nie brzmiałyby realistycznie.</p>
+    <div class="snd-rows">
+      <label class="snd-row"><span>Głośność ogólna</span><input type="range" min="0" max="100" id="sndV_master"><output></output></label>
+      <label class="snd-row"><span>Silnik statku</span><input type="range" min="0" max="100" id="sndV_engine"><output></output></label>
+      <label class="snd-row"><span>Fale i wiatr</span><input type="range" min="0" max="100" id="sndV_sea"><output></output></label>
+      <label class="snd-row"><span>Mewy</span><input type="range" min="0" max="100" id="sndV_gulls"><output></output></label>
+      <label class="snd-row"><span>Holowniki</span><input type="range" min="0" max="100" id="sndV_tugs"><output></output></label>
+      <label class="snd-row"><span>Silniki innych statków</span><input type="range" min="0" max="100" id="sndV_npc"><output></output></label>
+    </div>
+    <p class="sub">Silnik od obrotów śruby (pomruk, uderzenia cylindrów), fale od prędkości, wiatru i bliskości brzegu, mewy tylko blisko lądu, holowniki od siły, z której burty pracują, inne statki z kierunku, z którego płyną. Nagrania z Freesound (Rmutt, blaukreuz, vumseplutten1709) i OpenGameArt (Rango Mango), licencja CC0 (domena publiczna).</p>
+    <div class="acts"><button class="btn" id="sndClose">Zamknij</button></div>
+  </div>
+</div>
 <div class="help" id="help" hidden>
   <div class="help-in" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h3 id="helpTitle">Jak czytać ten ekran</h3>
     <p class="langrow"><span translate="no">Język / Language:</span> <select class="langsel" id="selLang2" translate="no" aria-label="Język / Language" title="Język / Language"><option value="pl">PL</option><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select></p>
+    <p class="sndrow"><button class="btn" id="btnSoundHelp" aria-haspopup="dialog">Dźwięk: głośność i wyciszenie</button> <span class="sub">klawisz <kbd>D</kbd> włącza i wycisza</span></p>
     <p>Widok jest z góry, północ u góry. Statek jest schematyczny: kadłub, nadbudówka, ster z tyłu, światła burtowe (czerwone z lewej, zielone z prawej; z daleka znikają, bo są większe od kadłuba).</p>
     <h4>Statek z daleka i wektor ruchu</h4>
     <ul>
@@ -1203,6 +1233,8 @@ const RP = /*@@REPLAY@@*/;       // powtórka manewru: zapis przebiegu i interpo
 const RP3 = /*@@REPLAY3D@@*/;     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
 const EX = /*@@EXPORT@@*/;        // eksport powtórki do filmu: ZIP z klipem, głębią, opisem sceny (export.mjs)
 const TG = /*@@TUGS@@*/;          // holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie, stan wizualny (tugs.mjs)
+const SNDMOD = /*@@AUDIO@@*/;      // dźwięk: silnik od obrotów, fale, wiatr, mewy, holowniki, inne statki (audio.mjs); gra tylko w tempie ×1
+const SOUNDS = /*@@SOUNDS@@*/;      // próbki CC0 z folderu audio/ jako base64 MP3 (build.mjs; źródła: audio/LICENCJE.md)
 </script>
 
 <script>
@@ -2692,6 +2724,42 @@ function advance(dt) {
   if (hit && contactHard(hit)) onContact(hit); else if (moored) onContact(moored); else { trackRun(); checkMission(px, py); }
 }
 
+/* ============================================================
+   DŹWIĘK (audio.mjs). Gra tylko w tempie ×1, bez pauzy, mapy świata i powtórki; poza tym wszystko cichnie (`snap.run`).
+   Stan gry zamieniają na nastawy czyste funkcje z audio.mjs: obroty z fizyki (`s.nu`) dają silnik, prędkość, wiatr i brzeg fale, siła holowników z `s.tugF` ich silniki,
+   najbliższe jednostki ruchu (NPC) cichy pomruk z kierunku, a mewy odzywają się tylko blisko lądu. Przeglądarka pozwala grać dopiero po pierwszym kliknięciu albo klawiszu.
+   ============================================================ */
+const SND_KEY = 'kap.sound';
+const sndShore = { t: -1e9, v: null };
+function soundSnap() {
+  const s = app.s, ship = app.ship;
+  if (!s || !ship) return null;
+  if (!(app.timeScale === 1 && !app.paused && !app.worldOpen && !app.replayOpen)) return { run: false };
+  const now = performance.now();
+  if (now - sndShore.t > 500) { sndShore.t = now; sndShore.v = PORT && PORT.grid ? SNDMOD.shoreDistance(s.x, s.y, (n, e) => shoreKind(n, e) !== 0) : null; }
+  const g = tugGroups(ship), tugs = [];
+  const idxF = 0, idxA = g.nF > 0 ? 1 : 0, bridge = -0.3 * ship.L;             // założenie: nadbudówka w tylnej części kadłuba
+  for (const [i, n, x, idx, bp, pc] of [[0, g.nF, 0.38 * ship.L, idxF, g.nF * g.bp, app.tugBow], [1, g.nA, -0.38 * ship.L, idxA, g.nA * g.bp, app.tugStern]]) {
+    if (!n) { tugs.push(null); continue; }
+    const tv = tvOf(s, i);
+    tugs.push({ vis: tv.vis, p: pc, F: (s.tugF[idx] || 0) / (bp || 1), n, dist: Math.abs(x - bridge) + 15 });
+  }
+  const c = Math.cos(s.psi), sn = Math.sin(s.psi), npcs = [];
+  for (const q of NPC.list) {
+    if (q.fo || q.mode === 'moor' || q.g === 'sail' || q.a < 0.2) continue;
+    const dn = q.x - s.x, de = q.y - s.y, d = Math.hypot(dn, de);
+    if (d > 2500) continue;
+    npcs.push({ d, brg: Math.atan2(-dn * sn + de * c, dn * c + de * sn), L: q.L, u: q.u, g: q.g });
+  }
+  npcs.sort((a, b) => a.d - b.d);
+  return { run: true, nu: s.nu, L: ship.L, speed: Math.hypot(s.u, s.v), wind: app.windSpd * windFactor(s.x, s.y), shore: sndShore.v, tugs, npcs: npcs.slice(0, 3) };
+}
+const Snd = SNDMOD && SNDMOD.createSound({
+  sounds: SOUNDS, snap: soundSnap,
+  load: () => { try { return JSON.parse(localStorage.getItem(SND_KEY)); } catch (e) { return null; } },
+  save: (c) => { try { localStorage.setItem(SND_KEY, JSON.stringify(c)); } catch (e) { /* brak miejsca albo tryb prywatny: nastawy tylko na tę sesję */ } },
+});
+
 // Zadanie typu „linia”: statek przekroczył odcinek między dwoma punktami (wyjście z portu, koniec kanału).
 function segCross(x0, y0, x1, y1, A, B) {
   const o = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
@@ -2807,6 +2875,7 @@ function buildUI() {
   const setHelp = (v) => { help.hidden = !v; $('#btnHelp').setAttribute('aria-expanded', String(v)); };
   $('#btnHelp').onclick = () => setHelp(help.hidden);
   $('#btnHelpClose').onclick = () => setHelp(false);
+  setupSound();
   help.addEventListener('click', (e) => { if (e.target === help) setHelp(false); });
 
   // telegraf (od Cała naprzód u góry do Cała wstecz na dole)
@@ -3226,6 +3295,7 @@ function setTug(which, v) {
 
 function onKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (Snd && !$('#sndDlg').hidden && e.key === 'Escape') { setSoundDlg(false); return; }
   if (Unlocks.isOpen()) { Unlocks.key(e); return; }
   if (RPL.open) { rpKey(e); return; }
   if (!$('#rank').hidden) { if (e.key === 'Escape') closeRank(); return; }
@@ -3261,11 +3331,38 @@ function onKey(e) {
   else if (k === 'o') { UI.mini = !UI.mini; applyUi(); }
   else if (k === 'j') cycleTraffic();
   else if (k === 'l') toggleTrafficLook();
+  else if (k === 'd') toggleSound();
   else if (e.key === '+' || e.key === '=') zoomBy(1.3);
   else if (e.key === '-') zoomBy(1 / 1.3);
-  else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); used = false; }
+  else if (e.key === 'Escape') { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); if (Snd) setSoundDlg(false); used = false; }
   else used = false;
   if (used) e.preventDefault();
+}
+
+// Okno »Dźwięk«: włączenie, mikser (ogólna, silnik, fale i wiatr, mewy, holowniki, inne statki). Nastawy trafiają do localStorage `kap.sound` (audio.mjs).
+const SND_VOLS = ['master', 'engine', 'sea', 'gulls', 'tugs', 'npc'];
+function syncSoundUI() {
+  if (!Snd) return;
+  $('#sndOn').checked = Snd.cfg.on; $('#btnSound').classList.toggle('muted', !Snd.cfg.on);
+  $('.snd-rows').classList.toggle('off', !Snd.cfg.on);
+  for (const k of SND_VOLS) { const r = $('#sndV_' + k); r.value = Math.round(Snd.cfg.vol[k] * 100); r.nextElementSibling.textContent = r.value + ' %'; }
+}
+function setSoundDlg(v) {
+  const dlg = $('#sndDlg'); dlg.hidden = !v; $('#btnSound').setAttribute('aria-expanded', String(v));
+  if (v) { if (Snd) Snd.unlock(); syncSoundUI(); $('#sndOn').focus(); }
+}
+function toggleSound() { if (!Snd) return; Snd.setOn(!Snd.cfg.on); syncSoundUI(); }
+function setupSound() {
+  if (!Snd) { $('#btnSound').hidden = true; $('.sndrow').hidden = true; return; }
+  const arm = () => Snd.unlock();                      // przeglądarki pozwalają grać dopiero po geście użytkownika
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, arm, { passive: true, capture: true });
+  $('#btnSound').onclick = () => setSoundDlg($('#sndDlg').hidden);
+  $('#btnSoundHelp').onclick = () => { $('#help').hidden = true; $('#btnHelp').setAttribute('aria-expanded', 'false'); setSoundDlg(true); };
+  $('#sndClose').onclick = () => setSoundDlg(false);
+  $('#sndDlg').addEventListener('click', (e) => { if (e.target === $('#sndDlg')) setSoundDlg(false); });
+  $('#sndOn').onchange = (e) => { Snd.setOn(e.target.checked); syncSoundUI(); };
+  for (const k of SND_VOLS) { const r = $('#sndV_' + k); r.oninput = () => { Snd.setVol(k, +r.value / 100); r.nextElementSibling.textContent = r.value + ' %'; }; }
+  syncSoundUI();
 }
 
 function syncWind() {
@@ -4315,6 +4412,7 @@ function startPhaser() {
     }
     update(time, delta) {
       const dt = Math.min(delta / 1000, 0.1);
+      if (Snd) Snd.update(dt);                          // dźwięk (sam cichnie poza tempem ×1, przy pauzie, mapie świata i powtórce)
       if (app.worldOpen || app.replayOpen) return;     // mapa świata albo powtórka 3D zasłania mostek: nie licz predykcji
       if (readPal().key !== pal.key) { pal = readPal(); this.cameras.main.setBackgroundColor(pal.sea); drawStatic(this.gStatic); }
       advance(dt);
@@ -5814,7 +5912,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

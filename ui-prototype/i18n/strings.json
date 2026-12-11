@@ -8434,5 +8434,83 @@
   "fr": "repère d’ancre bleu marine",
   "de": "meerblaues Ankersymbol",
   "u": "g"
+ },
+ "Dźwięk: głośność i wyciszenie (D)": {
+  "en": "Sound: volume and mute (D)",
+  "fr": "Son : volume et sourdine (D)",
+  "de": "Ton: Lautstärke und Stummschaltung (D)",
+  "u": "g"
+ },
+ "Dźwięk": {
+  "en": "Sound",
+  "fr": "Son",
+  "de": "Ton",
+  "u": "g"
+ },
+ "Dźwięk włączony": {
+  "en": "Sound on",
+  "fr": "Son activé",
+  "de": "Ton an",
+  "u": "g"
+ },
+ "Dźwięk gra tylko w tempie ×1. Przy pauzie, przyspieszeniu czasu, mapie świata i powtórce cichnie, bo przyspieszony silnik i fale nie brzmiałyby realistycznie.": {
+  "en": "Sound plays only at ×1 speed. It fades out on pause, when time is sped up, on the world map and in the replay, because a sped-up engine and waves would not sound realistic.",
+  "fr": "Le son ne joue qu'à la vitesse ×1. Il s'éteint en pause, quand le temps est accéléré, sur la carte du monde et dans la rediffusion, car un moteur et des vagues accélérés ne sonneraient pas de façon réaliste.",
+  "de": "Der Ton läuft nur bei Tempo ×1. Bei Pause, beschleunigter Zeit, auf der Weltkarte und in der Wiederholung wird er leiser, weil ein beschleunigter Motor und Wellen nicht realistisch klängen.",
+  "u": "g"
+ },
+ "Głośność ogólna": {
+  "en": "Master volume",
+  "fr": "Volume général",
+  "de": "Gesamtlautstärke",
+  "u": "g"
+ },
+ "Silnik statku": {
+  "en": "Ship engine",
+  "fr": "Moteur du navire",
+  "de": "Schiffsmotor",
+  "u": "g"
+ },
+ "Fale i wiatr": {
+  "en": "Waves and wind",
+  "fr": "Vagues et vent",
+  "de": "Wellen und Wind",
+  "u": "g"
+ },
+ "Mewy": {
+  "en": "Gulls",
+  "fr": "Mouettes",
+  "de": "Möwen",
+  "u": "g"
+ },
+ "Silniki innych statków": {
+  "en": "Other ships' engines",
+  "fr": "Moteurs des autres navires",
+  "de": "Motoren anderer Schiffe",
+  "u": "g"
+ },
+ "Silnik od obrotów śruby (pomruk, uderzenia cylindrów), fale od prędkości, wiatru i bliskości brzegu, mewy tylko blisko lądu, holowniki od siły, z której burty pracują, inne statki z kierunku, z którego płyną. Nagrania z Freesound (Rmutt, blaukreuz, vumseplutten1709) i OpenGameArt (Rango Mango), licencja CC0 (domena publiczna).": {
+  "en": "The engine follows the propeller revolutions (rumble, cylinder beats), waves follow speed, wind and nearness to the shore, gulls appear only near land, tugs follow their force and the side they work on, other ships are heard from the direction they sail in. Recordings from Freesound (Rmutt, blaukreuz, vumseplutten1709) and OpenGameArt (Rango Mango), CC0 licence (public domain).",
+  "fr": "Le moteur suit les tours de l'hélice (grondement, coups des cylindres), les vagues suivent la vitesse, le vent et la proximité de la côte, les mouettes ne se font entendre que près de la terre, les remorqueurs suivent leur effort et le bord sur lequel ils travaillent, les autres navires s'entendent depuis la direction où ils naviguent. Enregistrements de Freesound (Rmutt, blaukreuz, vumseplutten1709) et d'OpenGameArt (Rango Mango), licence CC0 (domaine public).",
+  "de": "Der Motor folgt den Propellerdrehzahlen (Brummen, Zylinderschläge), die Wellen folgen Geschwindigkeit, Wind und Nähe zum Ufer, Möwen sind nur nahe am Land zu hören, die Schlepper folgen ihrer Kraft und der Seite, auf der sie arbeiten, andere Schiffe hört man aus der Richtung, in der sie fahren. Aufnahmen von Freesound (Rmutt, blaukreuz, vumseplutten1709) und OpenGameArt (Rango Mango), CC0-Lizenz (gemeinfrei).",
+  "u": "g"
+ },
+ "Dźwięk: głośność i wyciszenie": {
+  "en": "Sound: volume and mute",
+  "fr": "Son : volume et sourdine",
+  "de": "Ton: Lautstärke und Stummschaltung",
+  "u": "g"
+ },
+ "klawisz <kbd>D</kbd> włącza i wycisza": {
+  "en": "key <kbd>D</kbd> switches it on and off",
+  "fr": "la touche <kbd>D</kbd> l'active et le coupe",
+  "de": "Taste <kbd>D</kbd> schaltet ein und aus",
+  "u": "g"
+ },
+ "D": {
+  "en": "=",
+  "fr": "=",
+  "de": "=",
+  "u": "g"
  }
 }

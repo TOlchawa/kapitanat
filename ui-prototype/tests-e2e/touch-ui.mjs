@@ -248,7 +248,8 @@ const state = (page) => page.evaluate(() => { const a = window.__kap.app; return
   const six = ['#tLeft', '#tMid', '#tRight', '#tAstern', '#tStop', '#tAhead'];
   ok(six.every((s) => R[s] && R[s].w >= 40 && R[s].x >= 0 && R[s].r <= 704 && R[s].b <= 285), 'poziom: sześć przycisków w oknie 704×285, każdy ≥ 40 px');
   ok(!six.some((q) => inter(R['.mapctl'], R[q]) || inter(R['#compass'], R[q]) || inter(R['#hud'], R[q])), 'poziom: przyciski nie wchodzą pod kolumnę kompasu i przycisków mapy ani pod przyrządy');
-  ok(R['#berth'] && R['#berth'].x >= R['#tRight'].r - 1 && R['#berth'].r <= R['#tAstern'].x + 1, 'poziom: karta dobijania stoi w rzędzie przycisków, między blokiem steru i maszyny', JSON.stringify({ b: R['#berth'] && [R['#berth'].x, R['#berth'].r], l: R['#tRight'].r, r: R['#tAstern'].x }));
+  // od 2026-12-12 (prośba „springi bardziej po lewej i niżej”): karta stoi w lewej kolumnie, pod przyrządami i nad lewym blokiem sterowania; środek ekranu zostaje dla statku
+  ok(R['#berth'] && R['#berth'].x < 20 && R['#berth'].b <= R['#tLeft'].y + 1 && R['#berth'].y >= R['#hud'].b - 1 && R['#berth'].r <= 280, 'poziom: karta dobijania stoi w lewej kolumnie, pod przyrządami i nad blokiem steru', JSON.stringify({ b: R['#berth'], hud: R['#hud'], l: R['#tLeft'] }));
   ok(!six.some((q) => inter(R['#berth'], R[q])), 'poziom: karta dobijania nie nachodzi na przyciski');
   ok(!inter(R['#berth'], R['.mapctl']) && !inter(R['#berth'], R['#hud']), 'poziom: karta dobijania nie nachodzi na przyrządy i przyciski mapy');
   const sh = await A(page, () => { const K = window.__kap, v = K.view, s = K.app.s, map = document.querySelector('#map').getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);

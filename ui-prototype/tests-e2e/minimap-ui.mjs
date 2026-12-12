@@ -148,9 +148,10 @@ const colorCount = (page) => page.evaluate(() => { const cv = document.querySele
 }
 
 /* ================= telefon w pionie 390×844 (dotyk), pion 360×654 i poziom 704×285 ================= */
-// Dwa stany: „na morzu” (bez karty odbijania) i „przy nabrzeżu” (wysoka karta odbijania z linami). Gdy karta zostawia za mało miejsca (niski telefon),
-// minimapa chowa się sama (atrybut data-tiny, visibility:hidden) zamiast zasłaniać przyciski.
-for (const [name, w, h, hideWithCard] of [['pion 390×844', 390, 844, false], ['pion 360×654', 360, 654, true], ['poziom 704×285', 704, 285, false]]) {
+// Dwa stany: „na morzu” (bez karty odbijania) i „przy nabrzeżu” (karta odbijania z linami). Gdy karta zostawia za mało miejsca (niski telefon),
+// minimapa chowa się sama (atrybut data-tiny, visibility:hidden) zamiast zasłaniać przyciski; od 2026-12-12 karta jest zwarta (bez tytułu, przyciski w jednym rzędzie),
+// więc na 360×654 minimapa się mieści, a chowa się dopiero na niskim oknie 360×540. Na krótkim ekranie poziomo karta stoi w lewej kolumnie i minimapa ustępuje jej (display:none).
+for (const [name, w, h, hideWithCard] of [['pion 390×844', 390, 844, false], ['pion 360×654', 360, 654, false], ['pion 360×540', 360, 540, true], ['poziom 704×285', 704, 285, false]]) {
   for (const state of ['morze', 'nabrzeże']) {
     const T = name + ', ' + state;
     const { browser, page, logs } = await open({ w, h, dsf: 1, scheme: 'light', ship: 'kuter', load: 'laden', ctxOptions: { hasTouch: true, isMobile: true } });
@@ -159,6 +160,10 @@ for (const [name, w, h, hideWithCard] of [['pion 390×844', 390, 844, false], ['
     await page.waitForTimeout(700); await frame(page);
     const R = {}; for (const s of ['#minimap', '#hud', '#compass', '.mapctl', '#touch', '#berth', '#scale', '.panel']) R[s] = await rect(page, s);
     const tiny = await page.evaluate(() => document.querySelector('#minimap').hasAttribute('data-tiny'));
+    if (name.startsWith('poziom') && state === 'nabrzeże') {      // lewą kolumnę zajmuje karta odbijania, minimapy nie ma
+      ok(!R['#minimap'] && !!R['#berth'] && R['#berth'].x < 20, T + ': minimapa ustępuje karcie odbijania stojącej w lewej kolumnie', JSON.stringify({ mm: R['#minimap'], berth: R['#berth'] }));
+      await browser.close(); continue;
+    }
     const expectHidden = hideWithCard && state === 'nabrzeże';
     ok(tiny === expectHidden, T + ': minimapa ' + (expectHidden ? 'chowa się sama, gdy wysoka karta odbijania zostawia za mało miejsca' : 'jest widoczna (miejsca wystarcza)'), JSON.stringify({ tiny, box: R['#minimap'] }));
     ok(!!R['#minimap'] && R['#minimap'].x >= 0 && R['#minimap'].r <= w && R['#minimap'].y >= 0 && R['#minimap'].b <= h, T + ': minimapa mieści się na ekranie', JSON.stringify(R['#minimap']));

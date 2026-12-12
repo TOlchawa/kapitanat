@@ -141,5 +141,58 @@ const run = (page, secs, stop) => page.evaluate(([secs, stop]) => {
   await browser.close();
 }
 
+/* ================= układ karty „Odbijanie” na telefonie: przy lewej krawędzi, zwarta, nie zasłania statku (2026-12-12: „springi bardziej po lewej i niżej”) ================= */
+for (const [name, w, h] of [['pion 360×654', 360, 654], ['poziom 704×285', 704, 285]]) {
+  const land = w > h, T = 'telefon ' + name;
+  const { browser, page, logs } = await open({ w, h, dsf: 1, scheme: 'light', ship: 'kuter', load: 'laden', ctxOptions: { hasTouch: true, isMobile: true } });
+  await exitScenario(page, 8);
+  await page.waitForTimeout(700);
+  await run(page, 10);
+  await click(page, '#lnBow'); await page.waitForTimeout(150);
+  await page.evaluate(() => { const K = window.__kap; K.setNu(0.3); K.setRudder(-35); });
+  await run(page, 120, 'q && q.ang >= 30');
+  await page.evaluate(() => { const K = window.__kap; K.setNu(0); K.setRudder(0); K.view.fitShip = false; K.view.zoom = K.maxZoomCss() * K.dpr * 0.8; });   // statek z bliska, jak przy odbijaniu; maszyna stop, żeby czekanie na układ nie pchało dziobu na nabrzeże
+  await page.waitForTimeout(1500);
+  const R = {}; for (const q of ['#berth', '#touch', '#hud', '#lnBow', '#lnStern', '#lnOff', '#minimap', '.mapctl', '.scale']) R[q] = await rect(page, q);
+  const sh = await page.evaluate(() => { const K = window.__kap, v = K.view, s = K.app.s, map = document.querySelector('#map').getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
+    return { x: ((s.y - v.cx) * v.zoom + map.width * dpr / 2 + v.ox) / dpr, y: ((-s.x - v.cy) * v.zoom + map.height * dpr / 2 + v.oy) / dpr, L: K.app.ship.L * v.zoom / dpr }; });
+  const b = R['#berth'];
+  ok(!!b && b.x < 12 && b.r <= 320, T + ': karta „Odbijanie” przy lewej krawędzi ekranu', JSON.stringify(b));
+  ok(b.h <= (land ? 112 : 100), T + ': karta jest zwarta (' + Math.round(b.h) + ' px wysokości, dawniej ok. 150)', JSON.stringify(b));
+  ok(R['#lnBow'].y === R['#lnStern'].y, T + ': przyciski szpringów stoją w jednym rzędzie');
+  ok(R['#lnOff'] && R['#lnOff'].y === R['#lnBow'].y && R['#lnOff'].x >= R['#lnStern'].r - 1, T + ': „Puść liny” stoi w tym samym rzędzie, po szpringach');
+  ok(!inter(b, R['#touch']) && !inter(b, R['#hud']) && !inter(b, R['.mapctl']), T + ': karta nie zasłania sterowania, przyrządów ani przycisków mapy');
+  ok(!(sh.x > b.x && sh.x < b.r && sh.y > b.y && sh.y < b.b), T + ': środek statku nie jest pod kartą (' + Math.round(sh.x) + ', ' + Math.round(sh.y) + ')');
+  // cały kadłub (dziób, rufa przy kursie na górę ± pół długości) nad kartą albo na prawo od niej
+  const half = Math.min(sh.L, 160) / 2;
+  ok(land ? sh.x - half * 0.3 > b.r : sh.y + half < b.y + 2, T + ': kadłub statku (' + Math.round(sh.L) + ' px) mieści się poza kartą', JSON.stringify({ sh, b }));
+  if (land) {
+    ok(await page.evaluate(() => document.documentElement.dataset.tb === 'beside'), T + ': układ „w lewej kolumnie” (data-tb = beside)');
+    ok(!R['#minimap'], T + ': minimapa ustępuje karcie w lewej kolumnie');
+    ok(b.y >= R['#hud'].b - 1 && b.b <= R['#touch'].y + 1, T + ': karta stoi pod przyrządami i nad blokiem sterowania', JSON.stringify([b, R['#hud'], R['#touch']]));
+  }
+  // najdłuższa podpowiedź (szpring rufowy) nie wchodzi pod przyrządy
+  await click(page, '#lnOff'); await page.waitForTimeout(100); await click(page, '#lnStern'); await page.waitForTimeout(500);
+  const r2 = await rect(page, '#berth'), hud2 = await rect(page, '#hud');
+  ok(r2.y >= hud2.b - 1, T + ': karta z najdłuższą podpowiedzią (szpring rufowy) nie wchodzi pod przyrządy', JSON.stringify([r2, hud2]));
+  // chwilowy komunikat („za daleko”) zastępuje podpowiedź, więc karta nie rośnie i kamera nie skacze
+  await click(page, '#lnOff'); await page.waitForTimeout(100);
+  await page.evaluate(() => {          // statek odsunięty od kei o ok. 9 m (poza zasięgiem liny kutra, ale w oknie karty): normalna a nie wyjątkowa droga do komunikatu „za daleko”
+    const K = window.__kap, A = K.app, w = K.quayState(A.s, A.ship).q.w;
+    for (const sg of [1, -1]) { const st = K.cloneState(A.s); st.x -= sg * w[0] * 9; st.y -= sg * w[1] * 9; const q = K.quayState(st, A.ship); if (q && q.gap > 8 && q.gap < 10) { A.s.x = st.x; A.s.y = st.y; break; } }
+    K.setNu(0); K.setRudder(0);
+  });
+  await page.waitForTimeout(500);
+  const h0 = (await rect(page, '#berth')).h;
+  await page.evaluate(() => { window.__kap.attachLine('bow'); });
+  await page.waitForTimeout(400);
+  const vis = await page.evaluate(() => ({ msg: !document.querySelector('#lnMsg').hidden, hint: getComputedStyle(document.querySelector('#lnHint')).display }));
+  const h1 = (await rect(page, '#berth')).h;
+  ok(vis.msg && vis.hint === 'none' && Math.abs(h1 - h0) <= 16, T + ': komunikat „za daleko” zastępuje podpowiedź, a nie dokłada się do niej (wysokość karty ' + Math.round(h0) + ' → ' + Math.round(h1) + ' px, różnica najwyżej wiersz)', JSON.stringify(vis));
+  await page.screenshot({ path: 'u_phone_' + w + 'x' + h + '_card.png' });
+  ok(logs.filter((l) => !noise(l)).length === 0, T + ': brak błędów w konsoli', logs.filter((l) => !noise(l)).join(' | '));
+  await browser.close();
+}
+
 console.log(bad ? `\n${bad} niezaliczonych` : '\nWszystko zaliczone');
 process.exit(bad ? 1 : 0);

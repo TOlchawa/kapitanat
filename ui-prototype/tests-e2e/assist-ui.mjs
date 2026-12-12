@@ -172,8 +172,9 @@ const near = (a, b, e = 1.5) => Math.abs(a - b) <= e;
     return false;
   });
   await page.waitForTimeout(1500);
-  const b = await rect(page, '#berth'), tg = await rect(page, '#tugs'), l = await rect(page, '#tRight'), r = await rect(page, '#tAstern');
-  ok(b && tg && !inter(b, tg) && b.x >= l.r - 1 && b.r <= r.x + 1, 'poziom: karta dobijania stoi w rzędzie przycisków i nie wchodzi na rzędy pomocy bocznej', JSON.stringify({ b, tg }));
+  const b = await rect(page, '#berth'), tg = await rect(page, '#tugs'), tl = await rect(page, '#tLeft');
+  // od 2026-12-12 karta stoi w lewej kolumnie nad blokiem steru (springi „bardziej po lewej i niżej”), a rzędy pomocy bocznej zostają przy maszynie po prawej
+  ok(b && tg && tl && !inter(b, tg) && b.x < 20 && b.b <= tl.y + 1, 'poziom: karta dobijania stoi w lewej kolumnie nad blokiem steru i nie wchodzi na rzędy pomocy bocznej', JSON.stringify({ b, tg, tl }));
   ok(logs.filter((l2) => !noise(l2)).length === 0, 'telefon poziom: brak błędów w konsoli', logs.filter((l2) => !noise(l2)).join(' | '));
   await page.screenshot({ path: 'a_assist_704x285_berth.png' });
   await browser.close();

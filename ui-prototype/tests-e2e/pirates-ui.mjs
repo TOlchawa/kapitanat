@@ -57,20 +57,11 @@ const banner = (page) => K(page, () => document.querySelector('#banner').textCon
   ok(sc.n === 2, 'na poziomie odblokowania piratów są 2 łodzie (jest ' + sc.n + ')');
   ok(sc.minD > 700 && sc.maxD < 1250 && sc.speed > 3, 'łodzie startują 0,8–1,1 km od statku, statek płynie (' + sc.minD.toFixed(0) + '–' + sc.maxD.toFixed(0) + ' m, ' + sc.speed.toFixed(1) + ' m/s)');
   ok(await K(page, () => { const A = window.__kap.app; const t = A.s.t; window.__kap.rewind(15); return A.s.t === t && !!A.pir; }), 'w scenie piratów cofanie czasu jest wyłączone');
+  const nr = await K(page, () => { const k = window.__kap, A = k.app, P = A.pir, sk0 = P.sk, V = k.Career.d.voy; k.resetScene(); return { same: P.sk === sk0 && A.pir === P, live: V.live, i: V.i, rew: document.querySelector('#btnRewind').disabled, rst: document.querySelector('#btnReset').disabled }; });
+  ok(nr.same && nr.live === nr.i && nr.rew && nr.rst, 'atak to próba rejsu bez powtórki: „Od nowa” i „Cofnij” wyłączone, `Od nowa` z kodu nic nie zmienia, próba oznaczona jako trwająca (live)', JSON.stringify(nr));
   await page.screenshot({ path: OUT + '/p_scene.png' });
 
-  // ---------- 4. bierny statek: przejęcie ----------
-  const cap = await sail(page, 4, 400); await calm(page);
-  ok(cap.done && cap.out && cap.out.captured, 'statek stoi: łodzie wchodzą na pokład, statek przejęty po ' + cap.t.toFixed(0) + ' s', JSON.stringify(cap).slice(0, 200));
-  await page.waitForTimeout(300);
-  const bc = await banner(page);
-  ok(/Statek przejęty przez piratów/.test(bc) && /Od nowa/.test(bc) && /Przerwij rejs/.test(bc), 'okno przejęcia: opis i przyciski „Od nowa” / „Przerwij rejs”: ' + bc.slice(0, 160));
-  const afterCap = await K(page, () => { const d = window.__kap.Career.d; return { p: d.prestige, voy: !!d.voy, pir: Object.keys(d.voy ? d.voy.pir : {}).length }; });
-  ok(afterCap.p === p0 && afterCap.voy && afterCap.pir === 0, 'przejęcie nie zmienia prestiżu ani rejsu (jak kolizja)');
-  await page.screenshot({ path: OUT + '/p_captured.png' });
-  await page.click('#bnReset'); await page.waitForTimeout(500);
-  const rs = await K(page, () => { const A = window.__kap.app, P = A.pir; return { done: P.done, t: P.t, n: P.sk.length, job: !!A.job, banner: document.querySelector('#banner').hidden, tile: !document.querySelector('#pirBox').hidden }; });
-  ok(!rs.done && rs.t < 1 && rs.n === 2 && rs.job && rs.banner && rs.tile, '„Od nowa” zaczyna atak od początku (nowe łodzie, zegar od zera)', JSON.stringify(rs));
+  // (przejęcie statku kończy rejs: sprawdzane w punkcie 7b, po tym jak ten rejs zostanie ukończony)
 
   // ---------- 5. armatki wodne zbijają abordaż ----------
   // statek wolny (4 kn), łódź przy burcie: bez armatek postęp rośnie, z armatkami maleje, a po kilku sekundach łódź zawraca
@@ -101,16 +92,17 @@ const banner = (page) => K(page, () => document.querySelector('#banner').textCon
   ok(kd === true && ku === false, 'klawisz G włącza armatki, puszczenie je wyłącza');
 
   // ---------- 6. pełna naprzód: atak odparty ----------
-  await page.click('#btnReset'); await page.waitForTimeout(400);
+  await K(page, () => { const k = window.__kap, sc = k.port.scen[0]; sc.wind = [90, 8]; sc.start.psi = 0; k.loadScenario(); }); await page.waitForTimeout(400);      // przycisk „Od nowa” jest na rejsie wyłączony, więc nowy rozkład łodzi daje kod testu; kurs i wiatr stałe (przy losowych statek bywa tuż przy progu 10 m/s i czystość spada poniżej 0,7)
   const win = await sail(page, 8, 420, { u: 9.5 }); await calm(page);
   ok(win.done && win.out && !win.out.captured, 'pełna naprzód: łodzie nie mają szans, atak odparty (po ' + win.t.toFixed(0) + ' s)', JSON.stringify(win).slice(0, 240));
   await page.waitForTimeout(300);
   const bw = await banner(page);
   ok(/Piraci odparci/.test(bw) && /Czystość/.test(bw) && /Dalej: wracasz na kurs/.test(bw), 'okno odparcia ataku: czystość, punkty, przycisk „Dalej”: ' + bw.slice(0, 220));
   const pw = await K(page, () => { const d = window.__kap.Career.d, V = d.voy, P = V.pir[V.i]; return { p: d.prestige, pts: V.pts, rec: P, n: window.__kap.app.pir.n, mu: window.__kap.Career.mu }; });
-  ok(pw.rec && pw.rec.C >= 0.7 && pw.p > p0 && Math.abs(pw.pts - pw.rec.points) < 1e-9 * pw.pts && pw.rec.n === 2, 'punkty z zdarzenia: czystość ' + (pw.rec && pw.rec.C.toFixed(2)) + ', prestiż rośnie, zapisane w rejsie');
+  ok(pw.rec && pw.rec.C >= 0.7 && pw.p === p0 && Math.abs(pw.pts - pw.rec.points) < 1e-9 * pw.pts && pw.rec.n === 2, 'punkty z zdarzenia: czystość ' + (pw.rec && pw.rec.C.toFixed(2)) + ', zapisane w rejsie, prestiż stoi do końca rejsu');
+  ok(/zostaną doliczone po ukończeniu całego rejsu|wejdą do prestiżu dopiero po ukończeniu całego rejsu/.test(bw) && !/Prestiż [\d,.·\s⁰¹²³⁴⁵⁶⁷⁸⁹]+ →/.test(bw), 'okno odparcia mówi, że punkty wejdą dopiero po całym rejsie');
   const svr = await K(page, async () => { const k = window.__kap, rows = await k.KapServer.leaderboard(), me = rows.find((r) => r.id === k.Career.d.id); return me && me.prestige; });
-  ok(svr != null && Math.abs(svr - (pw.p - p0)) < 1e-6 * svr, '„serwer” rankingu przyjął punkty zdarzenia: ' + svr);
+  ok(!svr, '„serwer” rankingu nie dostał punktów zdarzenia przed końcem rejsu');
   await page.screenshot({ path: OUT + '/p_repelled.png' });
 
   // ---------- 7. powrót na kurs, koniec rejsu z premią (punkty piratów wchodzą do premii) ----------
@@ -130,15 +122,44 @@ const banner = (page) => K(page, () => document.querySelector('#banner').textCon
   await calm(page); await page.waitForTimeout(500);
   ok(docked, 'dokowanie w porcie docelowym zaliczone');
   const fin = await K(page, () => { const d = window.__kap.Career.d; return { p: d.prestige, voy: d.voy, last: d.last[0].points, text: document.querySelector('#banner').textContent.replace(/\s+/g, ' ') }; });
-  const bonus = fin.p - pre.p - fin.last;
-  ok(fin.voy === null && /Rejs ukończony/.test(fin.text) && Math.abs(bonus - 0.5 * (pre.pts + fin.last)) < 1e-6 * bonus, 'premia za rejs = 50 % punktów etapów razem z piratami (' + bonus.toExponential(3) + ')');
+  const bonus = fin.p - pre.p - fin.last - pre.pts;       // prestiż sprzed końca rejsu nie zawierał jeszcze punktów etapów ani zdarzenia
+  ok(fin.voy === null && /Rejs ukończony/.test(fin.text) && Math.abs(bonus - 0.5 * (pre.pts + fin.last)) < 1e-6 * bonus, 'premia za rejs = 50 % punktów etapów razem z piratami (' + bonus.toExponential(3) + '); punkty zdarzenia i etapów weszły dopiero teraz');
+  const svf = await K(page, async () => { const k = window.__kap, rows = await k.KapServer.leaderboard(), me = rows.find((r) => r.id === k.Career.d.id); return { srv: me && me.prestige, loc: k.Career.d.prestige }; });
+  ok(svf.srv != null && Math.abs(svf.srv - (svf.loc - p0)) < 1e-6 * svf.srv, '„serwer” rankingu ma po końcu rejsu to samo co gra (etapy + zdarzenie + premia): ' + svf.srv);
   await page.screenshot({ path: OUT + '/p_final.png' });
+
+  // ---------- 7b. przejęcie statku = rejs niezaliczony, bez powtórki ataku ----------
+  const vid2 = await K(page, () => {
+    const k = window.__kap; let v = null;
+    for (let i = 0; i < 200 && !v; i++) { k.rerollVoyages(); v = k.Career.d.voyages.find((x) => x.k === 'pctc' && x.stages.findIndex((s) => s.ev) === x.stages.length - 2); }
+    return v && v.id;
+  });
+  const base2 = await K(page, () => { const d = window.__kap.Career.d; return { p: d.prestige, runs: d.runs, last: d.last.length, vd: d.voyDone, money: d.money }; });
+  await K(page, (id) => { const k = window.__kap; k.openWorld('jobs'); k.startVoyage(k.Career.d.voyages.find((v) => v.id === id)); }, vid2);
+  await page.waitForTimeout(400); await calm(page);
+  await K(page, () => { const k = window.__kap, V = k.Career.d.voy; V.i = V.v.stages.findIndex((x) => x.ev); V.roll[V.i] = 0.5; V.live = null; V.recs.push({ ent: { key: V.v.keys[0], m: 1 }, C: 0.9, points: 1e6, t: 100, run: null }); V.pts += 1e6; k.Career.save(); k.voyContinue(); });
+  await page.waitForTimeout(400); await K(page, () => window.__kap.sailSkip()); await page.waitForTimeout(300);
+  await page.click('#sailPirates'); await page.waitForTimeout(600);
+  ok(await K(page, () => { const V = window.__kap.Career.d.voy; return V.live === V.i && !!window.__kap.app.pir; }), 'drugi atak: próba trwa (live), scena piratów');
+  const cap = await sail(page, 4, 400); await calm(page);
+  ok(cap.done && !cap.out, 'statek stoi: łodzie wchodzą na pokład, statek przejęty po ' + cap.t.toFixed(0) + ' s', JSON.stringify(cap).slice(0, 200));
+  await page.waitForTimeout(300);
+  const bc = await banner(page);
+  ok(/Rejs niezaliczony/.test(bc) && /Statek przejęty przez piratów/.test(bc) && /Rejs od początku/.test(bc) && !/Od nowa/.test(bc) && !/Cofnij/.test(bc), 'okno przejęcia: rejs niezaliczony, jedyna droga to „Rejs od początku” (bez „Od nowa” i „Cofnij”): ' + bc.slice(0, 200));
+  const afterCap = await K(page, () => { const d = window.__kap.Career.d; return { p: d.prestige, runs: d.runs, last: d.last.length, vd: d.voyDone, money: d.money, voy: d.voy, why: d.voyLost && d.voyLost.why, pir: window.__kap.app.pir, job: window.__kap.app.job, again: !!document.querySelector('#bnVoyAgain') }; });
+  ok(afterCap.voy === null && afterCap.why === 'pirates' && afterCap.pir === null && afterCap.job === null && afterCap.again, 'rejs zamknięty, powód: piraci', JSON.stringify(afterCap).slice(0, 220));
+  ok(afterCap.p === base2.p && afterCap.runs === base2.runs && afterCap.last === base2.last && afterCap.vd === base2.vd && afterCap.money === base2.money, 'przejęcie nie dało punktów (także za wcześniejszy etap), zapłaty ani zaliczonego rejsu', JSON.stringify([base2, afterCap]));
+  await page.screenshot({ path: OUT + '/p_captured.png' });
+  await page.click('#bnVoyAgain'); await page.waitForTimeout(500); await calm(page);
+  const rs = await K(page, () => { const k = window.__kap, A = k.app, V = k.Career.d.voy; return { i: V && V.i, recs: V && V.recs.length, live: V && V.live, pir: A.pir, port: k.port.id, from: V && V.v.from.id, banner: document.querySelector('#banner').hidden, job: A.job && A.job.stage }; });
+  ok(rs.i === 0 && rs.recs === 0 && rs.live === 0 && rs.pir === null && rs.port === rs.from && rs.banner && rs.job === 0, '„Rejs od początku”: rejs rusza od etapu 1 w porcie wyjścia, bez piratów i bez dorobku', JSON.stringify(rs));
+  await K(page, () => window.__kap.abandonVoyage());
 
   // ---------- 8. liczba łodzi rośnie z poziomem, rzut ataku jest zapisany ----------
   const cnt = await K(page, () => { const k = window.__kap, V = k.VY; return [0, 0.5, 1, 2, 3, 9].map((o) => V.skiffCount(o)); });
   ok(JSON.stringify(cnt) === '[2,2,3,4,5,5]', 'liczba łodzi: 2 na poziomie odblokowania, rośnie o 1 na poziom, najwyżej 5: ' + cnt);
   await K(page, () => { const k = window.__kap; k.openWorld('jobs'); k.rerollVoyages(); const v = k.Career.d.voyages.find((x) => x.stages.some((s) => s.ev)) || k.Career.d.voyages[0]; k.startVoyage(JSON.parse(JSON.stringify(v))); });
-  const roll = await K(page, () => { const k = window.__kap, V = k.Career.d.voy; V.i = V.v.stages.findIndex((x) => x.ev); if (V.i < 0) return null; k.voyContinue(); const r1 = V.roll[V.i]; k.Career.load(); const r2 = k.Career.d.voy.roll[V.i]; return [r1, r2, V.i]; });
+  const roll = await K(page, () => { const k = window.__kap, V = k.Career.d.voy; V.i = V.v.stages.findIndex((x) => x.ev); if (V.i < 0) return null; V.live = null; k.voyContinue(); const r1 = V.roll[V.i]; k.Career.load(); const r2 = k.Career.d.voy.roll[V.i]; return [r1, r2, V.i]; });
   ok(roll === null || (roll[0] === roll[1] && roll[0] != null), 'rzut ataku (czy i gdzie) zapisany w karierze, odświeżenie go nie zmienia: ' + JSON.stringify(roll));
 
   const errs = logs.filter((l) => (l.startsWith('error') || l.startsWith('PAGEERROR')) && !noise(l));

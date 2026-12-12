@@ -479,6 +479,7 @@ select option:disabled{color:var(--muted)}
 .sailbar i{display:block;height:100%;width:0;background:var(--accent)}
 .sailalarm{margin:8px 0;padding:8px 10px;border-left:3px solid var(--danger);background:var(--panel2);font-size:13px}
 select:disabled{opacity:.6;cursor:not-allowed}
+#btnRewind:disabled,#btnReset:disabled{opacity:.4;cursor:not-allowed}      /* na rejsie nie ma powtórki */
 /* Rozgrywka (misja): zamiast list stoi zwykła etykieta statku, a załadowanie i rodzaj misji pokazują ikony; w treningu zostają listy */
 .ro{display:none;align-items:center;gap:6px;min-width:0;height:30px;font-weight:600;white-space:nowrap}
 #roShip{overflow:hidden;text-overflow:ellipsis;display:none}
@@ -2717,6 +2718,7 @@ function onContact(hit) {
   if (hit.moored) moorLines();
   const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   if (hit.kind === 'quay' && hit.ok && mb >= 0 && hit.berth === mb && app.run && !app.run.done) showResult(completeRun({ v: hit.vin, ang: hit.angle }), hit);   // dobicie zaliczone: ocena próby
+  else if (voyStage()) voyFail('hit', hit);                // manewr rejsu się nie udał: cały rejs jest niezaliczony, bez cofania i bez „Od nowa”
   else showBanner(hit);
 }
 
@@ -2800,7 +2802,8 @@ function checkMission(px, py) {
 }
 
 function rewind(seconds) {
-  if (app.pir) return;                                  // atak piratów nie cofa się w czasie (łodzie nie mają historii): „Od nowa” zaczyna zdarzenie od początku
+  if (voyStage()) { noRetryNote(); return; }            // rejs to jedna próba: nie ma cofania czasu (także w ataku piratów)
+  if (app.pir) return;                                  // atak piratów nie cofa się w czasie (łodzie nie mają historii)
   const target = app.s.t - seconds;
   let idx = -1;
   for (let i = app.history.length - 1; i >= 0; i--) if (app.history[i].t <= target) { idx = i; break; }
@@ -2832,6 +2835,8 @@ function setPort(id) {
   if (scene) drawStatic(scene.gStatic);
 }
 
+// „Od nowa” (przycisk, klawisz R, okna wyniku): zaczyna scenariusz od początku. Na rejsie powtórki nie ma, bo rejs to jedna próba (voyFail).
+function resetScene() { if (voyStage()) { noRetryNote(); return; } loadScenario(); }
 function loadScenario() {
   const sc = PORT.scen[app.scen];
   app.ship = getShip(app.shipKey, app.loading);
@@ -2857,6 +2862,7 @@ function loadScenario() {
   startRun(); rpStart(); refreshLocks(); syncJob();
   if (app.pir) pirSpawn();                                // zdarzenie na morzu zaczyna się od początku przy każdym „Od nowa”
   hideBanner(); markDirty(); renderShipInfo(); syncControls();
+  if (app.pendNote) { showNote(app.pendNote); app.pendNote = null; }
   setTimeScale(1);                                         // nowe zadanie zawsze zaczyna się w tempie ×1
   setHeadUp(headUpPref(), false);                          // domyślnie widok z mostka (chyba że gracz świadomie wybrał północ u góry)
   if (view) { view.snapNext = true; view.fitShip = true; view.hu = app.headUp ? 1 : 0; }   // bez płynnego obrotu: zadanie od razu ma swój widok
@@ -2894,8 +2900,8 @@ function buildUI() {
   $('#btnPause').onclick = togglePause;
   $('#btnWorld').onclick = openWorld;
   $('#btnRewind').onclick = () => rewind(15);
-  $('#jobLine').addEventListener('click', (e) => { if (e.target.id === 'btnAbandon') abandonJob(); });
-  $('#btnReset').onclick = loadScenario;
+  $('#jobLine').addEventListener('click', (e) => { if (e.target.id === 'btnAbandon') abandonClick(e.target); });
+  $('#btnReset').onclick = resetScene;
   const help = $('#help');
   const setHelp = (v) => { help.hidden = !v; $('#btnHelp').setAttribute('aria-expanded', String(v)); };
   $('#btnHelp').onclick = () => setHelp(help.hidden);
@@ -3364,7 +3370,7 @@ function onKey(e) {
   else if (e.key === ' ') { if (t && t.tagName === 'BUTTON') return; togglePause(); }
   else if (k === 'g') pirCannon(true);
   else if (k === 'b') rewind(15);
-  else if (k === 'r') loadScenario();
+  else if (k === 'r') resetScene();
   else if (k === 'f') setFollow(!app.follow);
   else if (k === 'v') setHeadUp(!app.headUp);
   else if (k === 'h') fitPort();
@@ -3501,8 +3507,8 @@ function bumpNote() {
   b.hidden = false; clearTimeout(app.bumpT); app.bumpT = setTimeout(() => { b.hidden = true; }, 6000);
 }
 function hideBump() { const b = $('#bump'); if (b) b.hidden = true; clearTimeout(app.bumpT); }
-function showBanner(hit) {
-  const b = $('#banner'); b.hidden = false; setEnded(true);
+// Tytuł i opis kontaktu z brzegiem, nabrzeżem albo inną jednostką. W rejsie (`voy`) nie ma rady „cofnij o 15 s”: powtórki nie ma, a błąd unieważnia rejs.
+function hitInfo(hit, voy) {
   const v = f2.format(hit.vin), a = f0.format(hit.angle);
   const mb = app.mission && app.mission.type === 'berth' ? app.mission.berth : -1;
   let title, text, tone = 'bad';
@@ -3514,14 +3520,19 @@ function showBanner(hit) {
       else if (hit.moored) { title = __('Cel osiągnięty: zacumowano'); text = __('{0}. Cumy podane z {1} m (zasięg do {2} m), prędkość do nabrzeża {3} m/s (limit {4}) i kąt {5}° (limit {6}°).', PORT.berths[mb].name, f1.format(hit.gap), f1.format(reachEff(app.ship, windPress(app.s, hit.nn))), v, f2.format(L.v), a, f0.format(L.ang)); }
       else { title = mb >= 0 ? __('Cel osiągnięty: dobicie udane') : __('Dobicie udane'); text = __('{0}Prędkość do nabrzeża {1} m/s (limit {2}) i kąt {3}° (limit {4}°). Odbojnice przyjmą taką energię.', mb >= 0 ? PORT.berths[mb].name + '. ' : '', v, f2.format(L.v), a, f0.format(L.ang)); }
     }
-    else { title = __('Zbyt mocne dobicie'); text = __('Prędkość do nabrzeża {0} m/s (limit {1}), kąt {2}° (limit {3}°). Energia uderzenia rośnie z kwadratem prędkości, więc {4}', v, f2.format(L.v), a, f0.format(L.ang), hit.vin > L.v ? __('dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.') : __('za duży kąt koncentruje siłę na jednej odbojnicy.')); }
-  } else if (hit.kind === 'vessel' && hit.mover) { title = __('Kolizja z inną jednostką'); text = __('Prędkość zbliżania {0} m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
-  else if (hit.kind === 'vessel') { title = __('Kolizja ze statkiem stojącym'); text = __('Prędkość w przeszkodę {0} m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.', v); }
-  else { title = hit.kind === 'mole' ? __('Kolizja z główką mola') : hit.kind === 'pier' ? __('Kolizja z pirsem') : __('Kolizja z brzegiem'); text = __('Prędkość w przeszkodę {0} m/s. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+    else { title = __('Zbyt mocne dobicie'); text = voy ? __('Prędkość do nabrzeża {0} m/s (limit {1}), kąt {2}° (limit {3}°).', v, f2.format(L.v), a, f0.format(L.ang)) : __('Prędkość do nabrzeża {0} m/s (limit {1}), kąt {2}° (limit {3}°). Energia uderzenia rośnie z kwadratem prędkości, więc {4}', v, f2.format(L.v), a, f0.format(L.ang), hit.vin > L.v ? __('dwukrotnie szybsze uderzenie niesie cztery razy więcej energii.') : __('za duży kąt koncentruje siłę na jednej odbojnicy.')); }
+  } else if (hit.kind === 'vessel' && hit.mover) { title = __('Kolizja z inną jednostką'); text = voy ? __('Prędkość zbliżania {0} m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą.', v) : __('Prędkość zbliżania {0} m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+  else if (hit.kind === 'vessel') { title = __('Kolizja ze statkiem stojącym'); text = voy ? __('Prędkość w przeszkodę {0} m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne).', v) : __('Prędkość w przeszkodę {0} m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne). Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+  else { title = hit.kind === 'mole' ? __('Kolizja z główką mola') : hit.kind === 'pier' ? __('Kolizja z pirsem') : __('Kolizja z brzegiem'); text = voy ? __('Prędkość w przeszkodę {0} m/s.', v) : __('Prędkość w przeszkodę {0} m/s. Cofnij o 15 s i zmień nastawy wcześniej.', v); }
+  return { title, text, tone };
+}
+function showBanner(hit) {
+  const b = $('#banner'); b.hidden = false; setEnded(true);
+  const { title, text, tone } = hitInfo(hit, false);
   b.dataset.tone = tone;
   if (tone === 'ok') rpFinish(title);
   b.innerHTML = __('<strong>{0}</strong><p>{1}</p><div class="acts">{2}<button class="btn" id="bnRewind">↶ Cofnij 15 s</button><button class="btn" id="bnReset">Od nowa</button>{3}</div>', title, text, tone === 'ok' ? rpBtnHtml() : '', tone === 'ok' ? __('<button class="btn" id="bnWorld">Mapa świata</button>') : '');
-  $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = loadScenario;
+  $('#bnRewind').onclick = () => rewind(15); $('#bnReset').onclick = resetScene;
   if ($('#bnWorld')) $('#bnWorld').onclick = openWorld;
   rpBindBtn();
 }
@@ -3529,7 +3540,7 @@ function showMissionOk(title, text) {
   const b = $('#banner'); b.hidden = false; setEnded(true); b.dataset.tone = 'ok';
   rpFinish(title);
   b.innerHTML = __('<strong>{0}</strong><p>{1}</p><div class="acts">{2}<button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnWorld">Mapa świata</button></div>', title, text, rpBtnHtml());
-  $('#bnReset').onclick = loadScenario; $('#bnWorld').onclick = openWorld; rpBindBtn();
+  $('#bnReset').onclick = resetScene; $('#bnWorld').onclick = openWorld; rpBindBtn();
 }
 function hideBanner() { $('#banner').hidden = true; setEnded(false); }
 // While the result window is visible (mission done or failed), the ship and tug controls are hidden (CSS: data-ended, class ctl).
@@ -4685,14 +4696,15 @@ function renderJobs() {
     el.onclick = (ev) => { if (ev.target.closest('.go')) return; focusJob(el.dataset.id); };
     el.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.target.closest('.go')) { ev.preventDefault(); focusJob(el.dataset.id); } };
   });
-  box.querySelectorAll('.job:not(.voy) .go').forEach((g) => { g.onclick = () => startJob(Career.d.board[+g.dataset.go]); });
+  box.querySelectorAll('.job:not(.voy) .go').forEach((g) => { g.onclick = () => voyLeave(g, () => startJob(Career.d.board[+g.dataset.go])); });
   box.querySelectorAll('.job.voy').forEach((el) => {
     el.onclick = (ev) => { if (ev.target.closest('.go')) return; focusVoyage(el.dataset.vid); };
     el.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && !ev.target.closest('.go')) { ev.preventDefault(); focusVoyage(el.dataset.vid); } };
   });
   box.querySelectorAll('.vgo').forEach((g) => { g.onclick = () => { const v = Career.d.voyages[+g.dataset.voy]; if (!v) return; if (Career.d.voy && Career.d.voy.v.id === v.id) voyContinue(); else startVoyage(v); }; });
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
-  on('#voyReroll', rerollVoyages); on('#voyGo', voyContinue); on('#voyDrop', abandonVoyage);
+  on('#voyReroll', rerollVoyages); on('#voyGo', voyContinue); on('#voyLostOk', () => { Career.d.voyLost = null; Career.save(); renderJobs(); });
+  const vd = $('#voyDrop'); if (vd) vd.onclick = () => voyGuard(vd, abandonVoyage);
 }
 
 function sizeWorld() {
@@ -4866,7 +4878,7 @@ function renderCard() {
   warn();
   $('#wShip').onchange = (e) => { app.shipKey = e.target.value; fixSel(); renderCard(); };
   $('#wLoad').onchange = (e) => { app.loading = e.target.value; renderCard(); };
-  box.querySelectorAll('.wscen .btn').forEach((b) => { b.onclick = () => startPort(P.id, +b.dataset.i); });
+  box.querySelectorAll('.wscen .btn').forEach((b) => { b.onclick = () => voyLeave(b, () => { if (voyStage() && Career.d.voy) voyFail('left'); startPort(P.id, +b.dataset.i); }); });      // także ten sam manewr: ponowny start sceny w trakcie próby rejsu byłby powtórką
 }
 
 // Wybór statku z mapy świata musi być otwarty: gdy bieżący jest zablokowany, przełącz załadowanie albo wróć do najłatwiejszego statku.
@@ -4920,8 +4932,13 @@ function shipRefInfo(k) {
 
 const Career = {
   d: null, cheat: false,
-  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || __('Kapitan'), prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voyOpen: 0, voy: null, voyDone: 0 }; },
-  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; if (!Array.isArray(this.d.voyages)) this.d.voyages = []; if (!this.d.voy || !this.d.voy.v) this.d.voy = null; this.d.voyDone = +this.d.voyDone || 0; },
+  fresh(keep) { return { v: 1, id: (keep && keep.id) || 'p' + Math.random().toString(36).slice(2, 10), name: (keep && keep.name) || __('Kapitan'), prestige: 0, runs: 0, bests: {}, last: [], money: 0, done: 0, board: [], seen: null, voyages: [], voyOpen: 0, voy: null, voyDone: 0, voyLost: null }; },
+  load() { const d = lsGet('kap.career.v1'); this.d = d && d.v === 1 && typeof d.prestige === 'number' ? d : this.fresh(); this.d.money = +this.d.money || 0; this.d.done = +this.d.done || 0; if (!Array.isArray(this.d.board)) this.d.board = []; if (!Array.isArray(this.d.seen)) this.d.seen = null; if (!Array.isArray(this.d.voyages)) this.d.voyages = []; if (!this.d.voy || !this.d.voy.v) this.d.voy = null; this.d.voyDone = +this.d.voyDone || 0; if (!this.d.voyLost || !this.d.voyLost.from) this.d.voyLost = null;
+    const V = this.d.voy;
+    if (V && V.live != null) {                         // strona zamknięta albo odświeżona w trakcie manewru rejsu: etapu nie można powtórzyć, więc rejs przepada (wcześniejsze etapy czekały w V.recs i nie wchodzą do prestiżu)
+      this.d.voyLost = { id: V.v.id, from: V.v.from.name, to: V.v.to.name, k: V.v.k, stage: V.live + 1, n: V.v.stages.length, why: 'reload', pts: V.pts || 0 };
+      this.d.voy = null; this.save();
+    } },
   save() { if (!this.cheat) lsSet('kap.career.v1', this.d); },
   get prestige() { return this.cheat ? 1e300 : this.d.prestige; },
   get mu() { return M.level(this.prestige); },
@@ -5003,7 +5020,10 @@ function ensureBoard() {                     // uzupełnia tablicę misji do czt
 function rerollBoard() { Career.d.board = []; ensureBoard(); world.jobSel = null; renderJobs(); }
 function syncJob() {                         // misja trwa, dopóki gracz gra dokładnie ten manewr (port, scenariusz, statek, załadowanie)
   const e = app.run && app.run.ent;
-  if (app.job && !(e && e.key === app.job.key) && !(app.job.pirates && app.pir)) app.job = null;
+  if (app.job && !(e && e.key === app.job.key) && !(app.job.pirates && app.pir)) {
+    const j = app.job; app.job = null;
+    if (j.voy && Career.d.voy && Career.d.voy.live != null) voyFail('left');       // gracz porzucił manewr rejsu (inny manewr z mapy świata): rejs niezaliczony
+  }
   renderJobLine();
 }
 // Na misji warunki zadaje misja: statek, załadowanie, scenariusz i wiatr są zablokowane (listy i suwaki wyłączone, a skrypty niczego nie zmienią).
@@ -5014,9 +5034,12 @@ function applyLock() {
   document.documentElement.dataset.mission = on ? 'on' : 'off';
   for (const q of Object.keys(LOCKED)) { const e = $(q); if (e) { e.disabled = on; e.title = on ? __('Zablokowane na czas misji') : LOCKED[q]; } }
   const wl = $('#windLock'); if (wl) wl.hidden = !on;
+  const nr = voyStage();                          // rejs to jedna próba: bez „Od nowa” i bez cofania czasu
+  for (const q of ['#btnRewind', '#btnReset']) { const e = $(q); if (e) { e.disabled = nr; e.title = nr ? __('Na rejsie nie ma powtórki ani cofania czasu') : q === '#btnRewind' ? __('Cofnij o 15 s symulacji (B)') : __('Zacznij scenariusz od nowa (R)'); } }
   if (on) renderGameHdr(); else { const cap = $('#capScen'); if (cap) cap.textContent = __('Scenariusz'); }
 }
 function abandonJob() { if (app.job && app.job.voy) { abandonVoyage(); return; } app.job = null; renderJobLine(); }
+function abandonClick(el) { if (app.job && app.job.voy) voyGuard(el, abandonJob); else abandonJob(); }
 /* ---- Nagłówek w rozgrywce: etykieta i ikony zamiast list (statek, załadowanie, rodzaj misji) ---- */
 // Statek z boku: załadowany = cały zamalowany (z kontenerami na pokładzie), w balaście = sam kontur (pusty pokład).
 const icoShip = (laden) => '<svg viewBox="0 0 44 24" aria-hidden="true">'
@@ -5053,6 +5076,7 @@ function renderJobLine() {
 function startJob(job) {
   const P = PORTS.find((q) => q.id === job.port), si = P ? P.scen.findIndex((s) => s.id === job.sc) : -1;
   if (!P || si < 0 || !jobValid(job)) { ensureBoard(); renderJobs(); return false; }
+  if (!job.voy && voyStage() && Career.d.voy && Career.d.voy.live != null) voyFail('left');       // zwykła misja w trakcie manewru rejsu: rejs przepada
   app.job = job; app.shipKey = job.k; app.loading = job.ld;
   startPort(job.port, si);
   return true;
@@ -5088,9 +5112,25 @@ function voyStageJob(V) {
   const v = V.v, st = v.stages[V.i], e = st && CAT.get(st.key); if (!e) return null;
   return { id: v.id + ':' + V.i, kind: 'stage', voy: v.id, stage: V.i, n: v.stages.length, sl: VY.stageLabel(st, VOY_CTX.ports), key: st.key, port: e.port, sc: e.sc, k: v.k, ld: v.ld, from: v.from, to: v.to, cargo: v.cargo, pay: 0, km: v.km };
 }
+/* ---- Zasada rejsu: jedna próba ---- */
+// Rejs to jedna próba, bez powtórki etapu i bez cofania czasu. Kolizja, zbyt mocne dobicie, przejęcie statku przez piratów, porzucenie manewru, odświeżenie strony w trakcie manewru
+// i przerwanie rejsu unieważniają CAŁY rejs: bez premii i zapłaty, a punkty za zaliczone etapy przepadają, bo do końca rejsu czekają w `V.recs` (do prestiżu i rankingu wchodzą dopiero
+// po ostatnim etapie, `voyFinish`). Karta rejsu zostaje na tablicy i zaczyna się od początku. `V.live` = numer etapu, którego próba trwa (zapis kariery, więc odświeżenie nie daje drugiej próby).
+function voyStage() { return !!(app.job && app.job.voy); }           // gracz jest w trakcie manewru rejsu (także ataku piratów)
+function showNote(text) { const b = $('#bump'); if (!b) return; b.textContent = text; b.hidden = false; clearTimeout(app.bumpT); app.bumpT = setTimeout(() => { b.hidden = true; }, 6000); }
+function noRetryNote() { showNote(__('Na rejsie nie ma powtórki ani cofania czasu: błąd na dowolnym etapie unieważnia cały rejs.')); }
+// Dwustopniowe potwierdzenie (jak „Zeruj postęp”, bez okien przeglądarki, które w osadzonej ramce bywają zablokowane): pierwsze dotknięcie zmienia napis na 4 s, drugie wykonuje.
+function armed(el, label, go) {
+  if (el._arm && Date.now() - el._arm < 4000) { el._arm = 0; clearTimeout(el._armT); go(); return; }
+  const t0 = el.textContent; el._arm = Date.now(); el.textContent = label;
+  clearTimeout(el._armT); el._armT = setTimeout(() => { el._arm = 0; el.textContent = t0; }, 4000);
+}
+function voyGuard(el, go) { if (Career.d.voy && el) armed(el, __('Na pewno? Rejs będzie niezaliczony'), go); else go(); }              // przerwanie rejsu
+function voyLeave(el, go) { const V = Career.d.voy; if (V && V.live != null && voyStage() && el) armed(el, __('Na pewno? To unieważni rejs'), go); else go(); }   // inny manewr w trakcie manewru rejsu
 function startVoyage(v) {
   if (!v || Career.d.voy) return false;
-  Career.d.voy = { v: JSON.parse(JSON.stringify(v)), i: 0, Cs: [], pts: 0, roll: {}, pir: {}, cap: false }; Career.save();
+  Career.d.voyLost = null;
+  Career.d.voy = { v: JSON.parse(JSON.stringify(v)), i: 0, Cs: [], pts: 0, roll: {}, pir: {}, cap: false, defer: true, recs: [], live: null }; Career.save();
   return voyContinue();
 }
 function voyContinue() {                          // wykonuje bieżący etap rejsu: manewr na mostku albo przejście morskie na mapie świata
@@ -5098,32 +5138,62 @@ function voyContinue() {                          // wykonuje bieżący etap rej
   const st = V.v.stages[V.i];
   if (!st) { Career.d.voy = null; Career.save(); renderJobs(); return false; }
   if (st.t === 'sea') { openSail(); return true; }
+  if (V.live === V.i && voyStage() && app.job.voy === V.v.id && app.job.stage === V.i) { closeWorld(); return true; }     // manewr trwa (gracz tylko zajrzał na mapę): wracamy do niego, bez nowej próby
   const job = voyStageJob(V);
   if (!job || !jobValid(job)) { renderJobs(); return false; }
   hideBanner(); world.sail = null;
-  return startJob(job);
+  if (!startJob(job)) return false;
+  V.live = V.i; Career.save();
+  return true;
 }
 function abandonVoyage() {
   Career.d.voy = null; Career.save(); app.job = null; app.pir = null; stopSail(); renderJobLine(); renderJobs();
   if (PORT && PORT.id === 'sea') { setPort('cw'); app.scen = 0; if (!ensurePlayable()) loadScenario(); }      // po ataku piratów wracamy do basenu treningowego
   if (!$('#world').hidden) requestWorldDraw();
 }
-// Zaliczony manewr rejsu: dopisuje czystość i punkty, przesuwa rejs na następny etap, a po ostatnim wypłaca premię i zapłatę.
-function voyStageDone(jb, sc) {
+// Rejs niezaliczony: zamyka rejs w karierze (karta zostaje na tablicy), zapisuje powód i pokazuje okno z jedną drogą dalej: od początku. why: hit | pirates | left | invalid | reload.
+function voyFail(why, hit) {
+  const d = Career.d, V = d.voy; if (!V) return;
+  const v = V.v, zone = app.pir && app.pir.zone;
+  d.voyLost = { id: v.id, from: v.from.name, to: v.to.name, k: v.k, stage: Math.min(V.i, v.stages.length - 1) + 1, n: v.stages.length, why, pts: V.pts };
+  d.voy = null; Career.save();
+  app.job = null; app.pir = null; if (world.sail) stopSail(); renderJobLine();
+  if (why === 'left') { app.pendNote = __('Rejs {0} → {1} niezaliczony: opuszczono manewr rejsu.', __(v.from.name), __(v.to.name)); return; }      // komunikat pokaże się po załadowaniu nowego scenariusza (loadScenario chowa stare)
+  const b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = 'bad';      // jak okna wyników: przewija się na małym ekranie
+  let title, text;
+  if (why === 'pirates') { title = __('Statek przejęty przez piratów'); text = __('{0} · {1}. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.', zone || '', SHIP_NAMES[v.k]); setPaused(true); }
+  else if (hit) ({ title, text } = hitInfo(hit, true));
+  else { title = __('Próba unieważniona'); text = __('Cofnięcie czasu albo zmiana wiatru unieważniają próbę.'); }
+  b.innerHTML = __('<strong>Rejs niezaliczony</strong><p><b>{0}.</b> {1}</p><p class="sub">Rejs {2} → {3} to jedna próba: błąd na dowolnym etapie (tu etap {4} z {5}) unieważnia cały rejs. Nie ma premii ani zapłaty.{6} Powtórki etapu nie ma, rejs możesz zacząć od początku.</p><div class="acts"><button class="btn go" id="bnVoyAgain">Rejs od początku</button><button class="btn" id="bnJobs">Wybierz rejs</button></div>',
+    title, text, __(v.from.name), __(v.to.name), d.voyLost.stage, d.voyLost.n, V.pts > 0 ? __(' Punkty za wcześniejsze etapy ({0} pkt) przepadają.', M.fmtPts(V.pts)) : '');
+  $('#bnVoyAgain').onclick = () => { const c = d.voyages.find((x) => x.id === v.id); hideBanner(); if (!c || !startVoyage(c)) openWorld('jobs'); };
+  $('#bnJobs').onclick = () => { hideBanner(); openWorld('jobs'); };
+}
+// Zaliczony manewr rejsu: czystość i punkty czekają w rejsie (`recs`), rejs przesuwa się na następny etap, a po ostatnim wchodzą punkty wszystkich etapów, premia i zapłata.
+// Zapis sprzed tej zasady (bez `defer`) liczył punkty etapu od razu i tak dalej to robi.
+function voyStageDone(jb, sc, rec) {
   const V = Career.d.voy;
   if (!V || V.v.id !== jb.voy || V.i !== jb.stage) return null;
-  V.Cs.push(sc.C); V.pts += sc.points; V.i++;
-  const v = V.v, out = { v, i: V.i, n: v.stages.length, done: V.i >= v.stages.length, next: v.stages[V.i] || null, Cs: V.Cs.slice(), pts: V.pts };
+  V.live = null; V.Cs.push(sc.C); V.pts += sc.points; V.i++;
+  const v = V.v, out = { v, i: V.i, n: v.stages.length, done: V.i >= v.stages.length, next: v.stages[V.i] || null, Cs: V.Cs.slice(), pts: V.pts, deferred: !!V.defer, server: null };
+  if (V.defer) V.recs.push({ ent: rec.ent, C: sc.C, points: sc.points, t: rec.t, run: rec.run });
+  else { Career.record(rec.ent, sc, rec.t); out.server = KapServer.submitRun(rec.run); }
   if (out.done) Object.assign(out, voyFinish(V));
   Career.save();
   return out;
 }
 function voyFinish(V) {
-  const v = V.v, d = Career.d, bonus = VY.voyageBonus(V.pts), pay = VY.voyagePayout(v, V.Cs, J, V.cap);
+  const v = V.v, d = Career.d, pl = { id: d.id, name: d.name };
+  let server = null;
+  if (V.defer) {
+    for (const r of V.recs) { Career.record(r.ent, { points: r.points, C: r.C }, r.t); server = KapServer.submitRun(r.run); }      // punkty etapów i rekordy torów dopiero teraz
+    for (const [i, p] of Object.entries(V.pir)) { d.prestige += p.points; KapServer.submitEvent({ player: pl, id: v.id + ':' + i, k: v.k, n: p.n, C: p.C, claimed: p.points }); }
+  }
+  const bonus = VY.voyageBonus(V.pts), pay = VY.voyagePayout(v, V.Cs, J, false);
   d.prestige += bonus; d.money += pay; d.done++; d.voyDone++;
   d.voy = null; d.voyages = d.voyages.filter((x) => x.id !== v.id); ensureVoyages();
-  KapServer.submitBonus({ player: { id: d.id, name: d.name }, id: v.id, keys: v.keys.slice(), pir: Object.values(V.pir).map((p) => ({ k: v.k, n: p.n })), claimed: bonus });
-  return { bonus, pay, captured: V.cap };
+  KapServer.submitBonus({ player: pl, id: v.id, keys: v.keys.slice(), pir: Object.values(V.pir).map((p) => ({ k: v.k, n: p.n })), claimed: bonus });
+  return { bonus, pay, server };
 }
 const stageShort = (s) => (s.t === 'exit' ? __('Wyjście') : s.t === 'dock' ? __('Dokowanie') : s.t === 'canal' ? __(s.canal) : __('Morze {0} km{1}', f0.format(s.km), s.ev ? __(' · piraci') : ''));
 const voyMaxPts = (v) => v.keys.reduce((a, k) => a + CAT.get(k).R1, 0) * (1 + VY.VOY.BONUS);
@@ -5133,6 +5203,12 @@ function voyNextNote() {                          // jedno zdanie nad kartami: j
   const nx = VY.nextTier(VOY_CTX, VOY_MU0, Career.prestige); if (!nx) return '';
   const need = M.threshold(nx.level);
   return __('<p class="jm vnote">🔒 Następny rodzaj rejsów: <b>{0}</b>. Odblokuje się przy {1} pkt prestiżu (poziom {2}), brakuje jeszcze {3} pkt. Do tego czasu na tablicy są tylko rodzaje, które już masz.</p>', voyTierNames()[nx.tier], M.fmtPts(need), f1.format(nx.level), M.fmtPts(Math.max(0, need - Career.prestige)));
+}
+function voyLostNote() {                           // ostatni rejs niezaliczony (kolizja, piraci, porzucony manewr, odświeżenie strony): jedno zdanie nad kartami, do zamknięcia przyciskiem OK
+  const L = Career.d.voyLost; if (!L) return '';
+  const why = L.why === 'pirates' ? __('statek przejęty przez piratów (etap {0} z {1})', L.stage, L.n) : L.why === 'left' ? __('opuszczono manewr rejsu (etap {0} z {1})', L.stage, L.n)
+    : L.why === 'reload' ? __('odświeżenie strony w trakcie manewru (etap {0} z {1}); etapu nie można powtórzyć', L.stage, L.n) : L.why === 'invalid' ? __('próba unieważniona (etap {0} z {1})', L.stage, L.n) : __('kolizja albo błędne dobicie (etap {0} z {1})', L.stage, L.n);
+  return __('<p class="warn voylost"><b>Rejs {0} → {1} niezaliczony:</b> {2}. Nie ma premii ani zapłaty.{3} Rejs możesz zacząć od początku.<button class="btn" id="voyLostOk">OK</button></p>', __(L.from), __(L.to), why, L.pts > 0 ? __(' Punkty za wcześniejsze etapy ({0} pkt) przepadły.', M.fmtPts(L.pts)) : '');
 }
 function voyRoadmap() {
   const lv = voyLevels(), nm = voyTierNames();
@@ -5154,10 +5230,10 @@ function voyagesHtml() {
     return __('{0}<p>Odblokują się razem ze statkami dalekomorskimi (pierwszy to <b>{1}</b>). Wtedy wyjdziesz z portu, przepłyniesz morze do drugiego portu i tam zacumujesz. Na początek krótkie dystanse, potem dalekie, kanały i piraci.</p>{2}</div>', h, SHIP_NAMES.pctc, voyRoadmap());
   }
   const vs = ensureVoyages();
-  h += __('<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie. Za ukończenie całości dostajesz premię 50 % punktów ze wszystkich etapów i zapłatę za ładunek na całej trasie.</p>') + voyNextNote();
+  h += __('<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie i jedna próba. Dopiero za ukończenie całości dostajesz punkty ze wszystkich etapów, premię 50 % tych punktów i zapłatę za ładunek na całej trasie. Błąd na dowolnym etapie (kolizja, zbyt mocne dobicie, przejęcie statku przez piratów, porzucenie manewru, odświeżenie strony w jego trakcie) unieważnia cały rejs: nie ma punktów ani zapłaty, nie można powtórzyć etapu ani cofnąć czasu, a rejs zaczynasz od początku.</p>') + voyNextNote() + voyLostNote();
   if (act) {
     const st = act.v.stages[act.i];
-    h += __('<div class="voy-act"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>', __(act.v.from.name), __(act.v.to.name), SHIP_NAMES[act.v.k], act.i + 1, act.v.stages.length, st ? VY.stageLabel(st, VOY_CTX.ports) : '');
+    h += __('<div class="voy-act"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}{6}<span class="vact-b"><button class="btn" id="voyGo">Kontynuuj</button><button class="btn" id="voyDrop">Przerwij rejs</button></span></div>', __(act.v.from.name), __(act.v.to.name), SHIP_NAMES[act.v.k], act.i + 1, act.v.stages.length, st ? VY.stageLabel(st, VOY_CTX.ports) : '', act.live != null ? __('<br>Manewr trwa: „Kontynuuj” wraca do niego, a wybranie innego manewru unieważni rejs.') : '');
   }
   h += __('<div class="jobs-h"><p></p><button class="btn" id="voyReroll" title="Wymień rejsy na nowe (rejs w toku zostaje)">Losuj nowe</button></div>');
   h += vs.map(voyCard).join('');
@@ -5247,7 +5323,7 @@ function renderSail() {
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('#sailFast', () => { S.speed = S.speed > 1 ? 1 : 4; renderSail(); sailProgress(); });
   on('#sailSkip', sailSkip); on('#sailGo', () => { const keep = world.sail; world.sail = null; if (keep && keep.raf) cancelAnimationFrame(keep.raf); setSideTab(world.tab); voyContinue(); });
-  on('#sailPirates', () => startPirates()); on('#sailDrop', abandonVoyage);
+  on('#sailPirates', () => startPirates()); on('#sailDrop', () => voyGuard($('#sailDrop'), abandonVoyage));
   sailProgress();
 }
 /* ---------- piraci: atak małych łodzi na otwartym morzu (model: voyages.mjs, piracy) ---------- */
@@ -5268,6 +5344,7 @@ function startPirates() {
   app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: __('Atak piratów: {0}', __(st.ev.zone)), zone: st.ev.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
   app.shipKey = V.v.k; app.loading = V.v.ld; $('#selShip').value = app.shipKey; $('#selLoad').value = app.loading;
   closeWorld(); setPort('sea'); loadScenario();
+  V.live = S.i; Career.save();                            // atak to też próba rejsu: bez powtórki (odświeżenie strony w jego trakcie unieważnia rejs)
   const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;   // w kadrze cały pierścień łodzi (ok. 1 km od statku)
 }
 function pirSpawn() {                                      // łodzie na pierścieniu wokół statku, liczniki od zera
@@ -5288,30 +5365,27 @@ function pirEnd(captured) {
   const P = app.pir; if (!P || P.done) return;
   P.done = true; P.cannon = false; setPaused(true);
   const v = P.v, V = Career.d.voy, gone = P.sk.filter((k) => k.state === 'gone').length;
-  const C = captured ? 0 : VY.pirateClean(P.sk, P.used), m = VY.piracyM(SHIP_S[v.k], P.n), points = captured ? 0 : M.reward(m, C);
+  if (captured) { voyFail('pirates'); return; }                         // przejęcie statku = rejs niezaliczony (bez powtórki ataku)
+  const C = VY.pirateClean(P.sk, P.used), m = VY.piracyM(SHIP_S[v.k], P.n), points = M.reward(m, C);
   const before = Career.prestige;
-  if (!captured && V && V.v.id === v.id) {
-    V.pts += points; V.pir[P.i] = { n: P.n, C, points }; Career.d.prestige += points; Career.save();
-    KapServer.submitEvent({ player: { id: Career.d.id, name: Career.d.name }, id: v.id + ':' + P.i, k: v.k, n: P.n, C, claimed: points });
+  if (V && V.v.id === v.id) {
+    V.pts += points; V.pir[P.i] = { n: P.n, C, points }; V.live = null;      // punkty zdarzenia wchodzą do prestiżu razem z całym rejsem (voyFinish)
+    if (!V.defer) { Career.d.prestige += points; KapServer.submitEvent({ player: { id: Career.d.id, name: Career.d.name }, id: v.id + ':' + P.i, k: v.k, n: P.n, C, claimed: points }); }
+    Career.save();
   }
-  P.out = { captured, C, points, m, gone, used: P.used, t: P.t, n: P.n, before, after: Career.prestige };
+  P.out = { captured, C, points, m, gone, used: P.used, t: P.t, n: P.n, before, after: Career.prestige, deferred: !!(V && V.defer) };
   app.job = null; renderJobLine(); renderCareer(); Unlocks.check();
   showPirateResult(P);
 }
-function showPirateResult(P) {
-  const o = P.out, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = o.captured ? 'bad' : 'ok';
+function showPirateResult(P) {                              // tylko odparty atak: przejęcie statku kończy rejs (voyFail)
+  const o = P.out, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = 'ok';
   const mu = M.level(o.after);
-  if (o.captured) b.innerHTML = __('<strong>Statek przejęty przez piratów</strong><p class="sub">{0} · {1}. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.</p><p class="sub">Nic nie stracone: to jak kolizja, możesz zacząć atak od nowa albo przerwać rejs.</p><div class="acts"><button class="btn" id="bnReset">Od nowa</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>', P.zone, SHIP_NAMES[P.v.k]);
-  else b.innerHTML = __('<strong>Piraci odparci</strong><p class="sub">{0} · {1} · łodzi: <b class="num">{2}</b> (uciekło {3}, pozostałe zrezygnowały po {4}). Armatki wodne pracowały <b class="num">{5} s</b> z {6} s zapasu.</p><p class="sub">Trudność zdarzenia <b class="num">{7}</b> (statek {8} + {9} za liczbę łodzi).</p><p class="big">Czystość <b class="num">{10} %</b> · <b class="num">+{11} pkt</b> prestiżu</p><p class="sub">Prestiż {12} → <b class="num">{13}</b> · {14}, poziom {15}. Punkty ze zdarzenia wchodzą też do premii za rejs.</p><div class="acts"><button class="btn go" id="bnNext">Dalej: wracasz na kurs</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>', P.zone, SHIP_NAMES[P.v.k], o.n, o.gone, fmtT(o.t), f0.format(o.used), VY.PIR.CANNON_S, f1.format(o.m), f1.format(SHIP_S[P.v.k]), f2.format(o.m - SHIP_S[P.v.k]), f0.format(o.C * 100), M.fmtPts(o.points), M.fmtPts(o.before), M.fmtPts(o.after), M.rankName(mu), f1.format(mu));
-  if ($('#bnReset')) $('#bnReset').onclick = () => { pirRetry(); };
-  if ($('#bnNext')) $('#bnNext').onclick = pirContinue;
-  $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); };
-}
-function pirRetry() {                                      // po przejęciu: ta sama próba od nowa, z tym samym zapisem rejsu
-  const V = Career.d.voy, S = world.sail; if (!V || !S || !app.pir) return;
-  app.job = { id: V.v.id + ':pir' + S.i, kind: 'stage', voy: V.v.id, stage: S.i, pirates: true, n: V.v.stages.length, sl: __('Atak piratów: {0}', __(app.pir.zone)), zone: app.pir.zone, key: 'pirates', port: 'sea', k: V.v.k, ld: V.v.ld, from: V.v.from, to: V.v.to, cargo: V.v.cargo, pay: 0, km: V.v.km };
-  loadScenario();
-  const [w, h] = freeSize(); view.zoom = clampZoom(Math.min(w, h) / 2200 * dpr); setFollow(true); view.snapNext = true; view.fitShip = false;
+  const gain = o.deferred
+    ? __('<p class="big">Czystość <b class="num">{0} %</b> · <b class="num">{1} pkt</b> za zdarzenie</p><p class="sub">Punkty wejdą do prestiżu dopiero po ukończeniu całego rejsu (błąd dalej na trasie unieważni także je) i zwiększą premię za rejs.</p>', f0.format(o.C * 100), M.fmtPts(o.points))
+    : __('<p class="big">Czystość <b class="num">{0} %</b> · <b class="num">+{1} pkt</b> prestiżu</p><p class="sub">Prestiż {2} → <b class="num">{3}</b> · {4}, poziom {5}. Punkty ze zdarzenia wchodzą też do premii za rejs.</p>', f0.format(o.C * 100), M.fmtPts(o.points), M.fmtPts(o.before), M.fmtPts(o.after), M.rankName(mu), f1.format(mu));
+  b.innerHTML = __('<strong>Piraci odparci</strong><p class="sub">{0} · {1} · łodzi: <b class="num">{2}</b> (uciekło {3}, pozostałe zrezygnowały po {4}). Armatki wodne pracowały <b class="num">{5} s</b> z {6} s zapasu.</p><p class="sub">Trudność zdarzenia <b class="num">{7}</b> (statek {8} + {9} za liczbę łodzi).</p>{10}<div class="acts"><button class="btn go" id="bnNext">Dalej: wracasz na kurs</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button></div>', P.zone, SHIP_NAMES[P.v.k], o.n, o.gone, fmtT(o.t), f0.format(o.used), VY.PIR.CANNON_S, f1.format(o.m), f1.format(SHIP_S[P.v.k]), f2.format(o.m - SHIP_S[P.v.k]), gain);
+  $('#bnNext').onclick = pirContinue;
+  $('#bnVoyDrop').onclick = () => voyGuard($('#bnVoyDrop'), () => { abandonVoyage(); hideBanner(); });
 }
 function pirContinue() {                                   // statek wraca na kurs: rejs płynie dalej od miejsca ataku
   const S = world.sail; app.pir = null; app.job = null; hideBanner(); renderJobLine();
@@ -5429,12 +5503,16 @@ function completeRun(finish) {
   const wEff = r.tInt > 1 ? r.wInt / r.tInt : app.windSpd * windFactor(app.s.x, app.s.y);   // średni wiatr przy statku w próbie [m/s]
   const sc = M.scoreRun({ m: ent.m, type: ent.type, t, log: r.log, finish: fin, tRef: refs.tRef, NRef: refs.NRef, wEff });
   const counts = !r.rewound && !r.windChanged;
+  if (!counts && voyStage() && app.job.key === ent.key) { voyFail('invalid'); return { voyFailed: true }; }      // na rejsie próba nierankingowa jest niemożliwa (cofanie i wiatr zablokowane), a gdyby: rejs przepada
   const before = Career.prestige, openBefore = new Set(openShips(before)), cntBefore = openCount(before);
-  const res = { ent, t, fin, refs, wEff, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, voy: null, pay: 0, jobKept: !counts && !!app.job && app.job.key === ent.key };
+  const res = { ent, t, fin, refs, wEff, ...sc, counts, before, after: before, unlocked: [], newMan: 0, server: null, job: null, voy: null, pay: 0, ranked: false, jobKept: !counts && !!app.job && app.job.key === ent.key };
   if (counts) {
-    Career.record(ent, sc, t);
+    const run = { player: { id: Career.d.id, name: Career.d.name }, key: { port: ent.port, sc: ent.sc, k: ent.k, ld: ent.ld }, t, log: r.log, finish: fin, wEff, flags: { rewound: r.rewound, windChanged: r.windChanged }, claimed: sc.points };
     const jb = app.job && app.job.key === ent.key ? app.job : null;
-    if (jb && jb.voy) { res.voy = voyStageDone(jb, sc); app.job = null; renderJobLine(); }      // etap rejsu: punkty jak zwykle, a premia i zapłata dopiero po całym rejsie
+    let vy = null, sub = null;
+    if (jb && jb.voy) { vy = voyStageDone(jb, sc, { ent: { key: ent.key, m: ent.m }, t, run }); app.job = null; renderJobLine(); }      // etap rejsu: punkty czekają do końca rejsu, premia i zapłata też
+    if (vy) { res.voy = vy; sub = vy.server; }
+    else { Career.record(ent, sc, t); sub = KapServer.submitRun(run); }
     res.after = Career.prestige;
     res.unlocked = openShips(res.after).filter((sk) => !openBefore.has(sk));
     res.newMan = openCount(res.after) - cntBefore;
@@ -5442,9 +5520,8 @@ function completeRun(finish) {
       res.job = jb; res.pay = J.payout(jb, sc.C); Career.d.money += res.pay; Career.d.done++;
       Career.d.board = Career.d.board.filter((j) => j.id !== jb.id); app.job = null; ensureBoard(); renderJobLine();
     }
-    KapServer.submitRun({ player: { id: Career.d.id, name: Career.d.name }, key: { port: ent.port, sc: ent.sc, k: ent.k, ld: ent.ld },
-      t, log: r.log, finish: fin, wEff, flags: { rewound: r.rewound, windChanged: r.windChanged }, claimed: sc.points })
-      .then((sv) => { res.server = sv; const el = $('#resRank'); if (el) el.innerHTML = rankLine(sv); });
+    res.ranked = !!sub;                                   // wynik etapu rejsu trafia do rankingu dopiero z całym rejsem
+    if (sub) sub.then((sv) => { res.server = sv; const el = $('#resRank'); if (el) el.innerHTML = rankLine(sv); });
   }
   renderCareer();
   Unlocks.check();                                        // nowe odblokowania: okna gratulacji pojawiają się po karcie wyniku
@@ -5460,25 +5537,27 @@ const voyNextLabel = (vy) => (vy.next.t === 'sea' ? __('Dalej: rejs do {0}', voy
 function voyResultHtml(res) {
   const vy = res.voy; if (!vy) return '';
   const v = vy.v, P = VOY_CTX.ports;
-  if (!vy.done) return __('<p class="sub jobok">Rejs <b>{0} → {1}</b>: etap {2} z {3} zaliczony. Dalej: <b>{4}</b>. Premia i zapłata za cały rejs będą po ostatnim etapie.</p>', __(v.from.name), __(v.to.name), vy.i, vy.n, VY.stageLabel(vy.next, P));
+  if (!vy.done) return __('<p class="sub jobok">Rejs <b>{0} → {1}</b>: etap {2} z {3} zaliczony. Dalej: <b>{4}</b>. Punkty ({5} pkt), premia i zapłata wejdą dopiero po ostatnim etapie; błąd na kolejnym etapie unieważni cały rejs, bez powtórki.</p>', __(v.from.name), __(v.to.name), vy.i, vy.n, VY.stageLabel(vy.next, P), M.fmtPts(vy.pts));
   const C = vy.Cs.reduce((a, b) => a + b, 0) / vy.Cs.length;
-  return __('<div class="voyfin">{0}</div><p class="sub jobok">{1} Średnia czystość etapów <b class="num">{2} %</b>. Premia za rejs <b class="num">+{3} pkt</b> (50 % z {4} pkt zdobytych po drodze), zapłata <b class="num">{5}</b> (stawka {6} × {7} %), kasa razem <span class="num">{8}</span>.</p>', ART.render({ type: 'port', id: v.to.id }, { w: 480, h: 150, label: __(v.to.name) }), vy.captured ? __('Rejs zakończony przejęciem statku przez piratów: bez zapłaty.') : __('Rejs ukończony: <b>{0} → {1}</b> ({2} km{3}{4}).', __(v.from.name), __(v.to.name), f0.format(v.km), v.via.length ? ', ' + v.via.map((x) => __(x)).join(__(' i ')) : '', v.cargo ? ', ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + __(v.cargo.name) : __(', bez ładunku')), f0.format(C * 100), M.fmtPts(vy.bonus), M.fmtPts(vy.pts), J.fmtMoney(vy.pay), J.fmtMoney(v.pay), f0.format(50 + 50 * C), J.fmtMoney(Career.d.money));
+  return __('<div class="voyfin">{0}</div><p class="sub jobok">Rejs ukończony: <b>{1} → {2}</b> ({3} km{4}{5}). Średnia czystość etapów <b class="num">{6} %</b>. Do prestiżu weszły teraz punkty wszystkich etapów (<b class="num">{7} pkt</b>) i premia za rejs <b class="num">+{8} pkt</b> (50 % punktów zdobytych po drodze), zapłata <b class="num">{9}</b> (stawka {10} × {11} %), kasa razem <span class="num">{12}</span>.</p>', ART.render({ type: 'port', id: v.to.id }, { w: 480, h: 150, label: __(v.to.name) }), __(v.from.name), __(v.to.name), f0.format(v.km), v.via.length ? ', ' + v.via.map((x) => __(x)).join(__(' i ')) : '', v.cargo ? ', ' + J.fmtQty(v.cargo.qty, v.cargo.unit) + ' ' + __(v.cargo.name) : __(', bez ładunku'), f0.format(C * 100), M.fmtPts(vy.pts), M.fmtPts(vy.bonus), J.fmtMoney(vy.pay), J.fmtMoney(v.pay), f0.format(50 + 50 * C), J.fmtMoney(Career.d.money));
 }
 function showResult(res, hit) {
+  if (res && res.voyFailed) return;                     // rejs niezaliczony: okno już pokazał voyFail
   if (!res || res.training) {                          // trening: bez punktów, stare komunikaty
     if (hit) showBanner(hit); else showMissionOk(PORT.scen[app.scen].type === 'transit' ? __('Przejście kanału zaliczone') : __('Wyjście z portu zaliczone'), __('Linia celu przekroczona po {0} ({1}), bez kolizji. To trening: bez punktów prestiżu.', fmtT(app.s.t), PORT.name));
     return;
   }
   const e = res.ent, b = $('#banner'); b.hidden = false; setEnded(true); b.className = 'ov banner result'; b.dataset.tone = res.counts ? 'ok' : 'warn';
+  const dfr = !!(res.voy && res.voy.deferred && !res.voy.done);           // etap rejsu: punkty czekają do końca rejsu
   const title = { dock: hit && hit.moored ? __('Zacumowano') : __('Dobicie udane'), exit: __('Wyjście z portu zaliczone'), transit: __('Przejście toru zaliczone') }[e.type];
   rpFinish(title);
   const bar = (name, v, txt) => '<div class="rb"><span>' + name + '</span><i><b style="width:' + Math.round(v * 100) + '%"></b></i><em class="num">' + txt + '</em></div>';
   const wTxt = (w) => (Math.abs(w - 2 / 3) < 1e-9 ? '2/3' : Math.abs(w - 1 / 6) < 1e-9 ? '1/6' : f0.format(w * 100) + ' %');
   const finTxt = e.type === 'dock' ? f2.format(res.fin.v) + ' m/s, ' + f0.format(res.fin.ang) + '°' : __('odstęp od brzegu {0}', res.fin.dmin > 9 * res.fin.B ? __('duży') : f0.format(res.fin.dmin) + ' m');
   const mu = M.level(res.after), unl = res.unlocked.length ? __('<p class="unl">Odblokowano: <b>{0}</b></p>', res.unlocked.map(shipLabel).join(', ')) : '';
-  b.innerHTML = __('<strong>{0}</strong><p class="sub">{1} · {2} · {3}. Trudność manewru <b class="num">{4}</b> (statek {5} + port {6}{7})</p><div class="rbs">{8}{9}{10}</div><p class="sub">Wagi w czystości ({11}): czas <b class="num">{12}</b>, interakcje <b class="num">{13}</b>, końcówka <b class="num">{14}</b>.{15}</p><p class="sub">Wiatr przy statku średnio <b class="num">{16} m/s</b> (na morzu {17} m/s, brzeg osłania): mnożnik punktów <b class="num">×{18}</b>.</p><p class="big">Czystość <b class="num">{19} %</b> · {20}</p>{21}{22}{23}{24}{25}{26}{27}<div class="acts">{28}{29}<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>', title, PORT.name, SHIP_NAMES[e.k], TYPE_NAME[e.type], f1.format(e.m), f1.format(e.s), f1.format(e.p), e.type === 'dock' ? '' : e.type === 'exit' ? __(' − {0} za wyjście', f2.format(-M.PARAMS.DELTA[e.type])) : __(' − {0} za przejście', f2.format(-M.PARAMS.DELTA[e.type])), bar(__('Czas'), res.ct, __('{0} / wzorzec {1}', fmtT(res.t), fmtT(res.refs.tRef))), bar(__('Interakcje'), res.ci, __('{0} / wzorzec {1}', f0.format(res.N), f0.format(res.refs.NRef))), bar(__('Końcówka'), res.cf, finTxt), TYPE_NAME[e.type], wTxt(res.w.t), wTxt(res.w.i), wTxt(res.w.f), res.free ? __(' Zerowania nastaw ({0}) nie liczyły się jako akcje.', f0.format(res.free)) : '', f1.format(res.wEff), f0.format(app.windSpd), f2.format(res.wm), f0.format(res.C * 100), res.counts ? __('<b class="num">+{0} pkt</b> prestiżu', M.fmtPts(res.points)) : __('<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)'), res.counts ? __('<p class="sub">Prestiż {0} → <b class="num">{1}</b> · {2}, poziom {3}{4}</p>', M.fmtPts(res.before), M.fmtPts(res.after), M.rankName(mu), f1.format(mu), res.newMan ? __(' · nowych manewrów: {0}', res.newMan) : '') : '', unl, res.job ? __('<p class="sub jobok">Misja wykonana: <b>{0} → {1}</b>{2}. Wypłata <b class="num">{3}</b> (stawka {4} × {5} % za czystość), kasa razem <span class="num">{6}</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>', __(res.job.from.name), __(res.job.to.name), res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + __(res.job.cargo.name) + ')' : __(' (bez ładunku)'), J.fmtMoney(res.pay), J.fmtMoney(res.job.pay), f0.format(50 + 50 * res.C), J.fmtMoney(Career.d.money)) : '', voyResultHtml(res), res.jobKept ? (app.job && app.job.voy ? __('<p class="sub">Etap rejsu nie jest zaliczony: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Rejs czeka na ten etap, spróbuj od nowa.</p>') : __('<p class="sub">Misja nie jest zaliczona: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Zostaje na liście, spróbuj od nowa.</p>')) : '', res.counts && e.m < 0 ? __('<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>') : '', res.counts ? __('<p class="sub" id="resRank">Ranking: zapisuję…</p>') : '', rpBtnHtml(), res.voy && !res.voy.done ? __('<button class="btn go" id="bnNext">{0}</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>', voyNextLabel(res.voy)) : __('<button class="btn" id="bnReset">Od nowa</button>'));
-  if ($('#bnReset')) $('#bnReset').onclick = loadScenario;
-  if ($('#bnNext')) { $('#bnNext').onclick = voyContinue; $('#bnVoyDrop').onclick = () => { abandonVoyage(); hideBanner(); loadScenario(); }; }
+  b.innerHTML = __('<strong>{0}</strong><p class="sub">{1} · {2} · {3}. Trudność manewru <b class="num">{4}</b> (statek {5} + port {6}{7})</p><div class="rbs">{8}{9}{10}</div><p class="sub">Wagi w czystości ({11}): czas <b class="num">{12}</b>, interakcje <b class="num">{13}</b>, końcówka <b class="num">{14}</b>.{15}</p><p class="sub">Wiatr przy statku średnio <b class="num">{16} m/s</b> (na morzu {17} m/s, brzeg osłania): mnożnik punktów <b class="num">×{18}</b>.</p><p class="big">Czystość <b class="num">{19} %</b> · {20}</p>{21}{22}{23}{24}{25}{26}{27}<div class="acts">{28}{29}<button class="btn" id="bnJobs">Wybierz misję</button><button class="btn" id="bnWorld">Mapa świata</button><button class="btn" id="bnRank">Ranking</button></div>', title, PORT.name, SHIP_NAMES[e.k], TYPE_NAME[e.type], f1.format(e.m), f1.format(e.s), f1.format(e.p), e.type === 'dock' ? '' : e.type === 'exit' ? __(' − {0} za wyjście', f2.format(-M.PARAMS.DELTA[e.type])) : __(' − {0} za przejście', f2.format(-M.PARAMS.DELTA[e.type])), bar(__('Czas'), res.ct, __('{0} / wzorzec {1}', fmtT(res.t), fmtT(res.refs.tRef))), bar(__('Interakcje'), res.ci, __('{0} / wzorzec {1}', f0.format(res.N), f0.format(res.refs.NRef))), bar(__('Końcówka'), res.cf, finTxt), TYPE_NAME[e.type], wTxt(res.w.t), wTxt(res.w.i), wTxt(res.w.f), res.free ? __(' Zerowania nastaw ({0}) nie liczyły się jako akcje.', f0.format(res.free)) : '', f1.format(res.wEff), f0.format(app.windSpd), f2.format(res.wm), f0.format(res.C * 100), res.counts ? (dfr ? __('<b class="num">{0} pkt</b> za ten etap (zostaną doliczone po ukończeniu rejsu)', M.fmtPts(res.points)) : __('<b class="num">+{0} pkt</b> prestiżu', M.fmtPts(res.points))) : __('<b>trening: bez punktów</b> (cofnięcie albo zmiana wiatru)'), res.counts && !dfr ? __('<p class="sub">Prestiż {0} → <b class="num">{1}</b> · {2}, poziom {3}{4}</p>', M.fmtPts(res.before), M.fmtPts(res.after), M.rankName(mu), f1.format(mu), res.newMan ? __(' · nowych manewrów: {0}', res.newMan) : '') : '', unl, res.job ? __('<p class="sub jobok">Misja wykonana: <b>{0} → {1}</b>{2}. Wypłata <b class="num">{3}</b> (stawka {4} × {5} % za czystość), kasa razem <span class="num">{6}</span>. Kasy na razie nie ma na co wydać, liczy się prestiż.</p>', __(res.job.from.name), __(res.job.to.name), res.job.cargo ? ' (' + J.fmtQty(res.job.cargo.qty, res.job.cargo.unit) + ' ' + __(res.job.cargo.name) + ')' : __(' (bez ładunku)'), J.fmtMoney(res.pay), J.fmtMoney(res.job.pay), f0.format(50 + 50 * res.C), J.fmtMoney(Career.d.money)) : '', voyResultHtml(res), res.jobKept ? __('<p class="sub">Misja nie jest zaliczona: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Zostaje na liście, spróbuj od nowa.</p>') : '', res.counts && e.m < 0 ? __('<p class="sub">Samouczek: ten manewr jest poniżej skali dużego kutra rybackiego, więc punkty są małe. Prestiż rośnie na trudniejszych statkach i portach.</p>') : '', res.ranked ? __('<p class="sub" id="resRank">Ranking: zapisuję…</p>') : '', rpBtnHtml(), res.voy && !res.voy.done ? __('<button class="btn go" id="bnNext">{0}</button><button class="btn" id="bnVoyDrop">Przerwij rejs</button>', voyNextLabel(res.voy)) : __('<button class="btn" id="bnReset">Od nowa</button>'));
+  if ($('#bnReset')) $('#bnReset').onclick = resetScene;
+  if ($('#bnNext')) { $('#bnNext').onclick = voyContinue; $('#bnVoyDrop').onclick = () => voyGuard($('#bnVoyDrop'), () => { abandonVoyage(); hideBanner(); loadScenario(); }); }
   $('#bnJobs').onclick = () => openWorld('jobs'); $('#bnWorld').onclick = () => openWorld('ports'); $('#bnRank').onclick = openRank; rpBindBtn();
   if (res.server) $('#resRank').innerHTML = rankLine(res.server);
 }
@@ -6041,8 +6120,8 @@ function boot() {
   window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, setTheme, themeDark, LOOK, GHOST, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
-    VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,
-     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, K_VESSEL, vesselInHull, VESSELS, drawVessels, drawNpcs, anchorMark, anchorSpot, anchColor, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcPopulate, npcSlotFind, npcPlanLeg, npcNext, npcTrim, crushes, npcRouteOut, npcRouteTo, npcSegClear, npcLaneAxis, nvNearest, nvComp, nvAstar, RP, RP3, RPL, EX, RPX, openExport, closeExport, rpExRun, rpExFmt, rpExPlan, rpExFacts, rpCssFor, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
+    VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyFail, voyStage, resetScene, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, SEA,
+     FENDER, LINE, quayState, extForces, attachLine, releaseLine, toggleLine, contactHard, onContact, K_VESSEL, vesselInHull, VESSELS, drawVessels, drawNpcs, anchorMark, anchorSpot, anchColor, shoreKind, Unlocks, UL, NPC, WAKE, npcSpawnAt, npcSpawn, npcHit, npcPopulate, npcSlotFind, npcPlanLeg, npcNext, npcTrim, crushes, npcRouteOut, npcRouteTo, npcSegClear, npcLaneAxis, nvNearest, nvComp, nvAstar, RP, RP3, RPL, EX, RPX, openExport, closeExport, rpExRun, rpExFmt, rpExPlan, rpExFacts, rpCssFor, openReplay, closeReplay, rpReady, rpStart, rpTick, rpFinish, exactKind, preparePort, npcNav, npcManage, npcStep, npcSeen, setTraffic, setTrafficLook, wakeAmt, wakeEmit, wakeNew };
 }
 if (typeof Phaser === 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { mapEl.innerHTML = __('<div class="fatal"><div><strong>Biblioteka Phaser nie załadowała się.</strong><p>Sprawdź połączenie i odśwież stronę.</p></div></div>'); });

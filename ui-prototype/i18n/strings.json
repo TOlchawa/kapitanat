@@ -1989,13 +1989,15 @@
   "en": "<p>Leaving a port, the sea voyage and docking in the second port are one task. For completing the whole thing you get a 50 % bonus of the points from all legs and the payment for the cargo over the whole route.</p>",
   "fr": "<p>La sortie du port, la traversée et l'accostage dans le second port forment une seule tâche. Pour l'avoir menée à bien, vous recevez une prime de 50 % des points de toutes les étapes et le paiement de la cargaison sur l'ensemble du trajet.</p>",
   "de": "<p>Auslaufen, Seereise und Anlegen im zweiten Hafen bilden eine einzige Aufgabe. Für den Abschluss des Ganzen erhältst du einen Bonus von 50 % der Punkte aller Etappen und die Bezahlung der Ladung für die gesamte Strecke.</p>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<div class=\"voy-act\"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Kontynuuj</button><button class=\"btn\" id=\"voyDrop\">Przerwij rejs</button></span></div>": {
   "en": "<div class=\"voy-act\"><b>Voyage in progress:</b> {0} → {1}, {2}<br>Leg {3} of {4}: {5}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Continue</button><button class=\"btn\" id=\"voyDrop\">Abort the voyage</button></span></div>",
   "fr": "<div class=\"voy-act\"><b>Voyage en cours :</b> {0} → {1}, {2}<br>Étape {3} sur {4} : {5}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Poursuivre</button><button class=\"btn\" id=\"voyDrop\">Abandonner le voyage</button></span></div>",
   "de": "<div class=\"voy-act\"><b>Reise läuft:</b> {0} → {1}, {2}<br>Etappe {3} von {4}: {5}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Fortsetzen</button><button class=\"btn\" id=\"voyDrop\">Reise abbrechen</button></span></div>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<div class=\"jobs-h\"><p></p><button class=\"btn\" id=\"voyReroll\" title=\"Wymień rejsy na nowe (rejs w toku zostaje)\">Losuj nowe</button></div>": {
   "en": "<div class=\"jobs-h\"><p></p><button class=\"btn\" id=\"voyReroll\" title=\"Replace the voyages with new ones (a voyage in progress stays)\">Re-roll</button></div>",
@@ -2121,13 +2123,15 @@
   "en": "<strong>Ship seized by pirates</strong><p class=\"sub\">{0} · {1}. The pirates got aboard because the ship was too slow and the dodging or the water cannons too late. Boarding takes a boat's side against the hull for several dozen seconds: a speed above about 19 kn or a sharp turn throws the boat off.</p><p class=\"sub\">Nothing is lost: it is like a collision, you can start the attack over or abort the voyage.</p><div class=\"acts\"><button class=\"btn\" id=\"bnReset\">Restart</button><button class=\"btn\" id=\"bnVoyDrop\">Abort the voyage</button></div>",
   "fr": "<strong>Navire pris par les pirates</strong><p class=\"sub\">{0} · {1}. Les pirates sont montés à bord, car le navire était trop lent et les écarts ou les lances à eau trop tardifs. Un abordage exige que le flanc d'une embarcation reste contre la coque pendant plusieurs dizaines de secondes : une vitesse supérieure à 19 nœuds environ ou un virage net la repousse.</p><p class=\"sub\">Rien n'est perdu : c'est comme une collision, vous pouvez recommencer l'attaque ou abandonner le voyage.</p><div class=\"acts\"><button class=\"btn\" id=\"bnReset\">Recommencer</button><button class=\"btn\" id=\"bnVoyDrop\">Abandonner le voyage</button></div>",
   "de": "<strong>Schiff von Piraten gekapert</strong><p class=\"sub\">{0} · {1}. Die Piraten kamen an Bord, weil das Schiff zu langsam und das Ausweichen oder die Wasserwerfer zu spät waren. Zum Entern muss die Bordwand eines Bootes mehrere Dutzend Sekunden am Rumpf anliegen: Eine Geschwindigkeit über etwa 19 kn oder eine deutliche Kurve wirft das Boot ab.</p><p class=\"sub\">Nichts ist verloren: Es ist wie eine Kollision, du kannst den Angriff von vorn beginnen oder die Reise abbrechen.</p><div class=\"acts\"><button class=\"btn\" id=\"bnReset\">Neu starten</button><button class=\"btn\" id=\"bnVoyDrop\">Reise abbrechen</button></div>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<strong>Piraci odparci</strong><p class=\"sub\">{0} · {1} · łodzi: <b class=\"num\">{2}</b> (uciekło {3}, pozostałe zrezygnowały po {4}). Armatki wodne pracowały <b class=\"num\">{5} s</b> z {6} s zapasu.</p><p class=\"sub\">Trudność zdarzenia <b class=\"num\">{7}</b> (statek {8} + {9} za liczbę łodzi).</p><p class=\"big\">Czystość <b class=\"num\">{10} %</b> · <b class=\"num\">+{11} pkt</b> prestiżu</p><p class=\"sub\">Prestiż {12} → <b class=\"num\">{13}</b> · {14}, poziom {15}. Punkty ze zdarzenia wchodzą też do premii za rejs.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Dalej: wracasz na kurs</button><button class=\"btn\" id=\"bnVoyDrop\">Przerwij rejs</button></div>": {
   "en": "<strong>Pirates repelled</strong><p class=\"sub\">{0} · {1} · boats: <b class=\"num\">{2}</b> ({3} fled, the rest gave up after {4}). The water cannons ran for <b class=\"num\">{5} s</b> out of {6} s in reserve.</p><p class=\"sub\">Event difficulty <b class=\"num\">{7}</b> (ship {8} + {9} for the number of boats).</p><p class=\"big\">Cleanliness <b class=\"num\">{10} %</b> · <b class=\"num\">+{11} pts</b> of prestige</p><p class=\"sub\">Prestige {12} → <b class=\"num\">{13}</b> · {14}, level {15}. The points from the event also count toward the voyage bonus.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Next: back on course</button><button class=\"btn\" id=\"bnVoyDrop\">Abort the voyage</button></div>",
   "fr": "<strong>Pirates repoussés</strong><p class=\"sub\">{0} · {1} · embarcations : <b class=\"num\">{2}</b> ({3} en fuite, les autres ont renoncé après {4}). Les lances à eau ont fonctionné <b class=\"num\">{5} s</b> sur {6} s de réserve.</p><p class=\"sub\">Difficulté de l'événement <b class=\"num\">{7}</b> (navire {8} + {9} pour le nombre d'embarcations).</p><p class=\"big\">Propreté <b class=\"num\">{10} %</b> · <b class=\"num\">+{11} pts</b> de prestige</p><p class=\"sub\">Prestige {12} → <b class=\"num\">{13}</b> · {14}, niveau {15}. Les points de l'événement comptent aussi dans la prime du voyage.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Suite : retour au cap</button><button class=\"btn\" id=\"bnVoyDrop\">Abandonner le voyage</button></div>",
   "de": "<strong>Piraten abgewehrt</strong><p class=\"sub\">{0} · {1} · Boote: <b class=\"num\">{2}</b> ({3} geflohen, die übrigen gaben nach {4} auf). Die Wasserwerfer liefen <b class=\"num\">{5} s</b> von {6} s Vorrat.</p><p class=\"sub\">Schwierigkeit des Ereignisses <b class=\"num\">{7}</b> (Schiff {8} + {9} für die Zahl der Boote).</p><p class=\"big\">Sauberkeit <b class=\"num\">{10} %</b> · <b class=\"num\">+{11} Pkt.</b> Prestige</p><p class=\"sub\">Prestige {12} → <b class=\"num\">{13}</b> · {14}, Stufe {15}. Die Punkte aus dem Ereignis fließen auch in den Reisebonus ein.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Weiter: zurück auf Kurs</button><button class=\"btn\" id=\"bnVoyDrop\">Reise abbrechen</button></div>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<h3 id=\"pirH\"></h3><p class=\"verdict\" id=\"pirV\"></p><div class=\"pb danger\"><span>Abordaż</span><i><b id=\"pirBoard\"></b></i></div><div class=\"pb water\"><span>Woda w armatkach</span><i><b id=\"pirWater\"></b></i></div><button class=\"btn\" id=\"pirCannon\" type=\"button\" aria-pressed=\"false\" title=\"Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. {0} m od burty\">Armatki wodne (G)</button><p class=\"fc\" id=\"pirF\"></p>": {
   "en": "<h3 id=\"pirH\"></h3><p class=\"verdict\" id=\"pirV\"></p><div class=\"pb danger\"><span>Boarding</span><i><b id=\"pirBoard\"></b></i></div><div class=\"pb water\"><span>Water in the cannons</span><i><b id=\"pirWater\"></b></i></div><button class=\"btn\" id=\"pirCannon\" type=\"button\" aria-pressed=\"false\" title=\"Hold: jets of water (key G). Range about {0} m from the side\">Water cannons (G)</button><p class=\"fc\" id=\"pirF\"></p>",
@@ -2247,13 +2251,15 @@
   "en": "<p class=\"sub jobok\">Voyage <b>{0} → {1}</b>: leg {2} of {3} completed. Next: <b>{4}</b>. The bonus and payment for the whole voyage come after the last leg.</p>",
   "fr": "<p class=\"sub jobok\">Voyage <b>{0} → {1}</b> : étape {2} sur {3} réussie. Suite : <b>{4}</b>. La prime et le paiement de tout le voyage seront versés après la dernière étape.</p>",
   "de": "<p class=\"sub jobok\">Reise <b>{0} → {1}</b>: Etappe {2} von {3} geschafft. Weiter: <b>{4}</b>. Bonus und Bezahlung für die ganze Reise gibt es nach der letzten Etappe.</p>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "Rejs zakończony przejęciem statku przez piratów: bez zapłaty.": {
   "en": "The voyage ended with the ship seized by pirates: no payment.",
   "fr": "Le voyage s'est terminé par la prise du navire par les pirates : pas de paiement.",
   "de": "Die Reise endete mit der Kaperung des Schiffs durch Piraten: keine Bezahlung.",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  ", bez ładunku": {
   "en": ", no cargo",
@@ -2265,13 +2271,15 @@
   "en": "Voyage completed: <b>{0} → {1}</b> ({2} km{3}{4}).",
   "fr": "Voyage terminé : <b>{0} → {1}</b> ({2} km{3}{4}).",
   "de": "Reise abgeschlossen: <b>{0} → {1}</b> ({2} km{3}{4}).",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">{1} Średnia czystość etapów <b class=\"num\">{2} %</b>. Premia za rejs <b class=\"num\">+{3} pkt</b> (50 % z {4} pkt zdobytych po drodze), zapłata <b class=\"num\">{5}</b> (stawka {6} × {7} %), kasa razem <span class=\"num\">{8}</span>.</p>": {
   "en": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">{1} Average cleanliness of the legs <b class=\"num\">{2} %</b>. Voyage bonus <b class=\"num\">+{3} pts</b> (50 % of the {4} pts earned along the way), payment <b class=\"num\">{5}</b> (rate {6} × {7} %), cash in total <span class=\"num\">{8}</span>.</p>",
   "fr": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">{1} Propreté moyenne des étapes <b class=\"num\">{2} %</b>. Prime du voyage <b class=\"num\">+{3} pts</b> (50 % des {4} pts gagnés en route), paiement <b class=\"num\">{5}</b> (tarif {6} × {7} %), argent total <span class=\"num\">{8}</span>.</p>",
   "de": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">{1} Durchschnittliche Sauberkeit der Etappen <b class=\"num\">{2} %</b>. Reisebonus <b class=\"num\">+{3} Pkt.</b> (50 % der unterwegs verdienten {4} Pkt.), Bezahlung <b class=\"num\">{5}</b> (Satz {6} × {7} %), Geld insgesamt <span class=\"num\">{8}</span>.</p>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "Przejście kanału zaliczone": {
   "en": "Channel transit completed",
@@ -7299,7 +7307,8 @@
   "en": "<p class=\"sub\">The voyage stage is not completed: going back in time or changing the wind voids the attempt. The voyage is waiting for this stage, try again.</p>",
   "fr": "<p class=\"sub\">L'étape du voyage n'est pas réussie : revenir en arrière dans le temps ou changer le vent annule l'essai. Le voyage attend cette étape, réessayez.</p>",
   "de": "<p class=\"sub\">Die Reiseetappe ist nicht erfüllt: Das Zurückdrehen der Zeit oder das Ändern des Winds macht den Versuch ungültig. Die Reise wartet auf diese Etappe, versuche es erneut.</p>",
-  "u": "g"
+  "u": "",
+  "old": true
  },
  "<p class=\"sub\">Misja nie jest zaliczona: cofnięcie czasu albo zmiana wiatru unieważniają próbę. Zostaje na liście, spróbuj od nowa.</p>": {
   "en": "<p class=\"sub\">The mission is not completed: going back in time or changing the wind voids the attempt. It stays on the list, try again.</p>",
@@ -8853,6 +8862,192 @@
   "en": "Sound: turn on or mute",
   "fr": "Son : activer ou couper",
   "de": "Ton: ein- oder ausschalten",
+  "u": "g"
+ },
+ "Prędkość do nabrzeża {0} m/s (limit {1}), kąt {2}° (limit {3}°).": {
+  "en": "Speed toward the quay {0} m/s (limit {1}), angle {2}° (limit {3}°).",
+  "fr": "Vitesse vers le quai {0} m/s (limite {1}), angle {2}° (limite {3}°).",
+  "de": "Geschwindigkeit zum Kai {0} m/s (Grenzwert {1}), Winkel {2}° (Grenzwert {3}°).",
+  "u": "g"
+ },
+ "Prędkość zbliżania {0} m/s. Jednostki w ruchu same omijają Twój statek, ale nie zawsze zdążą.": {
+  "en": "Closing speed {0} m/s. Moving vessels avoid your ship by themselves, but they do not always manage in time.",
+  "fr": "Vitesse de rapprochement {0} m/s. Les navires en mouvement évitent le vôtre d'eux-mêmes, mais n'y parviennent pas toujours à temps.",
+  "de": "Annäherungsgeschwindigkeit {0} m/s. Fahrzeuge in Bewegung weichen deinem Schiff selbst aus, schaffen es aber nicht immer rechtzeitig.",
+  "u": "g"
+ },
+ "Prędkość w przeszkodę {0} m/s. Statki przy nabrzeżach, na kotwicy i łódki w marinach są przeszkodami (tor wodny i stanowisko docelowe zostają wolne).": {
+  "en": "Speed into the obstacle {0} m/s. Ships at quays, at anchor and boats in marinas are obstacles (the fairway and the target berth stay free).",
+  "fr": "Vitesse dans l'obstacle {0} m/s. Les navires à quai, au mouillage et les bateaux des marinas sont des obstacles (le chenal et le poste visé restent libres).",
+  "de": "Aufprallgeschwindigkeit {0} m/s. Schiffe an Kais, vor Anker und Boote in Yachthäfen sind Hindernisse (Fahrwasser und Ziel-Liegeplatz bleiben frei).",
+  "u": "g"
+ },
+ "Prędkość w przeszkodę {0} m/s.": {
+  "en": "Speed into the obstacle {0} m/s.",
+  "fr": "Vitesse dans l'obstacle {0} m/s.",
+  "de": "Aufprallgeschwindigkeit {0} m/s.",
+  "u": "g"
+ },
+ "Na rejsie nie ma powtórki ani cofania czasu": {
+  "en": "No retry or rewind on a voyage",
+  "fr": "Pas de nouvel essai ni de retour en arrière pendant un voyage",
+  "de": "Auf einer Reise gibt es keinen Neustart und kein Zurückspulen",
+  "u": "g"
+ },
+ "Na rejsie nie ma powtórki ani cofania czasu: błąd na dowolnym etapie unieważnia cały rejs.": {
+  "en": "There is no retry or rewind on a voyage: a mistake in any leg voids the whole voyage.",
+  "fr": "Pas de nouvel essai ni de retour en arrière pendant un voyage : une erreur à n'importe quelle étape annule tout le voyage.",
+  "de": "Auf einer Reise gibt es keinen Neustart und kein Zurückspulen: Ein Fehler in einer beliebigen Etappe macht die ganze Reise ungültig.",
+  "u": "g"
+ },
+ "Na pewno? Rejs będzie niezaliczony": {
+  "en": "Sure? The voyage will not count",
+  "fr": "Sûr ? Le voyage ne comptera pas",
+  "de": "Sicher? Die Reise zählt nicht",
+  "u": "g"
+ },
+ "Na pewno? To unieważni rejs": {
+  "en": "Sure? This voids the voyage",
+  "fr": "Sûr ? Cela annule le voyage",
+  "de": "Sicher? Das macht die Reise ungültig",
+  "u": "g"
+ },
+ "Rejs {0} → {1} niezaliczony: opuszczono manewr rejsu.": {
+  "en": "Voyage {0} → {1} did not count: the voyage leg was abandoned.",
+  "fr": "Le voyage {0} → {1} ne compte pas : la manœuvre du voyage a été abandonnée.",
+  "de": "Reise {0} → {1} zählt nicht: Das Manöver der Reise wurde abgebrochen.",
+  "u": "g"
+ },
+ "Statek przejęty przez piratów": {
+  "en": "Ship seized by pirates",
+  "fr": "Navire pris par les pirates",
+  "de": "Schiff von Piraten gekapert",
+  "u": "g"
+ },
+ "{0} · {1}. Piraci dostali się na pokład, bo statek był zbyt wolny, a uniki albo armatki wodne zbyt późne. Do abordażu trzeba burty łodzi przy kadłubie przez kilkadziesiąt sekund: prędkość powyżej ok. 19 kn albo wyraźny skręt zrzuca łódź.": {
+  "en": "{0} · {1}. The pirates got aboard because the ship was too slow and the dodging or the water cannons too late. Boarding takes a boat's side against the hull for several dozen seconds: a speed above about 19 kn or a sharp turn throws the boat off.",
+  "fr": "{0} · {1}. Les pirates sont montés à bord, car le navire était trop lent et les écarts ou les lances à eau trop tardifs. Un abordage exige que le flanc d'une embarcation reste contre la coque pendant plusieurs dizaines de secondes : une vitesse supérieure à 19 nœuds environ ou un virage net la fait décrocher.",
+  "de": "{0} · {1}. Die Piraten kamen an Bord, weil das Schiff zu langsam und das Ausweichen oder die Wasserwerfer zu spät waren. Zum Entern muss die Bordwand eines Bootes mehrere Dutzend Sekunden am Rumpf anliegen: Eine Geschwindigkeit über etwa 19 kn oder eine deutliche Kurve wirft das Boot ab.",
+  "u": "g"
+ },
+ "Próba unieważniona": {
+  "en": "Attempt voided",
+  "fr": "Essai annulé",
+  "de": "Versuch ungültig",
+  "u": "g"
+ },
+ "Cofnięcie czasu albo zmiana wiatru unieważniają próbę.": {
+  "en": "Rewinding time or changing the wind voids the attempt.",
+  "fr": "Remonter le temps ou changer le vent annule l'essai.",
+  "de": "Zurückspulen oder eine Windänderung macht den Versuch ungültig.",
+  "u": "g"
+ },
+ " Punkty za wcześniejsze etapy ({0} pkt) przepadają.": {
+  "en": " Points for the earlier legs ({0} pts) are lost.",
+  "fr": " Les points des étapes précédentes ({0} pts) sont perdus.",
+  "de": " Die Punkte der früheren Etappen ({0} Pkt.) verfallen.",
+  "u": "g"
+ },
+ "<strong>Rejs niezaliczony</strong><p><b>{0}.</b> {1}</p><p class=\"sub\">Rejs {2} → {3} to jedna próba: błąd na dowolnym etapie (tu etap {4} z {5}) unieważnia cały rejs. Nie ma premii ani zapłaty.{6} Powtórki etapu nie ma, rejs możesz zacząć od początku.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnVoyAgain\">Rejs od początku</button><button class=\"btn\" id=\"bnJobs\">Wybierz rejs</button></div>": {
+  "en": "<strong>Voyage not completed</strong><p><b>{0}.</b> {1}</p><p class=\"sub\">Voyage {2} → {3} is a single attempt: a mistake in any leg (here leg {4} of {5}) voids the whole voyage. There is no bonus or payment.{6} There is no retry of a leg, but you can start the voyage again from the beginning.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnVoyAgain\">Voyage from the start</button><button class=\"btn\" id=\"bnJobs\">Choose a voyage</button></div>",
+  "fr": "<strong>Voyage non validé</strong><p><b>{0}.</b> {1}</p><p class=\"sub\">Le voyage {2} → {3} est un essai unique : une erreur à n'importe quelle étape (ici l'étape {4} sur {5}) annule tout le voyage. Il n'y a ni prime ni paiement.{6} Une étape ne peut pas être rejouée, mais vous pouvez recommencer le voyage depuis le début.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnVoyAgain\">Voyage depuis le début</button><button class=\"btn\" id=\"bnJobs\">Choisir un voyage</button></div>",
+  "de": "<strong>Reise nicht gewertet</strong><p><b>{0}.</b> {1}</p><p class=\"sub\">Die Reise {2} → {3} ist ein einziger Versuch: Ein Fehler in einer beliebigen Etappe (hier Etappe {4} von {5}) macht die ganze Reise ungültig. Es gibt weder Prämie noch Bezahlung.{6} Eine Etappe lässt sich nicht wiederholen, aber du kannst die Reise von vorn beginnen.</p><div class=\"acts\"><button class=\"btn go\" id=\"bnVoyAgain\">Reise von vorn</button><button class=\"btn\" id=\"bnJobs\">Reise wählen</button></div>",
+  "u": "g"
+ },
+ "statek przejęty przez piratów (etap {0} z {1})": {
+  "en": "ship seized by pirates (leg {0} of {1})",
+  "fr": "navire pris par les pirates (étape {0} sur {1})",
+  "de": "Schiff von Piraten gekapert (Etappe {0} von {1})",
+  "u": "g"
+ },
+ "opuszczono manewr rejsu (etap {0} z {1})": {
+  "en": "voyage leg abandoned (leg {0} of {1})",
+  "fr": "manœuvre du voyage abandonnée (étape {0} sur {1})",
+  "de": "Manöver der Reise abgebrochen (Etappe {0} von {1})",
+  "u": "g"
+ },
+ "odświeżenie strony w trakcie manewru (etap {0} z {1}); etapu nie można powtórzyć": {
+  "en": "page refreshed during the manoeuvre (leg {0} of {1}); a leg cannot be repeated",
+  "fr": "page rechargée pendant la manœuvre (étape {0} sur {1}) ; une étape ne peut pas être rejouée",
+  "de": "Seite während des Manövers neu geladen (Etappe {0} von {1}); eine Etappe lässt sich nicht wiederholen",
+  "u": "g"
+ },
+ "próba unieważniona (etap {0} z {1})": {
+  "en": "attempt voided (leg {0} of {1})",
+  "fr": "essai annulé (étape {0} sur {1})",
+  "de": "Versuch ungültig (Etappe {0} von {1})",
+  "u": "g"
+ },
+ "kolizja albo błędne dobicie (etap {0} z {1})": {
+  "en": "collision or faulty berthing (leg {0} of {1})",
+  "fr": "collision ou accostage raté (étape {0} sur {1})",
+  "de": "Kollision oder missglücktes Anlegen (Etappe {0} von {1})",
+  "u": "g"
+ },
+ " Punkty za wcześniejsze etapy ({0} pkt) przepadły.": {
+  "en": " Points for the earlier legs ({0} pts) were lost.",
+  "fr": " Les points des étapes précédentes ({0} pts) ont été perdus.",
+  "de": " Die Punkte der früheren Etappen ({0} Pkt.) sind verfallen.",
+  "u": "g"
+ },
+ "<p class=\"warn voylost\"><b>Rejs {0} → {1} niezaliczony:</b> {2}. Nie ma premii ani zapłaty.{3} Rejs możesz zacząć od początku.<button class=\"btn\" id=\"voyLostOk\">OK</button></p>": {
+  "en": "<p class=\"warn voylost\"><b>Voyage {0} → {1} did not count:</b> {2}. There is no bonus or payment.{3} You can start the voyage again from the beginning.<button class=\"btn\" id=\"voyLostOk\">OK</button></p>",
+  "fr": "<p class=\"warn voylost\"><b>Le voyage {0} → {1} ne compte pas :</b> {2}. Il n'y a ni prime ni paiement.{3} Vous pouvez recommencer le voyage depuis le début.<button class=\"btn\" id=\"voyLostOk\">OK</button></p>",
+  "de": "<p class=\"warn voylost\"><b>Reise {0} → {1} nicht gewertet:</b> {2}. Es gibt weder Prämie noch Bezahlung.{3} Du kannst die Reise von vorn beginnen.<button class=\"btn\" id=\"voyLostOk\">OK</button></p>",
+  "u": "g"
+ },
+ "<p>Wyjście z portu, rejs morski i dokowanie w drugim porcie to jedno zadanie i jedna próba. Dopiero za ukończenie całości dostajesz punkty ze wszystkich etapów, premię 50 % tych punktów i zapłatę za ładunek na całej trasie. Błąd na dowolnym etapie (kolizja, zbyt mocne dobicie, przejęcie statku przez piratów, porzucenie manewru, odświeżenie strony w jego trakcie) unieważnia cały rejs: nie ma punktów ani zapłaty, nie można powtórzyć etapu ani cofnąć czasu, a rejs zaczynasz od początku.</p>": {
+  "en": "<p>Leaving port, the sea passage and berthing in the second port are one task and one attempt. Only after you complete the whole voyage do you receive the points of all legs, a 50 % bonus on those points and the payment for the cargo over the whole route. A mistake in any leg (a collision, berthing too hard, the ship seized by pirates, abandoning the manoeuvre, refreshing the page during it) voids the whole voyage: no points, no payment, no repeating a leg or rewinding time, and you start the voyage from the beginning.</p>",
+  "fr": "<p>La sortie du port, la traversée et l'accostage dans le second port forment une seule tâche et un seul essai. Ce n'est qu'après avoir terminé tout le voyage que vous recevez les points de toutes les étapes, une prime de 50 % de ces points et le paiement de la cargaison sur tout le trajet. Une erreur à n'importe quelle étape (collision, accostage trop brutal, navire pris par les pirates, manœuvre abandonnée, page rechargée pendant celle-ci) annule tout le voyage : ni points, ni paiement, aucune étape rejouée ni retour en arrière, et vous recommencez le voyage depuis le début.</p>",
+  "de": "<p>Das Auslaufen, die Seepassage und das Anlegen im zweiten Hafen sind eine Aufgabe und ein Versuch. Erst wenn du die ganze Reise abschließt, erhältst du die Punkte aller Etappen, einen Reisebonus von 50 % dieser Punkte und die Bezahlung der Ladung für die gesamte Strecke. Ein Fehler in einer beliebigen Etappe (Kollision, zu hartes Anlegen, von Piraten gekapertes Schiff, abgebrochenes Manöver, Neuladen der Seite währenddessen) macht die ganze Reise ungültig: keine Punkte, keine Bezahlung, keine Wiederholung einer Etappe und kein Zurückspulen, und du beginnst die Reise von vorn.</p>",
+  "u": "g"
+ },
+ "<br>Manewr trwa: „Kontynuuj” wraca do niego, a wybranie innego manewru unieważni rejs.": {
+  "en": "<br>The manoeuvre is under way: \"Continue\" returns to it, and choosing another manoeuvre voids the voyage.",
+  "fr": "<br>La manœuvre est en cours : « Poursuivre » y revient, et choisir une autre manœuvre annule le voyage.",
+  "de": "<br>Das Manöver läuft: „Fortsetzen“ führt dorthin zurück, und die Wahl eines anderen Manövers macht die Reise ungültig.",
+  "u": "g"
+ },
+ "<div class=\"voy-act\"><b>Rejs w toku:</b> {0} → {1}, {2}<br>Etap {3} z {4}: {5}{6}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Kontynuuj</button><button class=\"btn\" id=\"voyDrop\">Przerwij rejs</button></span></div>": {
+  "en": "<div class=\"voy-act\"><b>Voyage in progress:</b> {0} → {1}, {2}<br>Leg {3} of {4}: {5}{6}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Continue</button><button class=\"btn\" id=\"voyDrop\">Abort the voyage</button></span></div>",
+  "fr": "<div class=\"voy-act\"><b>Voyage en cours :</b> {0} → {1}, {2}<br>Étape {3} sur {4} : {5}{6}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Poursuivre</button><button class=\"btn\" id=\"voyDrop\">Abandonner le voyage</button></span></div>",
+  "de": "<div class=\"voy-act\"><b>Reise läuft:</b> {0} → {1}, {2}<br>Etappe {3} von {4}: {5}{6}<span class=\"vact-b\"><button class=\"btn\" id=\"voyGo\">Fortsetzen</button><button class=\"btn\" id=\"voyDrop\">Reise abbrechen</button></span></div>",
+  "u": "g"
+ },
+ "<p class=\"big\">Czystość <b class=\"num\">{0} %</b> · <b class=\"num\">{1} pkt</b> za zdarzenie</p><p class=\"sub\">Punkty wejdą do prestiżu dopiero po ukończeniu całego rejsu (błąd dalej na trasie unieważni także je) i zwiększą premię za rejs.</p>": {
+  "en": "<p class=\"big\">Cleanliness <b class=\"num\">{0} %</b> · <b class=\"num\">{1} pts</b> for the event</p><p class=\"sub\">The points enter your prestige only after the whole voyage is completed (a mistake later on the route voids them too) and they raise the voyage bonus.</p>",
+  "fr": "<p class=\"big\">Propreté <b class=\"num\">{0} %</b> · <b class=\"num\">{1} pts</b> pour l'événement</p><p class=\"sub\">Les points n'entrent dans votre prestige qu'une fois tout le voyage terminé (une erreur plus loin sur la route les annule aussi) et augmentent la prime du voyage.</p>",
+  "de": "<p class=\"big\">Sauberkeit <b class=\"num\">{0} %</b> · <b class=\"num\">{1} Pkt.</b> für das Ereignis</p><p class=\"sub\">Die Punkte fließen erst nach Abschluss der ganzen Reise in dein Prestige ein (ein Fehler später auf der Strecke macht auch sie ungültig) und erhöhen die Reisebonus.</p>",
+  "u": "g"
+ },
+ "<p class=\"big\">Czystość <b class=\"num\">{0} %</b> · <b class=\"num\">+{1} pkt</b> prestiżu</p><p class=\"sub\">Prestiż {2} → <b class=\"num\">{3}</b> · {4}, poziom {5}. Punkty ze zdarzenia wchodzą też do premii za rejs.</p>": {
+  "en": "<p class=\"big\">Cleanliness <b class=\"num\">{0} %</b> · <b class=\"num\">+{1} pts</b> of prestige</p><p class=\"sub\">Prestige {2} → <b class=\"num\">{3}</b> · {4}, level {5}. The points from the event also count towards the voyage bonus.</p>",
+  "fr": "<p class=\"big\">Propreté <b class=\"num\">{0} %</b> · <b class=\"num\">+{1} pts</b> de prestige</p><p class=\"sub\">Prestige {2} → <b class=\"num\">{3}</b> · {4}, niveau {5}. Les points de l'événement comptent aussi dans la prime du voyage.</p>",
+  "de": "<p class=\"big\">Sauberkeit <b class=\"num\">{0} %</b> · <b class=\"num\">+{1} Pkt.</b> Prestige</p><p class=\"sub\">Prestige {2} → <b class=\"num\">{3}</b> · {4}, Stufe {5}. Die Punkte aus dem Ereignis zählen auch zur Reisebonus.</p>",
+  "u": "g"
+ },
+ "<strong>Piraci odparci</strong><p class=\"sub\">{0} · {1} · łodzi: <b class=\"num\">{2}</b> (uciekło {3}, pozostałe zrezygnowały po {4}). Armatki wodne pracowały <b class=\"num\">{5} s</b> z {6} s zapasu.</p><p class=\"sub\">Trudność zdarzenia <b class=\"num\">{7}</b> (statek {8} + {9} za liczbę łodzi).</p>{10}<div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Dalej: wracasz na kurs</button><button class=\"btn\" id=\"bnVoyDrop\">Przerwij rejs</button></div>": {
+  "en": "<strong>Pirates repelled</strong><p class=\"sub\">{0} · {1} · boats: <b class=\"num\">{2}</b> ({3} fled, the rest gave up after {4}). The water cannons ran for <b class=\"num\">{5} s</b> of the {6} s supply.</p><p class=\"sub\">Event difficulty <b class=\"num\">{7}</b> (ship {8} + {9} for the number of boats).</p>{10}<div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Next: back on course</button><button class=\"btn\" id=\"bnVoyDrop\">Abort the voyage</button></div>",
+  "fr": "<strong>Pirates repoussés</strong><p class=\"sub\">{0} · {1} · embarcations : <b class=\"num\">{2}</b> ({3} en fuite, les autres ont renoncé après {4}). Les lances à eau ont fonctionné <b class=\"num\">{5} s</b> sur {6} s de réserve.</p><p class=\"sub\">Difficulté de l'événement <b class=\"num\">{7}</b> (navire {8} + {9} pour le nombre d'embarcations).</p>{10}<div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Suite : retour au cap</button><button class=\"btn\" id=\"bnVoyDrop\">Abandonner le voyage</button></div>",
+  "de": "<strong>Piraten abgewehrt</strong><p class=\"sub\">{0} · {1} · Boote: <b class=\"num\">{2}</b> ({3} geflohen, die übrigen gaben nach {4} auf). Die Wasserwerfer liefen <b class=\"num\">{5} s</b> von {6} s Vorrat.</p><p class=\"sub\">Schwierigkeit des Ereignisses <b class=\"num\">{7}</b> (Schiff {8} + {9} für die Anzahl der Boote).</p>{10}<div class=\"acts\"><button class=\"btn go\" id=\"bnNext\">Weiter: zurück auf Kurs</button><button class=\"btn\" id=\"bnVoyDrop\">Reise abbrechen</button></div>",
+  "u": "g"
+ },
+ "<p class=\"sub jobok\">Rejs <b>{0} → {1}</b>: etap {2} z {3} zaliczony. Dalej: <b>{4}</b>. Punkty ({5} pkt), premia i zapłata wejdą dopiero po ostatnim etapie; błąd na kolejnym etapie unieważni cały rejs, bez powtórki.</p>": {
+  "en": "<p class=\"sub jobok\">Voyage <b>{0} → {1}</b>: leg {2} of {3} completed. Next: <b>{4}</b>. The points ({5} pts), bonus and payment come only after the last leg; a mistake in a later leg voids the whole voyage, with no retry.</p>",
+  "fr": "<p class=\"sub jobok\">Voyage <b>{0} → {1}</b> : étape {2} sur {3} réussie. Ensuite : <b>{4}</b>. Les points ({5} pts), la prime et le paiement n'arrivent qu'après la dernière étape ; une erreur à une étape suivante annule tout le voyage, sans nouvel essai.</p>",
+  "de": "<p class=\"sub jobok\">Reise <b>{0} → {1}</b>: Etappe {2} von {3} abgeschlossen. Weiter: <b>{4}</b>. Die Punkte ({5} Pkt.), die Prämie und die Bezahlung gibt es erst nach der letzten Etappe; ein Fehler in einer späteren Etappe macht die ganze Reise ungültig, ohne Wiederholung.</p>",
+  "u": "g"
+ },
+ "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">Rejs ukończony: <b>{1} → {2}</b> ({3} km{4}{5}). Średnia czystość etapów <b class=\"num\">{6} %</b>. Do prestiżu weszły teraz punkty wszystkich etapów (<b class=\"num\">{7} pkt</b>) i premia za rejs <b class=\"num\">+{8} pkt</b> (50 % punktów zdobytych po drodze), zapłata <b class=\"num\">{9}</b> (stawka {10} × {11} %), kasa razem <span class=\"num\">{12}</span>.</p>": {
+  "en": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">Voyage completed: <b>{1} → {2}</b> ({3} km{4}{5}). Average cleanliness of the legs <b class=\"num\">{6} %</b>. The points of all legs (<b class=\"num\">{7} pts</b>) have now entered your prestige, plus the voyage bonus <b class=\"num\">+{8} pts</b> (50 % of the points earned along the way), payment <b class=\"num\">{9}</b> (rate {10} × {11} %), cash in total <span class=\"num\">{12}</span>.</p>",
+  "fr": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">Voyage terminé : <b>{1} → {2}</b> ({3} km{4}{5}). Propreté moyenne des étapes <b class=\"num\">{6} %</b>. Les points de toutes les étapes (<b class=\"num\">{7} pts</b>) sont maintenant entrés dans votre prestige, plus la prime du voyage <b class=\"num\">+{8} pts</b> (50 % des points gagnés en route), paiement <b class=\"num\">{9}</b> (tarif {10} × {11} %), argent total <span class=\"num\">{12}</span>.</p>",
+  "de": "<div class=\"voyfin\">{0}</div><p class=\"sub jobok\">Reise abgeschlossen: <b>{1} → {2}</b> ({3} km{4}{5}). Durchschnittliche Sauberkeit der Etappen <b class=\"num\">{6} %</b>. Die Punkte aller Etappen (<b class=\"num\">{7} Pkt.</b>) sind jetzt in dein Prestige eingeflossen, dazu die Reisebonus <b class=\"num\">+{8} Pkt.</b> (50 % der unterwegs verdienten Punkte), Bezahlung <b class=\"num\">{9}</b> (Satz {10} × {11} %), Geld insgesamt <span class=\"num\">{12}</span>.</p>",
+  "u": "g"
+ },
+ "<b class=\"num\">{0} pkt</b> za ten etap (zostaną doliczone po ukończeniu rejsu)": {
+  "en": "<b class=\"num\">{0} pts</b> for this leg (they will be added when the voyage is completed)",
+  "fr": "<b class=\"num\">{0} pts</b> pour cette étape (ils seront ajoutés à la fin du voyage)",
+  "de": "<b class=\"num\">{0} Pkt.</b> für diese Etappe (sie werden nach Abschluss der Reise gutgeschrieben)",
   "u": "g"
  }
 }

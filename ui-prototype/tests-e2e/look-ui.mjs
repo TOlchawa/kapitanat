@@ -1,4 +1,4 @@
-// Wygląd statku, konturów prognozy i śladu „jak na stronie startowej” (2026-12-11): ciemny kadłub z czerwoną obwódką, kolorowe kontenery i biała nadbudówka na kontenerowcu,
+// Wygląd statku, konturów prognozy i śladu „jak na stronie startowej” (2026-12-11): ciemny kadłub ze stonowaną stalowoniebieską obwódką (od 2026-12-12 nie czerwoną: czerwień to kolizja), kolorowe kontenery i biała nadbudówka na kontenerowcu,
 // złote kontury 30/60/90 s z linii przerywanej (jednakowo jasne) i kropkowany tor, przerywana ramka w legendzie prognozy. Ślad na wodzie zostaje dawny („pianka”).
 // Sprawdza piksele głównej mapy w ciemnym i jasnym motywie oraz to, że `setLook(false)` przywraca dawny kadłub i pełne kontury. Znacznik z daleka (celownik) ma własny test, mark-ui.mjs.
 // Uruchomienie z tego katalogu: node wrap.mjs ../mostek.html wrapped.html && node look-ui.mjs   (PHASER_JS=ścieżka do phaser.min.js)
@@ -56,11 +56,12 @@ async function scheme(name) {
   await prep(page, {});
   const G = await geom(page);
   const shot = await grab(page);
-  const LOOK = await page.evaluate(() => ({ hd: window.__kap.LOOK.hullDark, hl: window.__kap.LOOK.hullLight }));
-  const hullRgb = hexRgb(G.dark ? LOOK.hd : LOOK.hl);
+  const LOOK = await page.evaluate(() => ({ hd: window.__kap.LOOK.hullDark, hl: window.__kap.LOOK.hullLight, ed: window.__kap.LOOK.edge, el: window.__kap.LOOK.edgeLight }));
+  const hullRgb = hexRgb(G.dark ? LOOK.hd : LOOK.hl), edgeRgb = hexRgb(G.dark ? LOOK.ed : LOOK.el);
+  ok(!(edgeRgb[0] > edgeRgb[1] + 40 && edgeRgb[0] > edgeRgb[2] + 40), `${name}: kolor obwódki (${G.dark ? '#' + LOOK.ed.toString(16) : '#' + LOOK.el.toString(16)}) nie jest czerwony`);
 
   ok(G.dark === (name === 'dark'), `motyw ${name}: morze ${G.dark ? 'ciemne' : 'jasne'} (${G.sea})`);
-  const px = await inPage(page, shot, (c, img, [G, hullRgb]) => {
+  const px = await inPage(page, shot, (c, img, [G, hullRgb, edgeRgb]) => {
     const near = (p, r = 1) => { const d = c.getImageData(Math.round(p[0]) - r, Math.round(p[1]) - r, 2 * r + 1, 2 * r + 1).data, out = []; for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]); return out; };
     const close = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= tol;
     const any = (p, f, r = 1) => near(p, r).some(f);
@@ -74,14 +75,14 @@ async function scheme(name) {
       hullMid: near(G.at.mid, 0).some((q) => close(q, hullRgb, 24)),
       bridge: any(G.at.bridge, (q) => close(q, [0xee, 0xf3, 0xf4], 30), 0),
       strip: any(G.at.strip, (q) => close(q, [0x9f, 0xb3, 0xbb], 40), 0),
-      edgeP: any(G.at.sideP, red, 2), edgeS: any(G.at.sideS, red, 2),
+      edgeP: any(G.at.sideP, (q) => close(q, edgeRgb, 40), 2), edgeS: any(G.at.sideS, (q) => close(q, edgeRgb, 40), 2),
       cargoHits,
       ghosts: G.ghosts.map((g) => ({ t: g.t, cover: cover(g.ring) })),
     };
-  }, [G, hullRgb]);
+  }, [G, hullRgb, edgeRgb]);
 
   ok(px.hullMid, `${name}: kadłub między nadbudówką a ładownią ma ciemny kolor ${G.dark ? '#16303d' : '#22333b'}`);
-  ok(px.edgeP && px.edgeS, `${name}: czerwona obwódka na obu burtach (lewa ${px.edgeP}, prawa ${px.edgeS})`);
+  ok(px.edgeP && px.edgeS, `${name}: stonowana obwódka na obu burtach (lewa ${px.edgeP}, prawa ${px.edgeS})`);
   ok(px.bridge, `${name}: biała nadbudówka na rufie (#eef3f4)`);
   ok(px.strip, `${name}: szary pas na rufowym końcu nadbudówki (#9fb3bb)`);
   ok(px.cargoHits >= 3, `${name}: ładownia ma kolorowe kontenery (${px.cargoHits} z 5 punktów nasyconych)`);
@@ -89,20 +90,20 @@ async function scheme(name) {
   const g30 = px.ghosts.find((g) => g.t === 30);
   ok(g30 && g30.cover > 0.3 && g30.cover < 0.88, `${name}: obrys 30 s jest przerywany (złoto na ${g30 ? Math.round(g30.cover * 100) : '?'} % obrysu, pełna linia byłaby ok. 100 %)`);
   ok(G.nsw === 3 && G.sw && G.sw.style === 'dashed' && !G.sw.op, `${name}: legenda prognozy ma trzy przerywane ramki bez malejącej przezroczystości (${G.nsw}, ${G.sw && G.sw.style}, style=${G.sw && G.sw.op})`);
-  // dawny wygląd po setLook(false): kadłub jasny w ciemnym motywie, brak czerwonej obwódki, kontury pełne
+  // dawny wygląd po setLook(false): kadłub jasny w ciemnym motywie, brak nowej obwódki, kontury pełne
   await page.evaluate(() => { window.__kap.setLook(false); window.__kap.app.predDirty = true; });
   await page.waitForTimeout(700);
   const shot2 = await grab(page), G2 = await geom(page);
-  const px2 = await inPage(page, shot2, (c, img, [G]) => {
+  const px2 = await inPage(page, shot2, (c, img, [G, edgeRgb]) => {
     const near = (p, r = 1) => { const d = c.getImageData(Math.round(p[0]) - r, Math.round(p[1]) - r, 2 * r + 1, 2 * r + 1).data, out = []; for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]); return out; };
-    const red = (q) => q[0] > 150 && q[0] > q[1] + 70 && q[0] > q[2] + 70;
+    const close = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= tol;
     const gold = (q) => q[0] > 130 && q[0] > q[2] + 60 && q[1] > 60 && q[1] < q[0];
     const any = (p, f, r = 1) => near(p, r).some(f);
     const ring = G.ghosts.find((g) => g.t === 30).ring; let n = 0, hit = 0;
     for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < len; d += 1) { const t = d / len; n++; if (any([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], gold, 1)) hit++; } }
-    return { red: any(G.at.sideP, red, 2) || any(G.at.sideS, red, 2), cover: hit / n };
-  }, [G2]);
-  ok(!px2.red, `${name}: setLook(false) usuwa czerwoną obwódkę`);
+    return { edge: any(G.at.sideP, (q) => close(q, edgeRgb, 10), 2) || any(G.at.sideS, (q) => close(q, edgeRgb, 10), 2), cover: hit / n };   // ciasna tolerancja: pośrednie piksele krawędzi morze–kadłub nie są obwódką
+  }, [G2, edgeRgb]);
+  ok(!px2.edge, `${name}: setLook(false) usuwa nową obwódkę`);
   ok(px2.cover > 0.9, `${name}: setLook(false) przywraca pełny obrys konturu (${Math.round(px2.cover * 100)} %)`);
 
   const errs = logs.filter((l) => /^error|PAGEERROR/.test(l) && !noise(l));
@@ -119,13 +120,13 @@ await scheme('light');
   const { browser, page } = await open({ w: 1440, h: 900, scheme: 'dark', ship: 'vlcc', load: 'laden' });
   await prep(page, { ship: 'vlcc', secs: 30, pxL: 300 });
   const G = await geom(page), shot = await grab(page);
-  const r = await inPage(page, shot, (c, img, [G]) => {
+  const r = await inPage(page, shot, (c, img, [G, edgeRgb]) => {
     const near = (p, r = 1) => { const d = c.getImageData(Math.round(p[0]) - r, Math.round(p[1]) - r, 2 * r + 1, 2 * r + 1).data, out = []; for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]); return out; };
-    const red = (q) => q[0] > 150 && q[0] > q[1] + 70 && q[0] > q[2] + 70;
+    const close = (a, b, tol) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= tol;
     const sat = (q) => Math.max(...q) - Math.min(...q) > 70;
-    return { edge: near(G.at.sideP, 2).some(red) || near(G.at.sideS, 2).some(red), cargo: G.at.cargo.filter((p) => near(p, 5).some(sat)).length };
-  }, [G]);
-  ok(r.edge, 'tankowiec: czerwona obwódka kadłuba');
+    return { edge: near(G.at.sideP, 2).some((q) => close(q, edgeRgb, 40)) || near(G.at.sideS, 2).some((q) => close(q, edgeRgb, 40)), cargo: G.at.cargo.filter((p) => near(p, 5).some(sat)).length };
+  }, [G, hexRgb(0x8aa3af)]);
+  ok(r.edge, 'tankowiec: stonowana obwódka kadłuba');
   ok(r.cargo === 0, `tankowiec: brak kolorowych kontenerów (${r.cargo} punktów nasyconych z 5)`);
   await browser.close();
 }

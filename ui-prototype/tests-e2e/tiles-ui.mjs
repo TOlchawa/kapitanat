@@ -27,6 +27,14 @@ const inside = (p, t) => t && p[0] >= t.x && p[0] <= t.r && p[1] >= t.y && p[1] 
 const overlaps = (S) => { const n = Object.keys(S.tiles).filter((k) => S.tiles[k]), out = []; for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) if (inter(S.tiles[n[i]], S.tiles[n[j]])) out.push(n[i] + '×' + n[j]); return out; };
 const covers = (S) => Object.keys(S.tiles).filter((k) => inside(S.ship, S.tiles[k]));
 const shipInFree = (S) => S.ship[0] > 0 && S.ship[0] < S.vw - S.dockR + 1 && S.ship[1] > S.hdrH - 1 && S.ship[1] < S.vh - S.dockB + 1;
+// Oko (sama mapa) stoi w grupie zoomu: w jednym rzędzie z + i − (po ich lewej), w pełnym interfejsie i w trybie samej mapy, w całości w oknie.
+const eyeRow = (page) => page.evaluate(() => {
+  const r = (q) => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+  const eye = r('#btnAll'), zin = r('#btnZin'), zout = r('#btnZout');
+  const row = !!(eye && zin && zout && Math.abs(eye.y - zin.y) < 1 && Math.abs(zin.y - zout.y) < 1 && eye.r <= zin.x + 1 && zin.r <= zout.x + 1);
+  const inside = !!eye && eye.x >= 0 && eye.r <= innerWidth && eye.y >= 0 && eye.b <= innerHeight;
+  return { eye, row, inside, inZoom: !!document.querySelector('#zoomctl #btnAll'), inMapctl: !!document.querySelector('.mapctl #btnAll'), slash: eye ? getComputedStyle(document.querySelector('#btnAll .eyeoff')).display : null, pressed: document.querySelector('#btnAll').getAttribute('aria-pressed') };
+});
 const alpha = (c) => { const m = /\/\s*([\d.]+)\s*\)/.exec(c) || /rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(c); return m ? parseFloat(m[1]) : 1; };
 
 /* ---------- komputer 1440 × 900 ---------- */
@@ -35,6 +43,7 @@ const alpha = (c) => { const m = /\/\s*([\d.]+)\s*\)/.exec(c) || /rgba\([^)]*,\s
   await page.waitForTimeout(1800);
   let S = await snap(page);
   ok('komputer: mapa zajmuje cały ekran', S.map.x === 0 && S.map.y === 0 && S.map.w === 1440 && S.map.h === 900, JSON.stringify(S.map));
+  { const E = await eyeRow(page); ok('komputer: oko stoi w grupie zoomu obok + i −, w jednym rzędzie, a nie wśród przycisków mapy (pełny interfejs)', E.inZoom && !E.inMapctl && E.row && E.inside && E.slash === 'none' && E.pressed === 'false', JSON.stringify(E)); }
   ok('komputer: domyślnie pełny panel, pasek i przyrządy widoczne', S.ds.panel === 'full' && S.ds.top === 'on' && S.ds.hud === 'on' && S.ds.ui === 'full', JSON.stringify(S.ds));
   const look = await page.evaluate(() => { const g = (q) => { const c = getComputedStyle(document.querySelector(q)); return { bg: c.backgroundColor, bf: c.backdropFilter || c.webkitBackdropFilter }; }; return { hdr: g('.hdr'), panel: g('.panel'), hud: g('#hud') }; });
   ok('kafelki są półprzezroczyste i rozmywają mapę', ['hdr', 'panel', 'hud'].every((k) => alpha(look[k].bg) < 0.95 && alpha(look[k].bg) > 0.3 && /blur/.test(look[k].bf)), JSON.stringify(look));
@@ -69,6 +78,7 @@ const alpha = (c) => { const m = /\/\s*([\d.]+)\s*\)/.exec(c) || /rgba\([^)]*,\s
   await page.keyboard.press('i'); await page.waitForTimeout(900); S = await snap(page);
   ok('I: sama mapa, żaden kafelek nie jest widoczny', S.ds.ui === 'min' && !S.tiles.hdr && !S.tiles.panel && !S.tiles.hud && !S.tiles.pred && !S.tiles.compass && !S.tiles.berth, JSON.stringify(S.ds));
   ok('w trybie samej mapy zostają przyciski mapy z przyciskiem powrotu, a zoom stoi w samym rogu nad nimi', !!S.tiles.mapctl && !!S.tiles.zoom && S.btn['#btnAll'] === 'true' && S.tiles.zoom.y < 20 && S.tiles.zoom.r > 1400 && S.tiles.mapctl.y >= S.tiles.zoom.b - 1 && S.tiles.mapctl.r > 1400, JSON.stringify({ z: S.tiles.zoom, m: S.tiles.mapctl }));
+  { const E = await eyeRow(page); ok('w trybie samej mapy oko nadal stoi obok + i −, jest wciśnięte i przekreślone', E.row && E.inside && E.pressed === 'true' && E.slash !== 'none', JSON.stringify(E)); }
   ok('w trybie samej mapy kamera nie zostawia pustego pasa', S.oxT === 0 && S.oyT === 0 && S.dockR === 0 && S.hdrH === 0, JSON.stringify({ ox: S.oxT, oy: S.oyT }));
   await page.click('#btnAll'); await page.waitForTimeout(900); S = await snap(page);
   ok('przycisk oka przywraca wszystkie kafelki', S.ds.ui === 'full' && !!S.tiles.hdr && !!S.tiles.panel && !!S.tiles.hud && S.btn['#btnAll'] === 'false');
@@ -119,6 +129,7 @@ for (const [w, h] of [[390, 844], [360, 654]]) {
   const small = await page.evaluate(() => [...document.querySelectorAll('.hdr button, .hdr select, .mapctl .btn, .zoomctl .btn')].filter((e) => e.offsetParent !== null).map((e) => { const b = e.getBoundingClientRect(); return { id: e.id || e.textContent.trim() || e.className, w: Math.round(b.width), h: Math.round(b.height) }; }).filter((b) => b.w < 24 || b.h < 28));
   ok(`${T}: przyciski mają co najmniej 24 × 28 px`, small.length === 0, JSON.stringify(small));
   const selv = await page.evaluate(() => ['#selShip', '#selLoad', '#selScen'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.right)]; }));
+  { const E = await eyeRow(page); ok(`${T}: oko stoi obok + i − w jednym rzędzie, w oknie, co najmniej 28 × 28 px`, E.inZoom && E.row && E.inside && E.eye.w >= 28 && E.eye.h >= 28, JSON.stringify(E)); }
   ok(`${T}: trzy listy w jednym rzędzie, bez nakładania`, selv[0][1] <= selv[1][0] + 1 && selv[1][1] <= selv[2][0] + 1, JSON.stringify(selv));
   ok(`${T}: kafelki się nie nakładają, statek widać (kompakt)`, overlaps(S).length === 0 && shipInFree(S) && covers(S).length === 0, geom(S));
 
@@ -132,6 +143,7 @@ for (const [w, h] of [[390, 844], [360, 654]]) {
   ok(`${T}: bez przyrządów kompas i przyciski wędrują do góry, nic się nie nakłada`, !S.tiles.hud && !!S.tiles.compass && S.tiles.compass.y < 120 && overlaps(S).length === 0, JSON.stringify({ compass: S.tiles.compass, o: overlaps(S) }));
   await page.keyboard.press('y'); await page.keyboard.press('i'); await page.waitForTimeout(900); S = await snap(page);
   ok(`${T}: sama mapa, zoom w prawym górnym rogu, pod nim przyciski mapy, statek w ekranie`, S.ds.ui === 'min' && !!S.tiles.mapctl && !!S.tiles.zoom && S.tiles.zoom.r > w - 20 && S.tiles.zoom.y < 20 && S.tiles.mapctl.r > w - 20 && S.tiles.mapctl.y >= S.tiles.zoom.b - 1 && !overlaps(S).length && S.ship[0] > 0 && S.ship[0] < w && S.ship[1] > 0 && S.ship[1] < h, JSON.stringify({ m: S.tiles.mapctl, ship: S.ship }));
+  { const E = await eyeRow(page); ok(`${T}: w trybie samej mapy oko nadal stoi obok + i −`, E.row && E.inside && E.pressed === 'true', JSON.stringify(E)); }
   await page.keyboard.press('i'); await page.keyboard.press('p'); await page.waitForTimeout(600);   // pełny → kompaktowy
 
   // karta dobijania przy nabrzeżu: nie wchodzi na statek, skalę ani przyciski

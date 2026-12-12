@@ -238,9 +238,10 @@ details.why li::marker{color:var(--accent)}
 .compass:focus-visible svg{outline:2px solid var(--accent);outline-offset:2px}
 .compass[aria-pressed="true"] svg{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
 .mapctl{top:calc(var(--oy) + 138px);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}
-.zoomctl{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(2,34px);gap:6px;pointer-events:auto}   /* + i − w prawym górnym rogu mapy */
+.zoomctl{top:var(--oy);right:calc(var(--dock-r,0px) + 8px);display:grid;grid-template-columns:repeat(3,34px);gap:6px;pointer-events:auto}   /* oko (sama mapa), + i − w prawym górnym rogu mapy; oko stoi tu zawsze, także gdy widać cały interfejs */
 .mapctl .btn,.zoomctl .btn{width:34px;height:34px;padding:0;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.mapctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+.mapctl .btn[aria-pressed="true"],.zoomctl .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
+#btnAll .eyeoff{display:none}#btnAll[aria-pressed="true"] .eyeoff{display:inline}   /* przekreślone oko, gdy interfejs jest schowany */
 #btnTraffic .tw{opacity:.28}#btnTraffic[data-lv="1"] .tw1,#btnTraffic[data-lv="2"] .tw1,#btnTraffic[data-lv="2"] .tw2,#btnTraffic[data-lv="3"] .tw{opacity:1}   /* poziom ruchu na wodzie: ile fal śladu świeci */
 .scale{bottom:calc(var(--dock-b,0px) + var(--berth-h,0px) + 14px);left:max(8px,env(safe-area-inset-left,0px));font:11px var(--font-mono);color:var(--fg);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
 .scale div{height:6px;border:2px solid var(--fg);border-top:0;margin-bottom:2px}
@@ -543,6 +544,8 @@ select:disabled{opacity:.6;cursor:not-allowed}
   :root[data-panel="full"] .mapctl{grid-template-columns:repeat(5,34px)}
 }
 @media (max-width:400px){
+  :root[data-panel="full"][data-hud="off"] .mapctl{grid-template-columns:repeat(4,34px)}   /* bez przyrządów przyciski mapy stoją w rzędzie oka, + i −: cztery kolumny zamiast pięciu, żeby nie wchodziły pod nie */
+  :root[data-panel="full"] .hud{gap:2px 6px}   /* przyrządy kończą się przed okiem i + − */
   .hdr-time{gap:3px}
   .hdr-time .btn{padding:0 5px}
   .seg button{padding:0 3px;min-width:25px}
@@ -564,7 +567,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
   .hud{grid-template-columns:repeat(3,auto);gap:2px 8px;padding:4px 6px}.hud div{min-width:0}.hud dd{font-size:12px}.hud dt{font-size:9px;letter-spacing:.05em}
   .compass svg{width:52px;height:52px}.compass .wt{display:none}
   .mapctl{top:calc(var(--oy) + 92px)}
-  .mapctl .btn,.zoomctl .btn{width:30px;height:30px}.mapctl,.zoomctl{grid-template-columns:repeat(2,30px);gap:4px}
+  .mapctl .btn,.zoomctl .btn{width:30px;height:30px}.mapctl{grid-template-columns:repeat(2,30px);gap:4px}.zoomctl{grid-template-columns:repeat(3,30px);gap:4px}
 }
 /* minimapa: pod przyrządami po lewej; na pionowym telefonie w lewym dolnym rogu nad skalą (przyrządy zajmują górę, panel prawą kolumnę) */
 .minimap{top:var(--hud-b,var(--oy));left:max(8px,env(safe-area-inset-left,0px));width:184px;height:132px;overflow:hidden;padding:0}
@@ -789,7 +792,6 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn mmx" id="mmClose" type="button" aria-label="Ukryj minimapę" title="Ukryj minimapę (O)">×</button>
       </div>
       <div class="ov mapctl">
-        <button class="btn" id="btnAll" aria-pressed="false" aria-label="Sama mapa: ukryj wszystkie kafelki" title="Sama mapa na cały ekran: ukryj wszystkie kafelki, drugie kliknięcie je przywraca (I)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9S4.5 3.5 9 3.5 16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/><circle cx="9" cy="9" r="2.3"/></svg></button>
         <button class="btn" id="btnTop" aria-pressed="true" aria-label="Pasek u góry: pokaż lub ukryj" title="Pasek u góry (statek, scenariusz, czas): pokaż lub ukryj (T)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="5" rx="1.5"/><path d="M3 12.5h12M3 15.5h8"/></svg></button>
         <button class="btn" id="btnHud" aria-pressed="true" aria-label="Przyrządy i predykcja: pokaż lub ukryj" title="Przyrządy (prędkość, kurs, zwrot) i tabela predykcji: pokaż lub ukryj (Y)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13a6.5 6.5 0 1 1 13 0"/><path d="M9 13l3-4.5"/><circle cx="9" cy="13" r="1"/></svg></button>
         <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: pełny, kompaktowy albo ukryty" title="Panel sterowania: pełny → kompaktowy → ukryty (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
@@ -801,6 +803,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
       </div>
       <div class="ov zoomctl" id="zoomctl" role="group" aria-label="Zoom mapy">
+        <button class="btn" id="btnAll" aria-pressed="false" aria-label="Sama mapa: ukryj wszystkie kafelki" title="Sama mapa na cały ekran: ukryj wszystkie kafelki, drugie kliknięcie je przywraca (I)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9S4.5 3.5 9 3.5 16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/><circle cx="9" cy="9" r="2.3"/><path class="eyeoff" d="M2.5 15.5L15.5 2.5"/></svg></button>
         <button class="btn" id="btnZin" aria-label="Przybliż" title="Przybliż (+)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg></button>
         <button class="btn" id="btnZout" aria-label="Oddal" title="Oddal (−)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h12"/></svg></button>
       </div>
@@ -6487,7 +6490,7 @@ function layoutTiles() {
   let top = hb;
   if (small && !min) for (const e of (portrait ? [hud, $('#compass'), $('.mapctl')] : [hud])) if (e && e.offsetParent !== null) top = Math.max(top, Math.ceil(e.getBoundingClientRect().bottom) + 6);
   let side = 0;                                   // kolumna kompasu i przycisków mapy przy prawej krawędzi (poza pionowym telefonem, gdzie stoją po lewej)
-  if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl'), $('#zoomctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
+  if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
   R.style.setProperty('--ctl-w', side + 'px');
   // przyciski dotykowe stoją przy dolnej krawędzi, więc wszystko, co jest u dołu (panel, predykcja, karta dobijania, skala, kamera), leży nad nimi
   // (wysokość bierzemy z samych bloków ster / maszyna, bez rzędów pomocy bocznej, które stoją nad maszyną po prawej)
@@ -7285,10 +7288,10 @@ function drawMark(g, ship, s) {
 }
 
 /* Wygląd statku gracza i konturów prognozy „jak na stronie startowej” (2026-12-11, na prośbę użytkownika ze zdjęcia animacji z landingu):
-   ciemny kadłub z czerwoną obwódką, na kontenerowcach rzędy kolorowych kontenerów, biała nadbudówka z szarym pasem od strony rufy; kontury 30/60/90 s to złote
+   ciemny kadłub ze stonowaną stalowoniebieską obwódką (nie czerwoną: czerwień jest zarezerwowana dla kolizji i lewej burty), na kontenerowcach rzędy kolorowych kontenerów, biała nadbudówka z szarym pasem od strony rufy; kontury 30/60/90 s to złote
    linie przerywane z lekkim złotym wypełnieniem, wszystkie jednakowo jasne, a tor między nimi to złote kropki. Te same liczby (kolory, grubości, przerwy) są w
    landing/index.template.html (`drawShip`, `predict`), więc gra i strona startowa wyglądają tak samo. Znacznik z daleka (celownik, MARK) zostaje bez zmian. */
-const LOOK = { on: true, hullDark: 0x16303d, hullLight: 0x22333b, edge: 0xc0392b, white: 0xeef3f4, strip: 0x9fb3bb, conts: [0xd9534f, 0xf0ad4e, 0x2f8fc7, 0x4fa35b, 0x8e5ea2, 0xe8c33a, 0xd8d8d2, 0x3a9d9b] };
+const LOOK = { on: true, hullDark: 0x16303d, hullLight: 0x22333b, edge: 0x8aa3af, edgeLight: 0x647f8c, white: 0xeef3f4, strip: 0x9fb3bb, conts: [0xd9534f, 0xf0ad4e, 0x2f8fc7, 0x4fa35b, 0x8e5ea2, 0xe8c33a, 0xd8d8d2, 0x3a9d9b] };
 const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: [5, 4], dot: 9, dotR: 1.3 };     // kontury prognozy: wypełnienie, krycie, grubość [px], kreska i przerwa [px], rozstaw i promień kropek toru [px]
 function setLook(on) { LOOK.on = !!on; }
 const CONT_SHIPS = new Set(['ulcv', 'panamax', 'feeder']);
@@ -7325,7 +7328,7 @@ function drawShipBody(g, ship, s, ghost) {
   const look = LOOK.on, px = view.px, half = ship.B / 2, Lpx = ship.L / px;
   g.fillStyle(look ? (isDarkSea() ? LOOK.hullDark : LOOK.hullLight) : pal.hull, 1);
   g.fillPoints(hullPts, true, true);
-  g.lineStyle(px * (look ? Math.min(3.4, Math.max(1.6, Lpx * 0.016)) : 1.6), look ? LOOK.edge : pal.hulledge, 1);
+  g.lineStyle(px * (look ? Math.min(3.4, Math.max(1.6, Lpx * 0.016)) : 1.6), look ? (isDarkSea() ? LOOK.edge : LOOK.edgeLight) : pal.hulledge, 1);
   g.strokePoints(hullPts, true, true);
   const conts = look && CONT_SHIPS.has(app.shipKey) && Lpx >= 24;       // z daleka kontenery to kilka pikseli, więc wystarczy jednolite pole ładowni
   let ci = 0;

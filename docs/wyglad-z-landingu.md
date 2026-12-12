@@ -10,7 +10,7 @@ czerwoną obwódką kadłuba i białą nadbudówką na rufie oraz złote przeryw
 
 | Element | Dawniej | Teraz (stałe w `template.html`: `LOOK`, `GHOST`, `WK`) |
 |---|---|---|
-| Kadłub statku gracza | jednolity, kolor z motywu (w ciemnym motywie jasny), cienka ciemna krawędź | ciemny `#16303d` (jasny motyw `#22333b`), obwódka czerwona `#c0392b`, grubość `0,016·L` w pikselach, od 1,6 do 3,4 px |
+| Kadłub statku gracza | jednolity, kolor z motywu (w ciemnym motywie jasny), cienka ciemna krawędź | ciemny `#16303d` (jasny motyw `#22333b`), obwódka stonowana stalowoniebieska (od 2026-12-12, dawniej czerwona `#c0392b` jak na landingu; ciemny motyw `#8aa3af`, jasny `#647f8c`), grubość `0,016·L` w pikselach, od 1,6 do 3,4 px |
 | Ładownia kontenerowców (ULCV, Panamax, Feeder) | jednolity szary prostokąt na pole | rzędy kolorowych kontenerów: 4 w poprzek, komórki długie na ok. 0,052 L, 12 % pól pustych, kolory z palety landingu; komórki poza obrysem dziobu są pomijane; z daleka (kadłub krótszy niż 24 px) wraca jednolite pole |
 | Inne ładownie (barka, kabotażowiec, pokład lotniskowca) | szare pola | bez zmian, ale na ciemnym kadłubie |
 | Nadbudówka | kolor z motywu z obrysem | biała `#eef3f4` z szarym pasem `#9fb3bb` na rufowej ćwiartce |
@@ -47,11 +47,11 @@ Z bliska (Panamax, ciemny motyw): ![](wyglad-z-landingu/zblizenie-po.webp)
 
 ## Testy
 
-`tests-e2e/look-ui.mjs` (26 sprawdzeń, piksele głównej mapy w ciemnym i jasnym motywie): kolor kadłuba, czerwona obwódka na obu burtach, biała nadbudówka i szary pas, kolorowe kontenery, trzy kontury, obrys 30 s przerywany (złoto na 30 do 88 % obrysu, pełna linia daje ok. 100 %), przerywana legenda bez malejącej przezroczystości,
+`tests-e2e/look-ui.mjs` (28 sprawdzeń, piksele głównej mapy w ciemnym i jasnym motywie): kolor kadłuba, stonowana (nie czerwona) obwódka na obu burtach, biała nadbudówka i szary pas, kolorowe kontenery, trzy kontury, obrys 30 s przerywany (złoto na 30 do 88 % obrysu, pełna linia daje ok. 100 %), przerywana legenda bez malejącej przezroczystości,
 `setLook(false)` przywraca dawny wygląd, tankowiec ma obwódkę, ale nie ma kontenerów, brak błędów w konsoli. Poza tym zaliczone: `mark-ui` (celownik z daleka), `npc-ui` (ślady i NPC), `defaults-ui`, `assist-ui`, `replay-ui`, `tug-pull`, `headup-ui`, `vessels-ui`.
 
 ## Słabości
 
-- Czerwona obwódka całego kadłuba koliduje z konwencją „czerwony = lewa burta” (lampy burtowe, przycisk Lewo). Lampy zostały, więc burty nadal da się odróżnić, ale kolory są podobne. Gdyby przeszkadzało, obwódka może być np. ciemnoczerwona tylko na dziobie i rufie.
+- ~~Czerwona obwódka całego kadłuba~~ (zmienione 2026-12-12 na prośbę użytkownika: czerwień jest zarezerwowana dla kolizji i lewej burty, więc obwódka jest stonowana, stalowoniebieska, o jedną barwę jaśniejsza od morza w ciemnym motywie i ciemniejsza w jasnym; lampy burtowe zostały jedynymi czerwonymi i zielonymi plamkami na kadłubie). Kolor to `LOOK.edge` (ciemny motyw) i `LOOK.edgeLight` (jasny); `LOOK` jest dostępny z konsoli jako `__kap.LOOK`.
 - Kontenery są stylizowane (cztery rzędy, nie prawdziwa liczba TEU) i jednakowo wzorzyste przy tym samym statku. Skrót `cellHash` jest ten sam co w landingu, więc wzór jest podobny, ale nie identyczny (inne wymiary pól).
 - Phaser Graphics nie ma linii przerywanej ani zaokrąglonych końców, więc przerwy i kropki liczy `dashLine` i `dotLine` (na obrysie ok. 55 wierzchołków, trzy kontury: koszt pomijalny, ale nie zerowy).

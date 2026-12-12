@@ -72,6 +72,8 @@ Prośba użytkownika: „zderzenie z dużo mniejszą jednostką, np. motorówką
 
 ## Ślady piany (wybrany: 1 „pianka”)
 
+*Od 2026-12-12 siła śladu statku gracza zależy też od obrotów śruby (bez silnika ślad jest słaby, na postoju ze śrubą pracującą też powstaje): zob. [slad-od-silnika.md](slad-od-silnika.md). NPC liczą ślad po staremu, z samej prędkości.*
+
 Każda płynąca jednostka, także statek gracza, ma emiter (`wakeNew`, `wakeEmit`): próbka na linii rufy co `0,22·B + 0,6 m` drogi (1,6 do 9 m), tylko przy prędkości od 0,7 m/s. Próbka niesie czas, położenie, kurs i siłę.
 Życie próbki `min(80, 13 + 0,2·L)` s (motorówka 15 s, statek 150 m 43 s), najwyżej 160 próbek na jednostkę. Ślad rysuje się z próbek i ich wieku (`wkPuffs`): trzy 12-kątne obłoczki na próbkę
 (środek i dwa boczne), promień rośnie z wiekiem (0,26·B + 0,3·wiek, najwyżej 1,1·B), krycie maleje jak `(1 − wiek/życie)^1,4`. Na ciemnym morzu piana jest przygaszona do 65%.

@@ -45,6 +45,14 @@ Z bliska (Panamax, ciemny motyw): ![](wyglad-z-landingu/zblizenie-po.webp)
 - Kontury 30/60/90 s nie bledną już z czasem (tak jest na landingu). Kolejność jest widoczna z położenia na torze, a legenda opisuje kolejno 30, 60 i 90 s.
 - Ślad na wodzie: po obejrzeniu podglądu użytkownik kazał zostawić dawną „piankę”, więc nic w nim nie zmieniono.
 
+## Kontenery nie zależą od zoomu (poprawka 2026-12-12)
+
+Użytkownik zauważył, że czerwony kontener przy dziobie pojawia się i znika zależnie od zoomu. Przyczyna: `drawContainers` sprawdzał, czy komórka mieści się w kadłubie (granica 94 % połowy szerokości), po krawędziach POMNIEJSZONYCH o odstęp między kontenerami, a odstęp (`gap = min(0,14 komórki, 1,2 px ekranu)`) zależy od zoomu. Przy dziobie, gdzie kadłub się zwęża, skrajny kontener z jednej burty mieścił się przy dużym odstępie (daleko) i przestawał się mieścić przy małym (blisko), a przy drugiej burcie nie było go nigdy, więc układ był też asymetryczny. Teraz o obecności kontenera rozstrzyga pełna komórka bez odstępu, czyli tylko statek, a odstęp zmniejsza już narysowany kontener. Rząd przy dziobie ma stałe dwa kontenery (wcześniej dwa albo trzy). Granica, od której w ogóle rysuje się kontenery (kadłub 24 px), zostaje: poniżej niej widać jednolite pole ładowni.
+
+![kontenery przy czterech zoomach](wyglad-z-landingu/kontenery-a-zoom.webp)
+
+Test w `look-ui.mjs` („kontenery a zoom”): dla ULCV, Panamaxa i Feedera ten sam zestaw kontenerów (liczba i kolory) przy siedmiu skalach od 0,05 do 6 m/px; ze starym kodem Panamax miał 23 kontenery z bliska i 24 z daleka, więc test to wyłapuje.
+
 ## Testy
 
 `tests-e2e/look-ui.mjs` (28 sprawdzeń, piksele głównej mapy w ciemnym i jasnym motywie): kolor kadłuba, stonowana (nie czerwona) obwódka na obu burtach, biała nadbudówka i szary pas, kolorowe kontenery, trzy kontury, obrys 30 s przerywany (złoto na 30 do 88 % obrysu, pełna linia daje ok. 100 %), przerywana legenda bez malejącej przezroczystości,

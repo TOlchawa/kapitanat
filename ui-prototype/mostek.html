@@ -204,7 +204,7 @@ details.why li::marker{color:var(--accent)}
 .pred th{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 2px 12px}
 .pred th:first-child,.pred td:first-child{text-align:left;padding-left:0}
 .pred td{font-family:var(--font-mono);text-align:right;padding:1px 0 1px 12px;font-variant-numeric:tabular-nums}
-.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px dashed var(--predict);border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--predict) 12%,transparent)}
+.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px dashed color-mix(in srgb,var(--predict) var(--gp,85%),transparent);border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--predict) 12%,transparent)}
 .pred .warn td{color:var(--danger)}
 .pred .okc td{color:var(--stbd)}
 .berth{bottom:calc(var(--dock-b,0px) + var(--berth-x,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
@@ -500,7 +500,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 .hdr select,.hdr .btn,.hdr .seg button,.panel .tele-row,.panel .presets button,.panel .zero,.panel .status,.panel select{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
 .hdr .btn[aria-pressed="true"],.hdr .seg button[aria-pressed="true"],.panel .tele-row[aria-pressed="true"],.panel .presets button[aria-pressed="true"],.panel .btn[aria-pressed="true"]{background:var(--accent);color:var(--accentfg)}
 :root[data-top="off"] .hdr,:root[data-hud="off"] .hud,:root[data-hud="off"] .pred{display:none}
-:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .compass,:root[data-ui="min"] .berth,:root[data-ui="min"] .minimap,:root[data-ui="min"] #btnMini,:root[data-ui="min"] #btnTraffic,:root[data-ui="min"] #btnTrafficLook,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
+:root[data-ui="min"] .hdr,:root[data-ui="min"] .panel,:root[data-ui="min"] .hud,:root[data-ui="min"] .pred,:root[data-ui="min"] .berth,:root[data-ui="min"] .minimap,:root[data-ui="min"] #btnMini,:root[data-ui="min"] #btnTraffic,:root[data-ui="min"] #btnTrafficLook,:root[data-ui="min"] #btnTop,:root[data-ui="min"] #btnHud,:root[data-ui="min"] #btnPanel{display:none}
 #btnReset .ico{display:none}
 .compass{display:flex;flex-direction:column;align-items:center;width:max-content}
 .compass .wt{white-space:nowrap}
@@ -580,6 +580,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
 :root[data-scale="off"] .scale{display:none}
 :root[data-ui="min"] .zoomctl{top:var(--oy)}
 :root[data-ui="min"] .mapctl{top:calc(var(--oy) + 40px);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: zoom w rogu, pod nim przyciski mapy */
+:root[data-ui="min"] .compass{top:var(--oy);left:max(8px,env(safe-area-inset-left,0px));right:auto}   /* sama mapa: kompas (północ i wiatr) zostaje w lewym górnym rogu; stoi po przycisku widoku z mostka, więc nadal go przełącza */
 @media (max-height:520px){:root[data-ui="min"] .mapctl{top:calc(var(--oy) + 34px)}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* ---- okno gratulacji po odblokowaniu (sekcja 10c): rysunek statku, portu albo rangi, napis i plakietki ---- */
@@ -5909,17 +5910,27 @@ function npcHit(ship, s) {
 // Każda jednostka (też statek gracza) ma emiter: ciąg próbek na linii rufy co kilka metrów drogi (czas symulacji, położenie, kurs, siła). Ślad rysuje się z próbek i wieku
 // (wybrany styl „pianka”: miękkie, zanikające obłoczki; odrzucone warianty są w docs/npc-i-slady.md). Widoczność zależy od zoomu: ślad jest w pełni widoczny, gdy kadłub ma na ekranie
 // co najmniej WAKE.near px długości, i znika całkiem poniżej WAKE.far px, więc z daleka (i małe łódki wcześniej niż statki) nie ma go wcale i nie kosztuje rysowania.
-const WAKE = { on: true, all: new Set(), near: 36, far: 12, cap: 160 };
-function wakeNew(L, B) { return { pts: [], L, B, life: Math.min(80, 13 + 0.2 * L), acc: 0, ln: NaN, le: NaN, dead: false }; }
-function wakeEmit(w, x, y, psi, spd, T) {
+/* Ślad statku gracza zależy od pracy śmigła (2026-12-12, pytanie „czy dla wyłączonych silników ślad jest taki sam jak dla włączonych”). W rzeczywistości większość białej wody za statkiem
+   napędzanym śmigłem robi samo śmigło (zasysa powietrze z powierzchni i kawituje; długość śladu rośnie z obrotami), a kadłub sam, bez śmigła, zostawia tylko cienki ślad: fałdowanie fali dziobowej,
+   uderzenia fal i powietrze w warstwie przyściennej (statek żaglowy pod żaglami ma „wyraźny brak białej wody”). Dlatego siła próbki to część kadłubowa (rośnie z prędkością, WAKE.hull) plus część śmigłowa
+   (rośnie z obrotami z fizyki |s.nu|, WAKE.prop), a pracujące śmigło bije wodę nawet na postoju (próbki co 1,8 s przy małych obrotach do 0,8 s przy pełnych, słabsze, żeby wiele próbek w jednym miejscu nie zlało się w biały krążek). Bez danych o obrotach (NPC) ślad jest liczony jak dawniej, tylko z prędkości. `WAKE.byEngine = false` wyłącza. */
+const WAKE = { on: true, all: new Set(), near: 36, far: 12, cap: 160, byEngine: true, hull: 0.30, prop: 0.72, churnNu: 0.14, churnDt: 1.8, churnFast: 0.8, churnI: 0.45 };
+function wakeNew(L, B) { return { pts: [], L, B, life: Math.min(80, 13 + 0.2 * L), acc: 0, ln: NaN, le: NaN, lt: -1e9, dead: false }; }
+function wakeEmit(w, x, y, psi, spd, T, nu) {
   if (w.ln !== w.ln) { w.ln = x; w.le = y; }
+  if (T < w.lt) w.lt = T - 10;                           // cofnięcie czasu
   w.acc += Math.hypot(x - w.ln, y - w.le); w.ln = x; w.le = y;
   const sp = Math.max(1.6, Math.min(9, 0.22 * w.B + 0.6));
   while (w.pts.length && T - w.pts[0].t > w.life) w.pts.shift();
-  if (spd < 0.7 || w.acc < sp || !WAKE.on) return;
-  w.acc = 0;
-  const c = Math.cos(psi), sn = Math.sin(psi);
-  w.pts.push({ t: T, x: x - 0.46 * w.L * c, y: y - 0.46 * w.L * sn, c, sn, I: Math.max(0.2, Math.min(1, (spd - 0.7) / 3.6)), v: spd });
+  if (!WAKE.on) return;
+  const prop = nu === undefined || !WAKE.byEngine ? null : Math.min(1, Math.abs(nu) / 0.7), churn = prop !== null && Math.abs(nu) >= WAKE.churnNu;
+  if (spd < 0.7 && !churn) return;
+  const slow = churn && spd < 0.7;                       // postój lub dryf: ślad robi tylko śmigło, w stałych odstępach czasu (statek nie przesuwa się o odstęp drogi)
+  if (w.acc < sp && !(slow && T - w.lt >= WAKE.churnDt - (WAKE.churnDt - WAKE.churnFast) * prop)) return;
+  w.acc = 0; w.lt = T;
+  const c = Math.cos(psi), sn = Math.sin(psi), sh = Math.max(0, Math.min(1, (spd - 0.7) / 3.6));
+  const I = prop === null ? Math.max(0.2, sh) : slow ? WAKE.churnI * WAKE.prop * prop + 0.04 : Math.max(0.12, Math.min(1, WAKE.hull * sh + WAKE.prop * prop));
+  w.pts.push({ t: T, x: x - 0.46 * w.L * c, y: y - 0.46 * w.L * sn, c, sn, I, v: spd });
   if (w.pts.length > WAKE.cap) w.pts.shift();
 }
 function wakeTrim(T) { for (const w of WAKE.all) { while (w.pts.length && w.pts[w.pts.length - 1].t > T) w.pts.pop(); } }
@@ -6035,7 +6046,7 @@ function advance(dt) {
     tvStep(app.s, ctl);
     if (app.pir && !app.pir.done) pirStep(DT);
     if (NPC.list.length) npcStep(DT, app.s.t);
-    if (app.wk) wakeEmit(app.wk, app.s.x, app.s.y, app.s.psi, Math.hypot(app.s.u, app.s.v), app.s.t);
+    if (app.wk) wakeEmit(app.wk, app.s.x, app.s.y, app.s.psi, Math.hypot(app.s.u, app.s.v), app.s.t, app.s.nu);
     if (app.rec) rpTick();
     app.acc -= DT; n++;
     if (app.s.t - app.lastHist >= 1) { app.lastHist = app.s.t; pushHist(); }
@@ -7292,7 +7303,21 @@ function drawMark(g, ship, s) {
    linie przerywane z lekkim złotym wypełnieniem, wszystkie jednakowo jasne, a tor między nimi to złote kropki. Te same liczby (kolory, grubości, przerwy) są w
    landing/index.template.html (`drawShip`, `predict`), więc gra i strona startowa wyglądają tak samo. Znacznik z daleka (celownik, MARK) zostaje bez zmian. */
 const LOOK = { on: true, hullDark: 0x16303d, hullLight: 0x22333b, edge: 0x8aa3af, edgeLight: 0x647f8c, white: 0xeef3f4, strip: 0x9fb3bb, conts: [0xd9534f, 0xf0ad4e, 0x2f8fc7, 0x4fa35b, 0x8e5ea2, 0xe8c33a, 0xd8d8d2, 0x3a9d9b] };
-const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: [5, 4], dot: 9, dotR: 1.3 };     // kontury prognozy: wypełnienie, krycie, grubość [px], kreska i przerwa [px], rozstaw i promień kropek toru [px]
+const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: [5, 4], dot: 9, dotR: 1.3, dotA: 0.65 };     // kontury prognozy: wypełnienie, krycie, grubość [px], kreska i przerwa [px], rozstaw i promień kropek toru [px], krycie kropek
+// Trzy poziomy przezroczystości do wyboru (2026-12-12, prośba „bardziej przezroczyste, mniej wyraziste”): A lekko przygaszone, B przezroczyste, C ledwie widoczne.
+// `setGhost('A'|'B'|'C')` przełącza je na żywo (też legendę w tabeli prognozy przez zmienną CSS --gp); `GHOST_VARIANTS.base` to dawny wygląd z landingu (0,85).
+const GHOST_VARIANTS = {
+  base: { fill: 0.10, alpha: 0.85, lw: 1.6, dotA: 0.65 },
+  A: { fill: 0.07, alpha: 0.62, lw: 1.6, dotA: 0.50 },
+  B: { fill: 0.045, alpha: 0.40, lw: 1.5, dotA: 0.35 },
+  C: { fill: 0.025, alpha: 0.24, lw: 1.3, dotA: 0.20 },
+};
+function setGhost(v) {
+  const k = GHOST_VARIANTS[v] ? v : 'base'; Object.assign(GHOST, GHOST_VARIANTS[k]); GHOST.variant = k;
+  document.documentElement.style.setProperty('--gp', Math.round(GHOST.alpha * 100) + '%');          // legenda prognozy ma tę samą przezroczystość co kontury
+  if (app && app.pred) app.predDirty = true;
+}
+setGhost('B');
 function setLook(on) { LOOK.on = !!on; }
 const CONT_SHIPS = new Set(['ulcv', 'panamax', 'feeder']);
 const cellHash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -7304,11 +7329,13 @@ function drawContainers(g, ship, s, d, ci) {
   const NJ = 4, ch = 2 * w / NJ, gap = Math.min(0.14 * Math.min(cl, ch), 1.2 * view.px), co = Math.cos(s.psi), sn = Math.sin(s.psi);
   const P = (bx, by) => ({ x: s.y + bx * sn + by * co, y: -(s.x + bx * co - by * sn) });
   for (let i = 0; i < nA; i++) {
-    const xa = x0 + i * cl, xb = xa + cl - gap, lim = 0.94 * Math.min(TG.hullHalfAt(ship.outline, xa), TG.hullHalfAt(ship.outline, xb));
+    /* Czy kontener jest, rozstrzyga PEŁNA komórka (bez odstępu), więc zależy tylko od statku, nigdy od zoomu ani od obrotu widoku. Dawniej test szedł po krawędziach pomniejszonych
+       o odstęp (`gap` zależy od px na ekranie), więc przy dziobie skrajny kontener z jednej burty pojawiał się i znikał przy zmianie zoomu (2026-12-12). Odstęp tylko zmniejsza narysowany kontener. */
+    const xa = x0 + i * cl, xb = xa + cl - gap, lim = 0.94 * Math.min(TG.hullHalfAt(ship.outline, xa), TG.hullHalfAt(ship.outline, xa + cl));
     for (let j = 0; j < NJ; j++) {
       if (cellHash(ci + i, j + 7) < 0.12) continue;
       const ya = -w + j * ch, yb = ya + ch - gap;
-      if (Math.max(Math.abs(ya), Math.abs(yb)) > lim) continue;
+      if (Math.max(Math.abs(ya), Math.abs(ya + ch)) > lim) continue;
       g.fillStyle(LOOK.conts[Math.floor(cellHash(j + 9, ci + i) * LOOK.conts.length)], 1);
       g.fillPoints([P(xa, ya), P(xb, ya), P(xb, yb), P(xa, yb)], true, true);
     }
@@ -7471,10 +7498,10 @@ function drawPrediction(g) {
   const P = app.pred, ship = app.ship; if (!P) return;
   const px = view.px;
   const path = P.path.map((p) => WX(p.x, p.y));
-  if (LOOK.on) { g.fillStyle(pal.predict, 0.65); dotLine(g, path, px * GHOST.dot, px * GHOST.dotR); }       // tor: złote kropki jak na stronie startowej
+  if (LOOK.on) { g.fillStyle(pal.predict, GHOST.dotA); dotLine(g, path, px * GHOST.dot, px * GHOST.dotR); }       // tor: złote kropki jak na stronie startowej
   else { g.lineStyle(px * 1.3, pal.predict, 0.55); dashLine(g, path, px * 8, px * 6); }
   // znaczniki co 10 s
-  g.fillStyle(pal.predict, 0.65);
+  g.fillStyle(pal.predict, LOOK.on ? GHOST.dotA : 0.65);
   P.path.forEach((p, i) => { if (p.t > 0 && p.t % 10 === 0 && p.t % 30 !== 0) { const q = WX(p.x, p.y); g.fillCircle(q.x, q.y, px * 2.2); } });
   const alphas = { 30: [0.14, 1], 60: [0.10, 0.72], 90: [0.06, 0.48] };
   for (const m of P.marks) {
@@ -9310,7 +9337,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, LOOK, GHOST, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, LOOK, GHOST, GHOST_VARIANTS, setGhost, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

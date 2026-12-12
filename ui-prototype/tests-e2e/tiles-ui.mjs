@@ -76,7 +76,10 @@ const alpha = (c) => { const m = /\/\s*([\d.]+)\s*\)/.exec(c) || /rgba\([^)]*,\s
 
   // I: sama mapa
   await page.keyboard.press('i'); await page.waitForTimeout(900); S = await snap(page);
-  ok('I: sama mapa, żaden kafelek nie jest widoczny', S.ds.ui === 'min' && !S.tiles.hdr && !S.tiles.panel && !S.tiles.hud && !S.tiles.pred && !S.tiles.compass && !S.tiles.berth, JSON.stringify(S.ds));
+  ok('I: sama mapa, żaden kafelek nie jest widoczny', S.ds.ui === 'min' && !S.tiles.hdr && !S.tiles.panel && !S.tiles.hud && !S.tiles.pred && !S.tiles.berth, JSON.stringify(S.ds));
+  ok('w trybie samej mapy kompas (północ i wiatr) zostaje w lewym górnym rogu i nie nachodzi na zoom ani przyciski mapy', !!S.tiles.compass && S.tiles.compass.x < 20 && S.tiles.compass.y < 20 && overlaps(S).length === 0, JSON.stringify({ c: S.tiles.compass, o: overlaps(S) }));
+  await page.click('#compass'); await page.waitForTimeout(500); ok('w trybie samej mapy kompas nadal przełącza widok z mostka', (await page.evaluate(() => window.__kap.app.headUp)) === true);
+  await page.click('#compass'); await page.waitForTimeout(500);
   ok('w trybie samej mapy zostają przyciski mapy z przyciskiem powrotu, a zoom stoi w samym rogu nad nimi', !!S.tiles.mapctl && !!S.tiles.zoom && S.btn['#btnAll'] === 'true' && S.tiles.zoom.y < 20 && S.tiles.zoom.r > 1400 && S.tiles.mapctl.y >= S.tiles.zoom.b - 1 && S.tiles.mapctl.r > 1400, JSON.stringify({ z: S.tiles.zoom, m: S.tiles.mapctl }));
   { const E = await eyeRow(page); ok('w trybie samej mapy oko nadal stoi obok + i −, jest wciśnięte i przekreślone', E.row && E.inside && E.pressed === 'true' && E.slash !== 'none', JSON.stringify(E)); }
   ok('w trybie samej mapy kamera nie zostawia pustego pasa', S.oxT === 0 && S.oyT === 0 && S.dockR === 0 && S.hdrH === 0, JSON.stringify({ ox: S.oxT, oy: S.oyT }));
@@ -144,6 +147,7 @@ for (const [w, h] of [[390, 844], [360, 654]]) {
   await page.keyboard.press('y'); await page.keyboard.press('i'); await page.waitForTimeout(900); S = await snap(page);
   ok(`${T}: sama mapa, zoom w prawym górnym rogu, pod nim przyciski mapy, statek w ekranie`, S.ds.ui === 'min' && !!S.tiles.mapctl && !!S.tiles.zoom && S.tiles.zoom.r > w - 20 && S.tiles.zoom.y < 20 && S.tiles.mapctl.r > w - 20 && S.tiles.mapctl.y >= S.tiles.zoom.b - 1 && !overlaps(S).length && S.ship[0] > 0 && S.ship[0] < w && S.ship[1] > 0 && S.ship[1] < h, JSON.stringify({ m: S.tiles.mapctl, ship: S.ship }));
   { const E = await eyeRow(page); ok(`${T}: w trybie samej mapy oko nadal stoi obok + i −`, E.row && E.inside && E.pressed === 'true', JSON.stringify(E)); }
+  ok(`${T}: w trybie samej mapy kompas zostaje w lewym górnym rogu`, !!S.tiles.compass && S.tiles.compass.x < 20 && S.tiles.compass.y < 20 && overlaps(S).length === 0, JSON.stringify({ c: S.tiles.compass, o: overlaps(S) }));
   await page.keyboard.press('i'); await page.keyboard.press('p'); await page.waitForTimeout(600);   // pełny → kompaktowy
 
   // karta dobijania przy nabrzeżu: nie wchodzi na statek, skalę ani przyciski

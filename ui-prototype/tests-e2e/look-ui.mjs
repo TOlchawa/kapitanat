@@ -54,6 +54,9 @@ async function scheme(name) {
   console.log('--- motyw ' + name + ' ---');
   const { browser, page, logs } = await open({ w: 1440, h: 900, scheme: name, ship: 'panamax', load: 'laden' });
   await prep(page, {});
+  const defVariant = await page.evaluate(() => window.__kap.GHOST.variant);
+  await page.evaluate(() => { window.__kap.setGhost('A'); window.__kap.app.predDirty = true; });      // pomiar pikseli na najmocniejszym z trzech poziomów (B i C są celowo blade); progi koloru dla B i C sprawdza kontrola liczb niżej
+  await page.waitForTimeout(500);
   const G = await geom(page);
   const shot = await grab(page);
   const LOOK = await page.evaluate(() => ({ hd: window.__kap.LOOK.hullDark, hl: window.__kap.LOOK.hullLight, ed: window.__kap.LOOK.edge, el: window.__kap.LOOK.edgeLight }));
@@ -90,6 +93,11 @@ async function scheme(name) {
   const g30 = px.ghosts.find((g) => g.t === 30);
   ok(g30 && g30.cover > 0.3 && g30.cover < 0.88, `${name}: obrys 30 s jest przerywany (złoto na ${g30 ? Math.round(g30.cover * 100) : '?'} % obrysu, pełna linia byłaby ok. 100 %)`);
   ok(G.nsw === 3 && G.sw && G.sw.style === 'dashed' && !G.sw.op, `${name}: legenda prognozy ma trzy przerywane ramki bez malejącej przezroczystości (${G.nsw}, ${G.sw && G.sw.style}, style=${G.sw && G.sw.op})`);
+  // trzy poziomy przezroczystości konturów prognozy (2026-12-12): A > B > C, B domyślny, legenda ma tę samą przezroczystość
+  const gv = await page.evaluate(() => { const K = window.__kap, o = {}; for (const v of ['base', 'A', 'B', 'C']) { K.setGhost(v); o[v] = { a: K.GHOST.alpha, f: K.GHOST.fill, d: K.GHOST.dotA, gp: document.documentElement.style.getPropertyValue('--gp') }; } return o; });
+  ok(gv.base.a === 0.85 && gv.A.a > gv.B.a && gv.B.a > gv.C.a && gv.C.a >= 0.2 && gv.A.f > gv.B.f && gv.B.f > gv.C.f && gv.A.d > gv.B.d && gv.B.d > gv.C.d, `${name}: poziomy przezroczystości A > B > C, nie niższe niż 0,2 (A ${gv.A.a}, B ${gv.B.a}, C ${gv.C.a})`, JSON.stringify(gv));
+  ok(defVariant === 'B' && gv.B.gp === '40%' && gv.A.gp === '62%' && gv.C.gp === '24%', `${name}: domyślny jest poziom B, a legenda dostaje tę samą przezroczystość (--gp: A ${gv.A.gp}, B ${gv.B.gp}, C ${gv.C.gp})`);
+  await page.evaluate(() => { window.__kap.setGhost('B'); });
   // dawny wygląd po setLook(false): kadłub jasny w ciemnym motywie, brak nowej obwódki, kontury pełne
   await page.evaluate(() => { window.__kap.setLook(false); window.__kap.app.predDirty = true; });
   await page.waitForTimeout(700);
@@ -128,6 +136,38 @@ await scheme('light');
   }, [G, hexRgb(0x8aa3af)]);
   ok(r.edge, 'tankowiec: stonowana obwódka kadłuba');
   ok(r.cargo === 0, `tankowiec: brak kolorowych kontenerów (${r.cargo} punktów nasyconych z 5)`);
+  await browser.close();
+}
+
+// Kontenery nie mogą się pojawiać ani znikać przy zmianie zoomu (2026-12-12: skrajny kontener przy dziobie migał, bo test „czy się mieści” używał odstępu zależnego od px na ekranie)
+{
+  console.log('--- kontenery a zoom ---');
+  const { browser, page } = await open({ w: 1440, h: 900, scheme: 'dark', ship: 'panamax', load: 'laden' });
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => {
+    const K = window.__kap, A = K.app, out = {};
+    for (const key of ['ulcv', 'panamax', 'feeder']) {
+      A.shipKey = key; A.loading = 'laden'; document.querySelector('#selShip').value = key; K.loadScenario();
+      await new Promise((r) => setTimeout(r, 300));
+      const px0 = K.view.px, sigs = [];
+      for (const px of [0.05, 0.12, 0.3, 0.7, 1.5, 3, 6]) {
+        K.view.px = px;
+        let ci = 0; const cols = []; let last = 0, sizes = [];
+        const g = { fillStyle(c) { last = c; }, fillPoints(p) { cols.push(last); const xs = p.map((q) => q.x), ys = p.map((q) => q.y); sizes.push(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))); } };
+        for (const d of A.ship.decor) if (d.kind !== 'line' && d.kind !== 'bridge') ci += K.drawContainers(g, A.ship, A.s, d, ci);
+        sigs.push({ px, n: cols.length, sig: cols.join(','), big: Math.max(0, ...sizes) });
+      }
+      K.view.px = px0;
+      out[key] = sigs;
+    }
+    return out;
+  });
+  for (const [key, a] of Object.entries(r)) {
+    ok(a[0].n > 10, `${key}: kontenery są rysowane (${a[0].n})`);
+    const same = a.every((x) => x.sig === a[0].sig);
+    ok(same, `${key}: te same kontenery (liczba i kolory) przy każdym zoomie (${a.map((x) => x.px + ' m/px: ' + x.n).join(', ')})`);
+    ok(a.every((x) => x.big > 0), `${key}: kontenery mają niezerowy rozmiar przy każdym zoomie`);
+  }
   await browser.close();
 }
 

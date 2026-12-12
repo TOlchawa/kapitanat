@@ -8812,5 +8812,29 @@
   "fr": "Conduisez des navires vers les ports, hors des ports et à travers les canaux. 18 ports issus de vraies cartes, 15 navires, du vent, des remorqueurs, une rediffusion en 3D.",
   "de": "Führe Schiffe in Häfen hinein, aus Häfen heraus und durch Kanäle. 18 Häfen nach echten Karten, 15 Schiffe, Wind, Schlepper, 3D-Wiederholung.",
   "u": "l"
+ },
+ "Motyw: jasny albo ciemny": {
+  "en": "Theme: light or dark",
+  "fr": "Thème : clair ou sombre",
+  "de": "Design: hell oder dunkel",
+  "u": "g"
+ },
+ "Motyw ciemny. Kliknij, żeby przełączyć na jasny.": {
+  "en": "Dark theme. Click to switch to light.",
+  "fr": "Thème sombre. Cliquez pour passer au clair.",
+  "de": "Dunkles Design. Klicken, um zu Hell zu wechseln.",
+  "u": "g"
+ },
+ "Motyw jasny. Kliknij, żeby przełączyć na ciemny.": {
+  "en": "Light theme. Click to switch to dark.",
+  "fr": "Thème clair. Cliquez pour passer au sombre.",
+  "de": "Helles Design. Klicken, um zu Dunkel zu wechseln.",
+  "u": "g"
+ },
+ "Przycisk z kółkiem w połowie wypełnionym (w kolumnie przycisków przy mapie) przełącza motyw jasny i ciemny. Bez wyboru gra idzie za ustawieniem systemu, a wybór jest zapamiętany w przeglądarce.": {
+  "en": "The button with the half-filled circle (in the column of map buttons) switches between the light and dark theme. Without a choice the game follows the system setting, and your choice is remembered in the browser.",
+  "fr": "Le bouton au cercle à moitié plein (dans la colonne de boutons de la carte) bascule entre le thème clair et le thème sombre. Sans choix, le jeu suit le réglage du système, et votre choix est mémorisé dans le navigateur.",
+  "de": "Die Schaltfläche mit dem halb gefüllten Kreis (in der Spalte der Kartenschaltflächen) wechselt zwischen hellem und dunklem Design. Ohne Auswahl folgt das Spiel der Systemeinstellung, und deine Auswahl wird im Browser gespeichert.",
+  "u": "g"
  }
 }

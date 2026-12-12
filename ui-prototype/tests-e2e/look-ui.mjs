@@ -1,5 +1,5 @@
 // Wygląd statku, konturów prognozy i śladu „jak na stronie startowej” (2026-12-11): ciemny kadłub ze stonowaną stalowoniebieską obwódką (od 2026-12-12 nie czerwoną: czerwień to kolizja), kolorowe kontenery i biała nadbudówka na kontenerowcu,
-// złote kontury 30/60/90 s z linii przerywanej (jednakowo jasne) i kropkowany tor, przerywana ramka w legendzie prognozy. Ślad na wodzie zostaje dawny („pianka”).
+// złote kontury 30/60/90 s z ciągłej cienkiej linii, której krycie maleje z horyzontem (od 2026-12-12; wcześniej przerywane i jednakowo jasne), kropkowany tor, ramki w legendzie prognozy z tym samym krytiem. Ślad na wodzie zostaje dawny („pianka”).
 // Sprawdza piksele głównej mapy w ciemnym i jasnym motywie oraz to, że `setLook(false)` przywraca dawny kadłub i pełne kontury. Znacznik z daleka (celownik) ma własny test, mark-ui.mjs.
 // Uruchomienie z tego katalogu: node wrap.mjs ../mostek.html wrapped.html && node look-ui.mjs   (PHASER_JS=ścieżka do phaser.min.js)
 import { open } from './shot.mjs';
@@ -54,8 +54,8 @@ async function scheme(name) {
   console.log('--- motyw ' + name + ' ---');
   const { browser, page, logs } = await open({ w: 1440, h: 900, scheme: name, ship: 'panamax', load: 'laden' });
   await prep(page, {});
-  const defVariant = await page.evaluate(() => window.__kap.GHOST.variant);
-  await page.evaluate(() => { window.__kap.setGhost('A'); window.__kap.app.predDirty = true; });      // pomiar pikseli na najmocniejszym z trzech poziomów (B i C są celowo blade); progi koloru dla B i C sprawdza kontrola liczb niżej
+  const real = await page.evaluate(() => { const K = window.__kap; return { alpha: { ...K.GHOST.alpha }, fill: { ...K.GHOST.fill }, dash: K.GHOST.dash, lw: K.GHOST.lw }; });
+  await page.evaluate(() => { const K = window.__kap; K.GHOST.alpha = { 30: 0.85, 60: 0.85, 90: 0.85 }; K.GHOST.fill = { 30: 0.1, 60: 0.1, 90: 0.1 }; K.app.predDirty = true; });      // pomiar pikseli na mocnym krytiu (prawdziwe wartości są celowo bardzo blade); wartości i kolejność sprawdza kontrola liczb niżej
   await page.waitForTimeout(500);
   const G = await geom(page);
   const shot = await grab(page);
@@ -91,13 +91,15 @@ async function scheme(name) {
   ok(px.cargoHits >= 3, `${name}: ładownia ma kolorowe kontenery (${px.cargoHits} z 5 punktów nasyconych)`);
   ok(px.ghosts.length === 3, `${name}: trzy kontury prognozy (30, 60, 90 s)`);
   const g30 = px.ghosts.find((g) => g.t === 30);
-  ok(g30 && g30.cover > 0.3 && g30.cover < 0.88, `${name}: obrys 30 s jest przerywany (złoto na ${g30 ? Math.round(g30.cover * 100) : '?'} % obrysu, pełna linia byłaby ok. 100 %)`);
-  ok(G.nsw === 3 && G.sw && G.sw.style === 'dashed' && !G.sw.op, `${name}: legenda prognozy ma trzy przerywane ramki bez malejącej przezroczystości (${G.nsw}, ${G.sw && G.sw.style}, style=${G.sw && G.sw.op})`);
-  // trzy poziomy przezroczystości konturów prognozy (2026-12-12): A > B > C, B domyślny, legenda ma tę samą przezroczystość
-  const gv = await page.evaluate(() => { const K = window.__kap, o = {}; for (const v of ['base', 'A', 'B', 'C']) { K.setGhost(v); o[v] = { a: K.GHOST.alpha, f: K.GHOST.fill, d: K.GHOST.dotA, gp: document.documentElement.style.getPropertyValue('--gp') }; } return o; });
-  ok(gv.base.a === 0.85 && gv.A.a > gv.B.a && gv.B.a > gv.C.a && gv.C.a >= 0.2 && gv.A.f > gv.B.f && gv.B.f > gv.C.f && gv.A.d > gv.B.d && gv.B.d > gv.C.d, `${name}: poziomy przezroczystości A > B > C, nie niższe niż 0,2 (A ${gv.A.a}, B ${gv.B.a}, C ${gv.C.a})`, JSON.stringify(gv));
-  ok(defVariant === 'B' && gv.B.gp === '40%' && gv.A.gp === '62%' && gv.C.gp === '24%', `${name}: domyślny jest poziom B, a legenda dostaje tę samą przezroczystość (--gp: A ${gv.A.gp}, B ${gv.B.gp}, C ${gv.C.gp})`);
-  await page.evaluate(() => { window.__kap.setGhost('B'); });
+  ok(g30 && g30.cover > 0.9, `${name}: obrys 30 s jest ciągły, bez przerw (złoto na ${g30 ? Math.round(g30.cover * 100) : '?'} % obrysu; przerywany dawał ok. 60 %)`);
+  // prawdziwe wartości: ciągła linia, krycie i wypełnienie maleją z horyzontem, ramki w legendzie mają to samo krycie (2026-12-12)
+  ok(real.dash === null && real.lw >= 1 && real.lw <= 1.6, `${name}: kontury są ciągłe (dash ${JSON.stringify(real.dash)}), cienkie (${real.lw} px)`);
+  ok(real.alpha[30] > real.alpha[60] && real.alpha[60] > real.alpha[90] && real.alpha[30] <= 0.4 && real.alpha[90] >= 0.08, `${name}: krycie maleje z horyzontem i jest delikatne (30 s ${real.alpha[30]}, 60 s ${real.alpha[60]}, 90 s ${real.alpha[90]})`);
+  ok(real.fill[30] > real.fill[60] && real.fill[60] > real.fill[90] && real.fill[30] <= 0.06, `${name}: wypełnienie też maleje (${real.fill[30]}, ${real.fill[60]}, ${real.fill[90]})`);
+  await page.evaluate((r) => { const K = window.__kap; K.GHOST.alpha = r.alpha; K.GHOST.fill = r.fill; K.app.predDirty = true; }, real);
+  await page.waitForTimeout(500);
+  const leg = await page.evaluate(() => [...document.querySelectorAll('#pred .sw')].map((e) => ({ st: getComputedStyle(e).borderTopStyle, gp: e.style.getPropertyValue('--gp') })));
+  ok(leg.length === 3 && leg.every((e) => e.st === 'solid') && leg[0].gp === Math.round(real.alpha[30] * 100) + '%' && leg[2].gp === Math.round(real.alpha[90] * 100) + '%' && parseInt(leg[0].gp) > parseInt(leg[1].gp) && parseInt(leg[1].gp) > parseInt(leg[2].gp), `${name}: legenda prognozy ma trzy ciągłe ramki z krytiem konturów (${leg.map((e) => e.gp).join(', ')})`);
   // dawny wygląd po setLook(false): kadłub jasny w ciemnym motywie, brak nowej obwódki, kontury pełne
   await page.evaluate(() => { window.__kap.setLook(false); window.__kap.app.predDirty = true; });
   await page.waitForTimeout(700);

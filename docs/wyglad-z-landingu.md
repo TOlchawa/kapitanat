@@ -42,7 +42,7 @@ Z bliska (Panamax, ciemny motyw): ![](wyglad-z-landingu/zblizenie-po.webp)
 
 - Nowy wygląd mają wszystkie statki gracza (obwódka, kolory kadłuba, biała nadbudówka), a kontenery tylko trzy kontenerowce. Użytkownik pokazał kontenerowiec, więc nie wymyślałem ładunków dla pozostałych typów.
 - Kolor konturów prognozy zostaje z motywu (`--predict`), a nie stały złoty z landingu: w jasnym motywie złoty `#f5b83d` zniknąłby na jasnym morzu.
-- Kontury 30/60/90 s nie bledną już z czasem (tak jest na landingu). Kolejność jest widoczna z położenia na torze, a legenda opisuje kolejno 30, 60 i 90 s.
+- Kontury 30/60/90 s nie bledną już z czasem (tak jest na landingu). Kolejność jest widoczna z położenia na torze, a legenda opisuje kolejno 30, 60 i 90 s. *Od 2026-12-12 to się zmieniło: kontury są ciągłe i właśnie bledną z horyzontem (30 > 60 > 90 s), zob. [przezroczystosc-konturow.md](przezroczystosc-konturow.md).*
 - Ślad na wodzie: po obejrzeniu podglądu użytkownik kazał zostawić dawną „piankę”, więc nic w nim nie zmieniono.
 
 ## Kontenery nie zależą od zoomu (poprawka 2026-12-12)

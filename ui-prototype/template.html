@@ -204,7 +204,7 @@ details.why li::marker{color:var(--accent)}
 .pred th{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 2px 12px}
 .pred th:first-child,.pred td:first-child{text-align:left;padding-left:0}
 .pred td{font-family:var(--font-mono);text-align:right;padding:1px 0 1px 12px;font-variant-numeric:tabular-nums}
-.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px solid var(--predict);border-radius:2px;vertical-align:-1px}
+.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px dashed var(--predict);border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--predict) 12%,transparent)}
 .pred .warn td{color:var(--danger)}
 .pred .okc td{color:var(--stbd)}
 .berth{bottom:calc(var(--dock-b,0px) + var(--berth-x,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
@@ -3962,21 +3962,65 @@ function drawMark(g, ship, s) {
   g.fillStyle(fill, ma); g.fillPoints(h, true, true); g.lineStyle(px * 1.2, edge, ma); g.strokePoints(h, true, true);
 }
 
+/* Wygląd statku gracza i konturów prognozy „jak na stronie startowej” (2026-12-11, na prośbę użytkownika ze zdjęcia animacji z landingu):
+   ciemny kadłub z czerwoną obwódką, na kontenerowcach rzędy kolorowych kontenerów, biała nadbudówka z szarym pasem od strony rufy; kontury 30/60/90 s to złote
+   linie przerywane z lekkim złotym wypełnieniem, wszystkie jednakowo jasne, a tor między nimi to złote kropki. Te same liczby (kolory, grubości, przerwy) są w
+   landing/index.template.html (`drawShip`, `predict`), więc gra i strona startowa wyglądają tak samo. Znacznik z daleka (celownik, MARK) zostaje bez zmian. */
+const LOOK = { on: true, hullDark: 0x16303d, hullLight: 0x22333b, edge: 0xc0392b, white: 0xeef3f4, strip: 0x9fb3bb, conts: [0xd9534f, 0xf0ad4e, 0x2f8fc7, 0x4fa35b, 0x8e5ea2, 0xe8c33a, 0xd8d8d2, 0x3a9d9b] };
+const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: [5, 4], dot: 9, dotR: 1.3 };     // kontury prognozy: wypełnienie, krycie, grubość [px], kreska i przerwa [px], rozstaw i promień kropek toru [px]
+function setLook(on) { LOOK.on = !!on; }
+const CONT_SHIPS = new Set(['ulcv', 'panamax', 'feeder']);
+const cellHash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// Kontenery w jednym polu ładowni (x0…x1 w ułamkach L, szerokość w·B/2): cztery rzędy w poprzek, komórki ok. 0,052 L długie, część pól pusta (jak na landingu).
+// Komórki, które wystawałyby poza kadłub (zwężenie dziobu), są pomijane. `ci` to numer pierwszej kolumny, żeby sąsiednie pola nie powtarzały wzoru.
+function drawContainers(g, ship, s, d, ci) {
+  const L = ship.L, x0 = d.x0 * L, x1 = d.x1 * L, w = d.w * ship.B / 2, nA = Math.max(1, Math.round((x1 - x0) / (0.052 * L))), cl = (x1 - x0) / nA;
+  const NJ = 4, ch = 2 * w / NJ, gap = Math.min(0.14 * Math.min(cl, ch), 1.2 * view.px), co = Math.cos(s.psi), sn = Math.sin(s.psi);
+  const P = (bx, by) => ({ x: s.y + bx * sn + by * co, y: -(s.x + bx * co - by * sn) });
+  for (let i = 0; i < nA; i++) {
+    const xa = x0 + i * cl, xb = xa + cl - gap, lim = 0.94 * Math.min(TG.hullHalfAt(ship.outline, xa), TG.hullHalfAt(ship.outline, xb));
+    for (let j = 0; j < NJ; j++) {
+      if (cellHash(ci + i, j + 7) < 0.12) continue;
+      const ya = -w + j * ch, yb = ya + ch - gap;
+      if (Math.max(Math.abs(ya), Math.abs(yb)) > lim) continue;
+      g.fillStyle(LOOK.conts[Math.floor(cellHash(j + 9, ci + i) * LOOK.conts.length)], 1);
+      g.fillPoints([P(xa, ya), P(xb, ya), P(xb, yb), P(xa, yb)], true, true);
+    }
+  }
+  return nA;
+}
+
 function drawShipBody(g, ship, s, ghost) {
   const hullPts = bodyPts(s, ship.outline);
-  const a = ghost ? ghost.alpha : 1;
-  g.fillStyle(ghost ? ghost.color : pal.hull, ghost ? ghost.fill : 1);
+  if (ghost) {                                     // kontur prognozy: wypełnienie i obrys (przerywany, jeśli podano `dash`)
+    g.fillStyle(ghost.color, ghost.fill);
+    g.fillPoints(hullPts, true, true);
+    g.lineStyle(ghost.px * ghost.lw, ghost.color, ghost.alpha);
+    if (ghost.dash) dashLine(g, hullPts.concat([hullPts[0]]), ghost.px * ghost.dash[0], ghost.px * ghost.dash[1]); else g.strokePoints(hullPts, true, true);
+    return hullPts;
+  }
+  const look = LOOK.on, px = view.px, half = ship.B / 2, Lpx = ship.L / px;
+  g.fillStyle(look ? (isDarkSea() ? LOOK.hullDark : LOOK.hullLight) : pal.hull, 1);
   g.fillPoints(hullPts, true, true);
-  g.lineStyle(ghost ? ghost.px * ghost.lw : view.px * 1.6, ghost ? ghost.color : pal.hulledge, ghost ? a : 1);
+  g.lineStyle(px * (look ? Math.min(3.4, Math.max(1.6, Lpx * 0.016)) : 1.6), look ? LOOK.edge : pal.hulledge, 1);
   g.strokePoints(hullPts, true, true);
-  if (ghost) return hullPts;
-  const half = ship.B / 2;
+  const conts = look && CONT_SHIPS.has(app.shipKey) && Lpx >= 24;       // z daleka kontenery to kilka pikseli, więc wystarczy jednolite pole ładowni
+  let ci = 0;
   for (const d of ship.decor) {
     if (d.kind === 'line') {
       g.fillStyle(pal.deck, 0.9); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half * (d.w < 0.1 ? 0.25 : 1), d.w * half * (d.w < 0.1 ? 0.25 : 1)), true, true);
     } else if (d.kind === 'bridge') {
-      g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, (d.y0 != null ? d.y0 : -d.w) * half, (d.y1 != null ? d.y1 : d.w) * half); g.fillPoints(p, true, true);
-      g.lineStyle(view.px * 1.2, pal.hulledge, 0.9); g.strokePoints(p, true, true);
+      const y0 = (d.y0 != null ? d.y0 : -d.w) * half, y1 = (d.y1 != null ? d.y1 : d.w) * half;
+      if (look) {                                   // biała nadbudówka z szarym pasem od rufy (ok. ćwierć długości)
+        g.fillStyle(LOOK.white, 1); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, y0, y1), true, true);
+        g.fillStyle(LOOK.strip, 1); g.fillPoints(rectBody(s, d.x0 * ship.L, (d.x0 + 0.25 * (d.x1 - d.x0)) * ship.L, y0, y1), true, true);
+      } else {
+        g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, y0, y1); g.fillPoints(p, true, true);
+        g.lineStyle(px * 1.2, pal.hulledge, 0.9); g.strokePoints(p, true, true);
+      }
+    } else if (conts) {
+      ci += drawContainers(g, ship, s, d, ci);
     } else {
       g.fillStyle(pal.deck, 0.75); g.fillPoints(rectBody(s, d.x0 * ship.L, d.x1 * ship.L, -d.w * half, d.w * half), true, true);
     }
@@ -4087,19 +4131,30 @@ function putLabel(text, X, Y, cls, dx = 0, dy = 0) {
 }
 function endLabels() { for (let i = labelUsed; i < labelPool.length; i++) labelPool[i].hidden = true; labelUsed = 0; placed = []; }
 
+// Kropkowana linia (jak tor prognozy na stronie startowej): kropki co `step` wzdłuż łamanej; `next` przenosi odstęp do następnej kropki na kolejne odcinki
+function dotLine(g, pts, step, r) {
+  let next = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], len = Math.hypot(b.x - a.x, b.y - a.y); if (len < 1e-9) continue;
+    let d = next;
+    for (; d < len; d += step) { const t = d / len; g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, r); }
+    next = d - len;
+  }
+}
+
 function drawPrediction(g) {
   const P = app.pred, ship = app.ship; if (!P) return;
   const px = view.px;
   const path = P.path.map((p) => WX(p.x, p.y));
-  g.lineStyle(px * 1.3, pal.predict, 0.55);                       // tor stonowany, żeby nie konkurował ze znacznikiem; kontury za 30/60/90 s zostają wyraźne
-  dashLine(g, path, px * 8, px * 6);
+  if (LOOK.on) { g.fillStyle(pal.predict, 0.65); dotLine(g, path, px * GHOST.dot, px * GHOST.dotR); }       // tor: złote kropki jak na stronie startowej
+  else { g.lineStyle(px * 1.3, pal.predict, 0.55); dashLine(g, path, px * 8, px * 6); }
   // znaczniki co 10 s
   g.fillStyle(pal.predict, 0.65);
   P.path.forEach((p, i) => { if (p.t > 0 && p.t % 10 === 0 && p.t % 30 !== 0) { const q = WX(p.x, p.y); g.fillCircle(q.x, q.y, px * 2.2); } });
   const alphas = { 30: [0.14, 1], 60: [0.10, 0.72], 90: [0.06, 0.48] };
   for (const m of P.marks) {
-    const [fa, sa] = alphas[m.t];
-    drawShipBody(g, ship, m.st, { color: pal.predict, fill: fa, alpha: sa, px, lw: 2 });
+    const [fa, sa] = LOOK.on ? [GHOST.fill, GHOST.alpha] : alphas[m.t];            // z nowym wyglądem wszystkie trzy kontury są jednakowo jasne, kolejność wynika z położenia na torze
+    drawShipBody(g, ship, m.st, { color: pal.predict, fill: fa, alpha: sa, px, lw: LOOK.on ? GHOST.lw : 2, dash: LOOK.on ? GHOST.dash : null });
   }
   if (P.contact) {
     const c = P.contact, tone = c.hit.ok ? pal.stbd : pal.danger;
@@ -4351,10 +4406,9 @@ function renderPred() {
   const s = app.s;
   const rows = HORIZONS.map((h) => {
     const m = P.marks.find((x) => x.t === h);
-    const al = { 30: 1, 60: 0.72, 90: 0.48 }[h];
-    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.moored ? __('po zacumowaniu') : P.contact.hit.ok ? __('po dobiciu') : __('po kontakcie')) : '') + '</td></tr>';
+    if (!m) return '<tr class="' + (P.contact ? (P.contact.hit.ok ? 'okc' : 'warn') : '') + '"><td><span class="sw"></span>' + h + ' s</td><td colspan="3">' + (P.contact ? (P.contact.hit.moored ? __('po zacumowaniu') : P.contact.hit.ok ? __('po dobiciu') : __('po kontakcie')) : '') + '</td></tr>';
     const d = Math.hypot(m.st.x - s.x, m.st.y - s.y);
-    return '<tr><td><span class="sw" style="opacity:' + al + '"></span>' + h + ' s</td><td>' + String(Math.round(wrap360(m.st.psi / DEG)) % 360).padStart(3, '0') + '°</td><td>' + (m.st.u < -0.05 ? '−' : '') + f1.format(Math.hypot(m.st.u, m.st.v) / KN) + ' kn</td><td>' + f0.format(d) + ' m</td></tr>';
+    return '<tr><td><span class="sw"></span>' + h + ' s</td><td>' + String(Math.round(wrap360(m.st.psi / DEG)) % 360).padStart(3, '0') + '°</td><td>' + (m.st.u < -0.05 ? '−' : '') + f1.format(Math.hypot(m.st.u, m.st.v) / KN) + ' kn</td><td>' + f0.format(d) + ' m</td></tr>';
   });
   let extra = '';
   if (P.contact) extra = __('<tr class="{0}"><td colspan="4">{1}{2} s, {3} m/s, kąt {4}°</td></tr>', P.contact.hit.ok ? 'okc' : 'warn', P.contact.hit.moored ? __('✓ zacumowanie za ') : P.contact.hit.ok ? __('✓ dobicie za ') : __('⚠ kontakt za '), P.contact.t, f2.format(P.contact.hit.vin), f0.format(P.contact.hit.angle));
@@ -5931,7 +5985,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, LOOK, GHOST, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

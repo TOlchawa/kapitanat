@@ -4084,8 +4084,10 @@ function drawShipBody(g, ship, s, ghost) {
 function drawRudder(g, ship, s, ctlRud) {
   const len = Math.max(9, ship.L * 0.045), x = -0.5 * ship.L, ra = 1 - markAmt(ship);
   if (ra < 0.05) return;                 // z daleka niebieska kreska steru zlewa się z kadłubem i znacznikiem
+  // d > 0 to ster „prawo” (statek skręca w prawo): tylna krawędź płetwy odchyla się na PRAWĄ burtę (y dodatnie), woda działa wtedy na rufę siłą w lewo, rufa idzie w lewo, a dziób w prawo.
+  // Odwrotnie (końcówka w lewo przy sterze „prawo”) było do 2026-12-12 błędem rysunku; test: tests-e2e/rudder-ui.mjs
   const blade = (d, alpha, w) => {
-    const p0 = bw(s, x, 0), p1 = bw(s, x - len * Math.cos(d), -len * Math.sin(d));
+    const p0 = bw(s, x, 0), p1 = bw(s, x - len * Math.cos(d), len * Math.sin(d));
     g.lineStyle(view.px * w, pal.accent, alpha * ra); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
   };
   blade(ctlRud * DEG, 0.45, 2);

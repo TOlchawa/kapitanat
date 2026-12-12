@@ -8836,5 +8836,23 @@
   "fr": "Le bouton au cercle à moitié plein (dans la colonne de boutons de la carte) bascule entre le thème clair et le thème sombre. Sans choix, le jeu suit le réglage du système, et votre choix est mémorisé dans le navigateur.",
   "de": "Die Schaltfläche mit dem halb gefüllten Kreis (in der Spalte der Kartenschaltflächen) wechselt zwischen hellem und dunklem Design. Ohne Auswahl folgt das Spiel der Systemeinstellung, und deine Auswahl wird im Browser gespeichert.",
   "u": "g"
+ },
+ "Dźwięk włączony. Kliknij, żeby wyciszyć (D)": {
+  "en": "Sound on. Click to mute (D)",
+  "fr": "Son activé. Cliquez pour couper (D)",
+  "de": "Ton an. Klicken zum Stummschalten (D)",
+  "u": "g"
+ },
+ "Dźwięk wyciszony. Kliknij, żeby włączyć (D)": {
+  "en": "Sound muted. Click to turn on (D)",
+  "fr": "Son coupé. Cliquez pour activer (D)",
+  "de": "Ton stumm. Klicken zum Einschalten (D)",
+  "u": "g"
+ },
+ "Dźwięk: włącz albo wycisz": {
+  "en": "Sound: turn on or mute",
+  "fr": "Son : activer ou couper",
+  "de": "Ton: ein- oder ausschalten",
+  "u": "g"
  }
 }

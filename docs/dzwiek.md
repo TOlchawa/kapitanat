@@ -1,6 +1,6 @@
 # Dźwięk w grze: silnik, fale, mewy, holowniki
 
-Data: 2026-12-11. Dotyczy: `ui-prototype/audio.mjs` (nowy), `ui-prototype/audio/` (próbki i `LICENCJE.md`), `build.mjs` (osadzanie base64), `template.html` (sekcja „DŹWIĘK”, okno `#sndDlg`, przycisk `#btnSound`, klawisz `D`). Testy: `node audio.test.mjs` (55 sprawdzeń) i `tests-e2e/sound-ui.mjs` (ok. 65, prawdziwe Web Audio w Chromium).
+Data: 2026-12-11 (przycisk wyciszenia: 2026-12-12). Dotyczy: `ui-prototype/audio.mjs` (nowy), `ui-prototype/audio/` (próbki i `LICENCJE.md`), `build.mjs` (osadzanie base64), `template.html` (sekcja „DŹWIĘK”, okno `#sndDlg`, przycisk `#btnSound`, klawisz `D`). Testy: `node audio.test.mjs` (55 sprawdzeń) i `tests-e2e/sound-ui.mjs` (ok. 65, prawdziwe Web Audio w Chromium).
 
 **Polecenie użytkownika (2026-12-11):** użyć znalezionych darmowych dźwięków (fale, mewy, silniki statków) w trybie z prędkością czasu ×1 tak, żeby było realistycznie, i dodać też do holowników.
 
@@ -9,6 +9,7 @@ Data: 2026-12-11. Dotyczy: `ui-prototype/audio.mjs` (nowy), `ui-prototype/audio/
 - Dźwięk gra **tylko w tempie ×1**: przy pauzie, przyspieszeniu czasu (×2, ×5, ×10), mapie świata i powtórce 3D cichnie w ok. 0,4 s (`soundGate`). Przyspieszony silnik i fale nie brzmiałyby realistycznie.
 - Przeglądarki nie pozwalają grać przed gestem użytkownika, więc kontekst Web Audio powstaje przy pierwszym kliknięciu albo klawiszu, a 12 próbek (ok. 0,56 MB, w grze base64 ok. 0,75 MB) dekoduje się dopiero wtedy. Po 4 s ciszy kontekst jest wstrzymywany (bateria).
 - Domyślnie włączony. Okno »Dźwięk« (przycisk głośnika w nagłówku, na wąskim telefonie przycisk w pomocy `?`, klawisz `D` wycisza): przełącznik i suwaki ogólnej głośności, silnika, fal i wiatru, mew, holowników i silników innych statków; zapis w `localStorage` pod `kap.sound`.
+- Szybkie wyciszenie (2026-12-12): przycisk głośnika `#btnMute` w kolumnie przycisków przy mapie, na każdym ekranie (także na wąskim telefonie, gdzie przycisk w nagłówku jest schowany, i w trybie samej mapy). Jedno dotknięcie wycisza, drugie włącza; wciśnięty = dźwięk włączony, wyciszony ma ikonę z krzyżykiem i podpowiedź „Kliknij, żeby włączyć”. Stan jest wspólny z oknem »Dźwięk«, klawiszem `D` i ikoną w nagłówku, zapisuje się w `kap.sound` i przeżywa odświeżenie (po wyciszonym starcie gra milczy, nawet po pierwszym geście). 11. przycisk wymusił 6 kolumn zamiast 5 przy pełnym panelu na telefonie (dwa rzędy jak dawniej).
 
 ## Co od czego zależy (funkcje w `audio.mjs`, stan z `soundSnap()` w grze)
 

@@ -1,6 +1,6 @@
 // Dźwięk w grze (audio.mjs, 2026-12-11) w prawdziwym Chromium z Web Audio: gest odblokowujący kontekst, dekodowanie 12 próbek, silnik od obrotów (nastawy i poziom wyjścia z analizatora),
 // cisza poza tempem ×1 (przyspieszenie, pauza, mapa świata), holowniki (siła, strona, wygaszenie przy prędkości), inne statki, mewy, okno »Dźwięk« (suwaki, Esc, zapis, klawisz D),
-// układ przycisku w nagłówku na komputerze i telefonach. Uruchomienie: `node wrap.mjs ../mostek.html wrapped.html && node sound-ui.mjs` (Phaser: npm i phaser@4.2.1 w tym folderze).
+// układ przycisku w nagłówku na komputerze i telefonach, szybkie wyciszenie przyciskiem przy mapie (2026-12-12). Uruchomienie: `node wrap.mjs ../mostek.html wrapped.html && node sound-ui.mjs` (Phaser: npm i phaser@4.2.1 w tym folderze).
 import { open } from './shot.mjs';
 let bad = 0;
 const ok = (c, m, extra = '') => { console.log((c ? 'OK   ' : 'FAIL ') + m + (!c && extra !== '' ? '  ' + extra : '')); if (!c) bad++; };
@@ -107,12 +107,41 @@ const off = await ev(() => ({ on: window.__kap.Snd.cfg.on, muted: document.query
 ok(off.on === false && off.muted && off.st.gate === 0 && off.db < -55, 'klawisz D wycisza (ikona przekreślona, poziom poniżej −55 dBFS)', JSON.stringify({ on: off.on, db: off.db }));
 await page.keyboard.press('d'); await setEng(1); await wait(page, 1600);
 ok(await ev(() => window.__kap.Snd.cfg.on && window.__kap.Snd.state().gate === 1 && window.__kap.Snd.level() > -40), 'drugie D włącza dźwięk z powrotem');
+// --- 8b. szybkie wyciszenie: przycisk głośnika w kolumnie przycisków przy mapie (jest też na wąskim telefonie), jedno kliknięcie wycisza, drugie włącza
+const m0 = await ev(() => { const b = document.querySelector('#btnMute'), r = b.getBoundingClientRect(); return { vis: !b.hidden && getComputedStyle(b).display !== 'none' && r.width >= 28 && r.height >= 28, pressed: b.getAttribute('aria-pressed'), inMapctl: !!b.closest('.mapctl'), muted: b.classList.contains('muted') }; });
+ok(m0.vis && m0.inMapctl && m0.pressed === 'true' && !m0.muted, 'przycisk wyciszenia przy mapie: widoczny, wciśnięty (dźwięk włączony), ikona bez krzyżyka', JSON.stringify(m0));
+await page.click('#btnMute'); await wait(page, 1500);
+const m1 = await ev(() => { const b = document.querySelector('#btnMute'); return { on: window.__kap.Snd.cfg.on, pressed: b.getAttribute('aria-pressed'), muted: b.classList.contains('muted'), title: b.title, hdr: document.querySelector('#btnSound').classList.contains('muted'), ls: JSON.parse(localStorage.getItem('kap.sound')).on, gate: window.__kap.Snd.state().gate, db: window.__kap.Snd.level() }; });
+ok(m1.on === false && m1.pressed === 'false' && m1.muted && m1.hdr && m1.ls === false, 'kliknięcie wycisza: przycisk puszczony z krzyżykiem, ikona w nagłówku też, zapis w localStorage', JSON.stringify(m1));
+ok(m1.gate === 0 && m1.db < -55, 'po wyciszeniu poziom wyjścia poniżej −55 dBFS (' + m1.db.toFixed(1) + ')');
+ok(/wyciszony/.test(m1.title) && /włączyć/.test(m1.title), 'podpowiedź mówi, że dźwięk jest wyciszony i kliknięcie go włączy', m1.title);
+ok(await ev(() => document.querySelector('#sndOn').checked === false), 'pole w oknie dźwięku zgadza się z przyciskiem (wyłączone)');
+await page.click('#btnMute'); await setEng(1); await wait(page, 1600);
+const m2 = await ev(() => { const b = document.querySelector('#btnMute'); return { on: window.__kap.Snd.cfg.on, pressed: b.getAttribute('aria-pressed'), muted: b.classList.contains('muted'), gate: window.__kap.Snd.state().gate, db: window.__kap.Snd.level() }; });
+ok(m2.on === true && m2.pressed === 'true' && !m2.muted && m2.gate === 1 && m2.db > -40, 'drugie kliknięcie włącza dźwięk z powrotem (silnik znów słychać)', JSON.stringify(m2));
+await page.keyboard.press('d'); await wait(page, 300);
+ok(await ev(() => document.querySelector('#btnMute').getAttribute('aria-pressed') === 'false'), 'klawisz D przestawia też przycisk przy mapie');
+await page.keyboard.press('d'); await wait(page, 300);
+await page.click('#btnSound'); await page.click('#sndOn'); await wait(page, 200);
+ok(await ev(() => document.querySelector('#btnMute').getAttribute('aria-pressed') === 'false' && document.querySelector('#btnMute').classList.contains('muted')), 'pole „Dźwięk włączony” w oknie przestawia też przycisk przy mapie');
+await page.click('#sndOn'); await page.keyboard.press('Escape');
 await page.click('#btnSound'); await page.click('#sndDlg', { position: { x: 4, y: 4 } });
 ok(await ev(() => document.querySelector('#sndDlg').hidden), 'kliknięcie tła zamyka okno');
 await page.reload();
 await page.waitForFunction(() => window.__kap && window.__kap.Snd && window.__kap.app && window.__kap.app.s, null, { timeout: 20000 });
 const rl = await ev(() => ({ vol: window.__kap.Snd.cfg.vol.tugs, on: window.__kap.Snd.cfg.on }));
 ok(rl.vol === 0.5 && rl.on === true, 'po odświeżeniu mikser jest zapamiętany (holowniki 50 %)', JSON.stringify(rl));
+await ev(() => window.__kap.closeWorld());            // po odświeżeniu gra zaczyna od mapy świata
+await page.click('#btnMute');                          // wyciszenie przycisku przy mapie przeżywa odświeżenie i po pierwszym geście nadal jest cisza
+await page.reload();
+await page.waitForFunction(() => window.__kap && window.__kap.Snd && window.__kap.app && window.__kap.app.s, null, { timeout: 20000 });
+await ev(() => window.__kap.closeWorld());
+const rm = await ev(() => { const b = document.querySelector('#btnMute'); return { on: window.__kap.Snd.cfg.on, pressed: b.getAttribute('aria-pressed'), muted: b.classList.contains('muted'), hdr: document.querySelector('#btnSound').classList.contains('muted') }; });
+ok(rm.on === false && rm.pressed === 'false' && rm.muted && rm.hdr, 'wyciszenie jest zapamiętane po odświeżeniu (przycisk przy mapie i w nagłówku z krzyżykiem)', JSON.stringify(rm));
+await page.mouse.click(700, 520); await page.waitForFunction(() => window.__kap.Snd.ready, null, { timeout: 15000 }); await setEng(1); await wait(page, 1800);
+ok(await ev(() => window.__kap.Snd.level() < -55 && window.__kap.Snd.state().gate === 0), 'po odświeżeniu i geście wyciszona gra milczy mimo pełnej maszyny');
+await page.click('#btnMute'); await wait(page, 1500);
+ok(await ev(() => window.__kap.Snd.cfg.on && window.__kap.Snd.level() > -40), 'kliknięcie przycisku odblokowuje dźwięk po wyciszonym starcie (pierwszy gest nie był stracony)');
 ok(!logs.some((l) => l.startsWith('PAGEERROR')), 'brak błędów skryptu', logs.filter((l) => l.startsWith('PAGEERROR')).join('\n'));
 await browser.close();
 
@@ -135,10 +164,21 @@ for (const [w, h, name] of [[1440, 900, 'komputer'], [844, 390, 'telefon poziomo
   } else ok(r.inside && !r.over, name + ': przycisk dźwięku mieści się w nagłówku i nie nachodzi na inne przyciski', JSON.stringify(r));
   ok(Math.abs(r.h1 - r.h0) < 1, name + ': przycisk nie powiększa nagłówka (' + r.h0 + ' → ' + r.h1 + ' px)');
   ok(r.sw <= r.vw + 1, name + ': strona nie ma poziomego przewijania (' + r.sw + ' ≤ ' + r.vw + ')');
+  // przycisk wyciszenia w kolumnie przycisków mapy jest na każdym ekranie (też na wąskim telefonie), w widoku, bez nakładania na inne przyciski mapy
+  const mu = await B.page.evaluate(() => {
+    const b = document.querySelector('#btnMute'), r = b.getBoundingClientRect(), vis = getComputedStyle(b).display !== 'none' && r.width >= 28 && r.height >= 28;
+    const hit = [...document.querySelectorAll('.mapctl .btn, .zoomctl .btn')].filter((e) => e !== b && getComputedStyle(e).display !== 'none').some((e) => { const q = e.getBoundingClientRect(); return !(r.right <= q.left + 0.5 || r.left >= q.right - 0.5 || r.bottom <= q.top + 0.5 || r.top >= q.bottom - 0.5); });
+    return { vis, inView: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5, hit, w: Math.round(r.width), x: Math.round(r.left), y: Math.round(r.top), vw: innerWidth, vh: innerHeight };
+  });
+  ok(mu.vis && mu.inView && !mu.hit, name + ': przycisk wyciszenia przy mapie jest widoczny, w ekranie i nie nachodzi na inne przyciski mapy', JSON.stringify(mu));
   // okno dźwięku mieści się w ekranie i da się zamknąć
   if (w > 639) await B.page.click('#btnSound'); else { await B.page.click('#btnHelp'); await B.page.click('#btnSoundHelp'); }
   const d = await B.page.evaluate(() => { const i = document.querySelector('.snd-in').getBoundingClientRect(), c = document.querySelector('#sndClose').getBoundingClientRect(); return { fit: i.left >= -0.5 && i.right <= innerWidth + 0.5 && i.top >= -0.5 && i.bottom <= innerHeight + 0.5, closeVis: c.bottom <= innerHeight + 0.5 || document.querySelector('.snd-in').scrollHeight > document.querySelector('.snd-in').clientHeight, vh: innerHeight, ih: i.height }; });
   ok(d.fit, name + ': okno dźwięku mieści się w ekranie (przewija się, gdy za niskie)', JSON.stringify(d));
+  await B.page.click('#sndClose');
+  await B.page.keyboard.press('i'); await B.page.waitForTimeout(400);       // sama mapa: kolumna przycisków się upraszcza, a wyciszenie zostaje
+  const mm = await B.page.evaluate(() => { const b = document.querySelector('#btnMute'), r = b.getBoundingClientRect(); return { ui: document.documentElement.dataset.ui, vis: getComputedStyle(b).display !== 'none' && r.width >= 28, inView: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 }; });
+  ok(mm.ui === 'min' && mm.vis && mm.inView, name + ': w trybie samej mapy przycisk wyciszenia zostaje widoczny', JSON.stringify(mm));
   await B.browser.close();
 }
 console.log(bad ? '\n' + bad + ' BŁĘDÓW' : '\nwszystko OK');

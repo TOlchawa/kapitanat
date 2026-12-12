@@ -1,5 +1,5 @@
 // Wygląd statku, konturów prognozy i śladu „jak na stronie startowej” (2026-12-11): ciemny kadłub ze stonowaną stalowoniebieską obwódką (od 2026-12-12 nie czerwoną: czerwień to kolizja), kolorowe kontenery i biała nadbudówka na kontenerowcu,
-// złote kontury 30/60/90 s z linii przerywanej (jednakowo jasne) i kropkowany tor, przerywana ramka w legendzie prognozy. Ślad na wodzie zostaje dawny („pianka”).
+// gold 30/60/90 s contours as thin solid lines (since 2026-12-12: no dashes, very faint, the farther the contour the more transparent) and a dotted track, forecast legend with the same three opacities. The water wake stays the old one ("foam").
 // Sprawdza piksele głównej mapy w ciemnym i jasnym motywie oraz to, że `setLook(false)` przywraca dawny kadłub i pełne kontury. Znacznik z daleka (celownik) ma własny test, mark-ui.mjs.
 // Uruchomienie z tego katalogu: node wrap.mjs ../mostek.html wrapped.html && node look-ui.mjs   (PHASER_JS=ścieżka do phaser.min.js)
 import { open } from './shot.mjs';
@@ -45,7 +45,8 @@ const geom = (page) => page.evaluate(() => {
   const cs = getComputedStyle(document.documentElement), sw = document.querySelector('#pred .sw');
   return { L, B, px: K.view.px, at: { mid: at(s, -0.24 * L, 0), bridge: at(s, -0.31 * L, 0), strip: at(s, -0.37 * L, 0), sideP: at(s, 0, -B / 2), sideS: at(s, 0, B / 2), cargo: [-0.18, -0.06, 0.06, 0.18, 0.3].map((f) => at(s, f * L, 0)) },
     hull: pts(s), ghosts, sea: cs.getPropertyValue('--sea').trim(), dark: (() => { const c = parseInt(cs.getPropertyValue('--sea').trim().slice(1), 16); return (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000 < 110; })(),
-    sw: sw ? { style: getComputedStyle(sw).borderTopStyle, op: sw.getAttribute('style') } : null, nsw: document.querySelectorAll('#pred .sw').length };
+    sw: sw ? { style: getComputedStyle(sw).borderTopStyle, op: sw.getAttribute('style') } : null, nsw: document.querySelectorAll('#pred .sw').length,
+    swAlpha: [...document.querySelectorAll('#pred .sw')].map((e) => { const m = getComputedStyle(e).borderTopColor.match(/\/\s*([\d.]+)\s*\)|rgba\([^)]*,\s*([\d.]+)\s*\)/); return m ? +(m[1] || m[2]) : 1; }) };
 });
 
 const hexRgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -55,7 +56,7 @@ async function scheme(name) {
   const { browser, page, logs } = await open({ w: 1440, h: 900, scheme: name, ship: 'panamax', load: 'laden' });
   await prep(page, {});
   const defVariant = await page.evaluate(() => window.__kap.GHOST.variant);
-  await page.evaluate(() => { window.__kap.setGhost('A'); window.__kap.app.predDirty = true; });      // pomiar pikseli na najmocniejszym z trzech poziomów (B i C są celowo blade); progi koloru dla B i C sprawdza kontrola liczb niżej
+  await page.evaluate(() => { window.__kap.setGhost('A'); window.__kap.app.predDirty = true; });      // pixel checks use the strongest level (B, C and D are faint on purpose); the number checks below cover the other levels
   await page.waitForTimeout(500);
   const G = await geom(page);
   const shot = await grab(page);
@@ -91,13 +92,16 @@ async function scheme(name) {
   ok(px.cargoHits >= 3, `${name}: ładownia ma kolorowe kontenery (${px.cargoHits} z 5 punktów nasyconych)`);
   ok(px.ghosts.length === 3, `${name}: trzy kontury prognozy (30, 60, 90 s)`);
   const g30 = px.ghosts.find((g) => g.t === 30);
-  ok(g30 && g30.cover > 0.3 && g30.cover < 0.88, `${name}: obrys 30 s jest przerywany (złoto na ${g30 ? Math.round(g30.cover * 100) : '?'} % obrysu, pełna linia byłaby ok. 100 %)`);
-  ok(G.nsw === 3 && G.sw && G.sw.style === 'dashed' && !G.sw.op, `${name}: legenda prognozy ma trzy przerywane ramki bez malejącej przezroczystości (${G.nsw}, ${G.sw && G.sw.style}, style=${G.sw && G.sw.op})`);
-  // trzy poziomy przezroczystości konturów prognozy (2026-12-12): A > B > C, B domyślny, legenda ma tę samą przezroczystość
-  const gv = await page.evaluate(() => { const K = window.__kap, o = {}; for (const v of ['base', 'A', 'B', 'C']) { K.setGhost(v); o[v] = { a: K.GHOST.alpha, f: K.GHOST.fill, d: K.GHOST.dotA, gp: document.documentElement.style.getPropertyValue('--gp') }; } return o; });
+  ok(g30 && g30.cover > 0.9, `${name}: the 30 s outline is a solid line, no dashes (gold on ${g30 ? Math.round(g30.cover * 100) : '?'} % of the outline)`);
+  ok(G.nsw === 3 && G.sw && G.sw.style === 'solid' && !G.sw.op, `${name}: the forecast legend has three solid frames (${G.nsw}, ${G.sw && G.sw.style}, style=${G.sw && G.sw.op})`);
+  ok(G.swAlpha.length === 3 && G.swAlpha[0] > G.swAlpha[1] && G.swAlpha[1] > G.swAlpha[2], `${name}: the legend frames for 30, 60 and 90 s are more and more transparent (${G.swAlpha.map((a) => a.toFixed(2)).join(' > ')})`);
+  // opacity levels of the forecast contours (2026-12-12): A > B > C > D, D is the default (most delicate, thinnest), the legend has the same opacities; farther contours fade by GHOST_FADE
+  const gv = await page.evaluate(() => { const K = window.__kap, o = {}; for (const v of ['base', 'A', 'B', 'C', 'D']) { K.setGhost(v); const st = document.documentElement.style; o[v] = { a: K.GHOST.alpha, f: K.GHOST.fill, d: K.GHOST.dotA, lw: K.GHOST.lw, dash: K.GHOST.dash, gp: st.getPropertyValue('--gp'), gp2: st.getPropertyValue('--gp2'), gp3: st.getPropertyValue('--gp3') }; } o.fade = K.GHOST_FADE; return o; });
   ok(gv.base.a === 0.85 && gv.A.a > gv.B.a && gv.B.a > gv.C.a && gv.C.a >= 0.2 && gv.A.f > gv.B.f && gv.B.f > gv.C.f && gv.A.d > gv.B.d && gv.B.d > gv.C.d, `${name}: poziomy przezroczystości A > B > C, nie niższe niż 0,2 (A ${gv.A.a}, B ${gv.B.a}, C ${gv.C.a})`, JSON.stringify(gv));
-  ok(defVariant === 'B' && gv.B.gp === '40%' && gv.A.gp === '62%' && gv.C.gp === '24%', `${name}: domyślny jest poziom B, a legenda dostaje tę samą przezroczystość (--gp: A ${gv.A.gp}, B ${gv.B.gp}, C ${gv.C.gp})`);
-  await page.evaluate(() => { window.__kap.setGhost('B'); });
+  ok(gv.D.a > 0.2 && gv.D.a < gv.B.a && gv.D.f < gv.B.f && gv.D.lw < gv.B.lw && gv.D.dash === null, `${name}: level D is more delicate and thinner than B, no dashes (opacity ${gv.D.a}, width ${gv.D.lw} px)`, JSON.stringify(gv.D));
+  ok(gv.fade[30] === 1 && gv.fade[30] > gv.fade[60] && gv.fade[60] > gv.fade[90] && gv.fade[90] >= 0.3, `${name}: the farther the contour, the more transparent it is (multipliers for 30/60/90 s: ${gv.fade[30]} > ${gv.fade[60]} > ${gv.fade[90]}, not below 0.3)`, JSON.stringify(gv.fade));
+  ok(defVariant === 'D' && gv.B.gp === '40%' && gv.A.gp === '62%' && gv.C.gp === '24%' && gv.D.gp === '30%' && gv.D.gp2 === '19%' && gv.D.gp3 === '11%', `${name}: the default is level D and the legend gets the same opacities (--gp: A ${gv.A.gp}, B ${gv.B.gp}, C ${gv.C.gp}, D ${gv.D.gp} / ${gv.D.gp2} / ${gv.D.gp3})`);
+  await page.evaluate(() => { window.__kap.setGhost('D'); });
   // dawny wygląd po setLook(false): kadłub jasny w ciemnym motywie, brak nowej obwódki, kontury pełne
   await page.evaluate(() => { window.__kap.setLook(false); window.__kap.app.predDirty = true; });
   await page.waitForTimeout(700);

@@ -204,7 +204,10 @@ details.why li::marker{color:var(--accent)}
 .pred th{font:500 10px var(--font-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 2px 12px}
 .pred th:first-child,.pred td:first-child{text-align:left;padding-left:0}
 .pred td{font-family:var(--font-mono);text-align:right;padding:1px 0 1px 12px;font-variant-numeric:tabular-nums}
-.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:2px dashed color-mix(in srgb,var(--predict) var(--gp,85%),transparent);border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--predict) 12%,transparent)}
+.pred .sw{display:inline-block;width:12px;height:8px;margin-right:6px;border:1px solid color-mix(in srgb,var(--predict) var(--swp,85%),transparent);border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--predict) calc(var(--swp,85%) * .3),transparent)}
+.pred tbody tr:nth-child(1) .sw{--swp:var(--gp,85%)}     /* the legend uses the same three opacities as the 30/60/90 s contours (setGhost sets them) */
+.pred tbody tr:nth-child(2) .sw{--swp:var(--gp2,60%)}
+.pred tbody tr:nth-child(3) .sw{--swp:var(--gp3,40%)}
 .pred .warn td{color:var(--danger)}
 .pred .okc td{color:var(--stbd)}
 .berth{bottom:calc(var(--dock-b,0px) + var(--berth-x,0px) + 8px);right:calc(var(--dock-r,0px) + 8px);width:308px;padding:8px 10px;font-size:12px}
@@ -3979,23 +3982,32 @@ function drawMark(g, ship, s) {
 /* Wygląd statku gracza i konturów prognozy „jak na stronie startowej” (2026-12-11, na prośbę użytkownika ze zdjęcia animacji z landingu):
    ciemny kadłub ze stonowaną stalowoniebieską obwódką (nie czerwoną: czerwień jest zarezerwowana dla kolizji i lewej burty), na kontenerowcach rzędy kolorowych kontenerów, biała nadbudówka z szarym pasem od strony rufy; kontury 30/60/90 s to złote
    linie przerywane z lekkim złotym wypełnieniem, wszystkie jednakowo jasne, a tor między nimi to złote kropki. Te same liczby (kolory, grubości, przerwy) są w
-   landing/index.template.html (`drawShip`, `predict`), więc gra i strona startowa wyglądają tak samo. Znacznik z daleka (celownik, MARK) zostaje bez zmian. */
+   landing/index.template.html (`drawShip`, `predict`), więc gra i strona startowa wyglądają tak samo. Znacznik z daleka (celownik, MARK) zostaje bez zmian.
+   UPDATE 2026-12-12: in the game the contours are now thin solid lines (no dashes), very faint, and each farther contour is more transparent (GHOST_FADE).
+   The dashes and equal brightness described above still apply to the landing page only. */
 const LOOK = { on: true, hullDark: 0x16303d, hullLight: 0x22333b, edge: 0x8aa3af, edgeLight: 0x647f8c, white: 0xeef3f4, strip: 0x9fb3bb, conts: [0xd9534f, 0xf0ad4e, 0x2f8fc7, 0x4fa35b, 0x8e5ea2, 0xe8c33a, 0xd8d8d2, 0x3a9d9b] };
-const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: [5, 4], dot: 9, dotR: 1.3, dotA: 0.65 };     // kontury prognozy: wypełnienie, krycie, grubość [px], kreska i przerwa [px], rozstaw i promień kropek toru [px], krycie kropek
-// Trzy poziomy przezroczystości do wyboru (2026-12-12, prośba „bardziej przezroczyste, mniej wyraziste”): A lekko przygaszone, B przezroczyste, C ledwie widoczne.
-// `setGhost('A'|'B'|'C')` przełącza je na żywo (też legendę w tabeli prognozy przez zmienną CSS --gp); `GHOST_VARIANTS.base` to dawny wygląd z landingu (0,85).
+const GHOST = { fill: 0.10, alpha: 0.85, lw: 1.6, dash: null, dot: 9, dotR: 1.3, dotA: 0.65 };     // forecast contours: fill opacity, outline opacity, line width [px], dash and gap [px] (null = solid line), dot spacing and radius of the track [px], dot opacity
+// The farther the contour, the more transparent it is (2026-12-12): multiplier of the fill and outline opacity for 30, 60 and 90 s. It depends only on the forecast time, never on zoom.
+const GHOST_FADE = { 30: 1, 60: 0.62, 90: 0.38 };
+// Opacity levels to choose from (2026-12-12, request "more transparent, less distinct"): A slightly dimmed, B transparent, C barely visible,
+// D very delicate (the default: thin solid line, 30 s barely visible, 90 s barely noticeable). The numbers are for the 30 s contour, GHOST_FADE scales the farther ones.
+// `setGhost('A'|'B'|'C'|'D')` switches them live (also the legend in the forecast table, through the CSS variables --gp, --gp2, --gp3); `GHOST_VARIANTS.base` is the old look from the landing page (0.85).
 const GHOST_VARIANTS = {
   base: { fill: 0.10, alpha: 0.85, lw: 1.6, dotA: 0.65 },
   A: { fill: 0.07, alpha: 0.62, lw: 1.6, dotA: 0.50 },
   B: { fill: 0.045, alpha: 0.40, lw: 1.5, dotA: 0.35 },
   C: { fill: 0.025, alpha: 0.24, lw: 1.3, dotA: 0.20 },
+  D: { fill: 0.03, alpha: 0.30, lw: 1.1, dotA: 0.28 },
 };
 function setGhost(v) {
   const k = GHOST_VARIANTS[v] ? v : 'base'; Object.assign(GHOST, GHOST_VARIANTS[k]); GHOST.variant = k;
-  document.documentElement.style.setProperty('--gp', Math.round(GHOST.alpha * 100) + '%');          // legenda prognozy ma tę samą przezroczystość co kontury
+  const st = document.documentElement.style;                                                         // the forecast legend has the same opacities as the contours (one per row: 30, 60, 90 s)
+  st.setProperty('--gp', Math.round(GHOST.alpha * GHOST_FADE[30] * 100) + '%');
+  st.setProperty('--gp2', Math.round(GHOST.alpha * GHOST_FADE[60] * 100) + '%');
+  st.setProperty('--gp3', Math.round(GHOST.alpha * GHOST_FADE[90] * 100) + '%');
   if (app && app.pred) app.predDirty = true;
 }
-setGhost('B');
+setGhost('D');
 function setLook(on) { LOOK.on = !!on; }
 const CONT_SHIPS = new Set(['ulcv', 'panamax', 'feeder']);
 const cellHash = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -4183,7 +4195,8 @@ function drawPrediction(g) {
   P.path.forEach((p, i) => { if (p.t > 0 && p.t % 10 === 0 && p.t % 30 !== 0) { const q = WX(p.x, p.y); g.fillCircle(q.x, q.y, px * 2.2); } });
   const alphas = { 30: [0.14, 1], 60: [0.10, 0.72], 90: [0.06, 0.48] };
   for (const m of P.marks) {
-    const [fa, sa] = LOOK.on ? [GHOST.fill, GHOST.alpha] : alphas[m.t];            // z nowym wyglądem wszystkie trzy kontury są jednakowo jasne, kolejność wynika z położenia na torze
+    const k = GHOST_FADE[m.t] != null ? GHOST_FADE[m.t] : 1;
+    const [fa, sa] = LOOK.on ? [GHOST.fill * k, GHOST.alpha * k] : alphas[m.t];     // with the new look the opacity falls with forecast time (30 s strongest, 90 s weakest)
     drawShipBody(g, ship, m.st, { color: pal.predict, fill: fa, alpha: sa, px, lw: LOOK.on ? GHOST.lw : 2, dash: LOOK.on ? GHOST.dash : null });
   }
   if (P.contact) {
@@ -6015,7 +6028,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, LOOK, GHOST, GHOST_VARIANTS, setGhost, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, LOOK, GHOST, GHOST_FADE, GHOST_VARIANTS, setGhost, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, pirRetry, SEA,

@@ -14,9 +14,9 @@ czerwoną obwódką kadłuba i białą nadbudówką na rufie oraz złote przeryw
 | Ładownia kontenerowców (ULCV, Panamax, Feeder) | jednolity szary prostokąt na pole | rzędy kolorowych kontenerów: 4 w poprzek, komórki długie na ok. 0,052 L, 12 % pól pustych, kolory z palety landingu; komórki poza obrysem dziobu są pomijane; z daleka (kadłub krótszy niż 24 px) wraca jednolite pole |
 | Inne ładownie (barka, kabotażowiec, pokład lotniskowca) | szare pola | bez zmian, ale na ciemnym kadłubie |
 | Nadbudówka | kolor z motywu z obrysem | biała `#eef3f4` z szarym pasem `#9fb3bb` na rufowej ćwiartce |
-| Kontury 30/60/90 s | pełna linia 2 px, krycie malało 1 / 0,72 / 0,48, wypełnienie 0,14 / 0,10 / 0,06 | linia przerywana 5 px kreska i 4 px przerwy, 1,6 px, krycie 0,85 i wypełnienie 0,10, wszystkie trzy jednakowe; kolor z motywu (`--predict`, w ciemnym `#f0b23c`) |
+| Kontury 30/60/90 s | pełna linia 2 px, krycie malało 1 / 0,72 / 0,48, wypełnienie 0,14 / 0,10 / 0,06 | linia przerywana 5 px kreska i 4 px przerwy, 1,6 px, krycie 0,85 i wypełnienie 0,10, wszystkie trzy jednakowe; kolor z motywu (`--predict`, w ciemnym `#f0b23c`). **Od 2026-12-12 w grze:** pełna cienka linia 1,1 px, krycie 0,30 / 0,19 / 0,11 (maleje z czasem), zob. `przezroczystosc-konturow.md` |
 | Tor prognozy | kreskowany 8 px / 6 px, krycie 0,55 | złote kropki co 9 px (promień 1,3 px), krycie 0,65; znaczniki co 10 s zostają jako nieco większe kropki |
-| Legenda prognozy (tabela 30/60/90 s) | ramka pełna, przezroczystość malała | ramka przerywana z lekkim złotym tłem, wszystkie trzy jednakowe |
+| Legenda prognozy (tabela 30/60/90 s) | ramka pełna, przezroczystość malała | ramka przerywana z lekkim złotym tłem, wszystkie trzy jednakowe (od 2026-12-12: ramka pełna 1 px, trzy malejące przezroczystości jak kontury) |
 
 Bez zmian: ślad na wodzie („pianka”), znacznik z daleka (celownik D, `docs/znacznik-statku.md`), wektory ruchu, lampy burtowe, ster, holowniki i ster dziobowy, kontur kontaktu (pełny, zielony lub czerwony, bo to ostrzeżenie), statki stojące, NPC (kadłuby), ilustracje z `art.mjs`, powtórka 3D.
 
@@ -55,7 +55,7 @@ Test w `look-ui.mjs` („kontenery a zoom”): dla ULCV, Panamaxa i Feedera ten 
 
 ## Testy
 
-`tests-e2e/look-ui.mjs` (28 sprawdzeń, piksele głównej mapy w ciemnym i jasnym motywie): kolor kadłuba, stonowana (nie czerwona) obwódka na obu burtach, biała nadbudówka i szary pas, kolorowe kontenery, trzy kontury, obrys 30 s przerywany (złoto na 30 do 88 % obrysu, pełna linia daje ok. 100 %), przerywana legenda bez malejącej przezroczystości,
+`tests-e2e/look-ui.mjs` (piksele głównej mapy w ciemnym i jasnym motywie): kolor kadłuba, stonowana (nie czerwona) obwódka na obu burtach, biała nadbudówka i szary pas, kolorowe kontenery, trzy kontury, obrys 30 s pełną linią (złoto na ponad 90 % obrysu; do 2026-12-12 przerywany), legenda z trzema malejącymi przezroczystościami,
 `setLook(false)` przywraca dawny wygląd, tankowiec ma obwódkę, ale nie ma kontenerów, brak błędów w konsoli. Poza tym zaliczone: `mark-ui` (celownik z daleka), `npc-ui` (ślady i NPC), `defaults-ui`, `assist-ui`, `replay-ui`, `tug-pull`, `headup-ui`, `vessels-ui`.
 
 ## Słabości

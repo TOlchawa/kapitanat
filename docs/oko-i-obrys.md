@@ -11,7 +11,7 @@ Czerwona obwódka z poprzedniej zmiany ([wyglad-z-landingu.md](wyglad-z-landingu
 | Ciemny (morze `#0b1a22`) | `#8aa3af`, jaśniejsza od kadłuba `#16303d` | `LOOK.edge` |
 | Jasny (morze `#d2e6ee`) | `#647f8c`, ciemniejsza od morza, jaśniejsza od kadłuba `#22333b` | `LOOK.edgeLight` |
 
-Kolor wybiera `drawShipBody` po `isDarkSea()`. Grubość bez zmian (`0,016·L` w pikselach, od 1,6 do 3,4 px). Kontur kontaktu (zielony lub czerwony) i kontury prognozy (złote, przerywane) zostały: czerwień pozostaje ostrzeżeniem o kolizji. Gdyby kolor był za blady, wystarczy zmienić dwie liczby w `LOOK`.
+Kolor wybiera `drawShipBody` po `isDarkSea()`. Grubość bez zmian (`0,016·L` w pikselach, od 1,6 do 3,4 px). Kontur kontaktu (zielony lub czerwony) i kontury prognozy (złote; od 2026-12-12 pełną cienką linią) zostały: czerwień pozostaje ostrzeżeniem o kolizji. Gdyby kolor był za blady, wystarczy zmienić dwie liczby w `LOOK`.
 
 | | Ciemny motyw | Jasny motyw |
 |---|---|---|

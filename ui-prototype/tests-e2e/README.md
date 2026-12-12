@@ -22,7 +22,8 @@ Mapa świata i porty:
 - `pilot-sweep.mjs <port> <statek>`: ten sam pilot z różnymi nastawami (do strojenia).
 - `world-ui.mjs`: kliknięcia w interfejsie mapy świata (lista, znacznik, karta, wybór statku, start scenariusza, `W`, `Esc`), motyw ciemny i telefon 390 px (zrzuty `c_world_*.png`).
 - `world-warn.mjs`: ostrzeżenie o zbyt dużym statku w karcie Nowego Jorku.
-- `route-fit.mjs [statki] [porty] [scenariusze] [assist]`: pilot skryptowy na torze (wejście do końca osi, przejście toru; piąty argument `assist` dodaje parę holowników sterowaną jak ster, dla statku ciężarowego `heavylift`, który bez holowników nie utrzymuje kursu przy wietrze); wyniki dla piętnastu statków składa `../world/make-fit.mjs` w `world/real/fit.json` (logi w `world/real/fit-logs/`). Przebieg się kończy po 4800 s czasu symulacji; kuter jest tak wolny, że w kilku portach kończy limitem czasu bez kolizji, a to liczone jest jako przejście toru.
+- `lng-ui.mjs`: gazowce LNG (Moss i Q-Flex, 2026-12-12): wybór statku, wymiary, rysunek z kulami albo kopułami, misje z ładunkiem LNG i pominięte porty, okno odblokowania, powtórka 3D (komputer jasny i ciemny, telefon 390 px); zrzuty `lng-*.png`.
+- `route-fit.mjs [statki] [porty] [scenariusze] [assist]`: pilot skryptowy na torze (wejście do końca osi, przejście toru; piąty argument `assist` dodaje parę holowników sterowaną jak ster, dla statku ciężarowego `heavylift`, który bez holowników nie utrzymuje kursu przy wietrze); wyniki dla siedemnastu statków składa `../world/make-fit.mjs` w `world/real/fit.json` (logi w `world/real/fit-logs/`). Przebieg się kończy po 4800 s czasu symulacji; kuter jest tak wolny, że w kilku portach kończy limitem czasu bez kolizji, a to liczone jest jako przejście toru.
 
 Prestiż, kariera, ranking:
 

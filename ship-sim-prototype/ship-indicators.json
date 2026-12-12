@@ -199,6 +199,46 @@
   "L": 275,
   "B": 70
  },
+ "lngm.laden": {
+  "dispKt": 119.3454,
+  "stopKm": 2.6936,
+  "Tp": 1.25,
+  "advL": 2.88,
+  "tdL": 3.36,
+  "stopL": 9.3,
+  "L": 289.5,
+  "B": 49
+ },
+ "lngm.ballast": {
+  "dispKt": 91.1667,
+  "stopKm": 2.289,
+  "Tp": 1.22,
+  "advL": 2.85,
+  "tdL": 3.4,
+  "stopL": 7.9,
+  "L": 289.5,
+  "B": 49
+ },
+ "lngq.laden": {
+  "dispKt": 139.482,
+  "stopKm": 3.3085,
+  "Tp": 1.02,
+  "advL": 2.69,
+  "tdL": 3.05,
+  "stopL": 10.5,
+  "L": 315,
+  "B": 50
+ },
+ "lngq.ballast": {
+  "dispKt": 103.8366,
+  "stopKm": 2.7574,
+  "Tp": 1.02,
+  "advL": 2.67,
+  "tdL": 3.08,
+  "stopL": 8.8,
+  "L": 315,
+  "B": 50
+ },
  "ulcc.laden": {
   "dispKt": 551.571,
   "stopKm": 6.4615,

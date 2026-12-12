@@ -29,8 +29,8 @@ const portMap = new Map(ports.map((p) => [p.id, p]));
 // --- 1. drabina statków: sylwetki w skali (kadłub z kodu rysunku, długość z modelu gry) ---
 const SHIPS = [
   ['motorowka', 'Motorówka', 8.5], ['kuterek', 'Mały kuter rybacki', 12], ['holownik', 'Holownik portowy', 28], ['kuter', 'Duży kuter rybacki', 25],
-  ['barka', 'Barka rzeczna', 85], ['coaster', 'Kabotażowiec', 90], ['feeder', 'Feeder 1000 TEU', 150], ['pctc', 'Samochodowiec PCTC', 200], ['heavylift', 'Statek ciężarowy typu Vanguard', 275],
-  ['panamax', 'Kontenerowiec Panamax', 294], ['vlcc', 'Tankowiec VLCC', 330], ['carrier', 'Lotniskowiec', 333], ['carrierw', 'Lotniskowiec szerokokadłubowy', 333], ['ulcc', 'Supertankowiec ULCC', 380], ['ulcv', 'Kontenerowiec ULCV', 400],
+  ['barka', 'Barka rzeczna', 85], ['coaster', 'Kabotażowiec', 90], ['feeder', 'Feeder 1000 TEU', 150], ['pctc', 'Samochodowiec PCTC', 200], ['heavylift', 'Statek ciężarowy typu Vanguard', 275], ['lngm', 'Gazowiec LNG typu Moss', 290],
+  ['panamax', 'Kontenerowiec Panamax', 294], ['lngq', 'Gazowiec LNG typu Q-Flex', 315], ['vlcc', 'Tankowiec VLCC', 330], ['carrier', 'Lotniskowiec', 333], ['carrierw', 'Lotniskowiec szerokokadłubowy', 333], ['ulcc', 'Supertankowiec ULCC', 380], ['ulcv', 'Kontenerowiec ULCV', 400],
 ];
 const K_PX = 1.9;     // px na metr długości statku
 const ladder = SHIPS.map(([key, name, L]) => {

@@ -1567,6 +1567,8 @@ function decorFor(key, load) {
   if (key === 'heavylift') return [{ x0: 0.36, x1: 0.47, y0: 0.25, y1: 1.0, w: 1, kind: 'bridge' }, { x0: -0.47, x1: -0.38, y0: -1.0, y1: -0.76, w: 1, kind: 'bridge' }, { x0: -0.47, x1: -0.38, y0: 0.76, y1: 1.0, w: 1, kind: 'bridge' },
     { x0: 0.12, x1: 0.21, y0: -1.0, y1: -0.76, w: 1, kind: 'bridge' }, { x0: 0.12, x1: 0.21, y0: 0.76, y1: 1.0, w: 1, kind: 'bridge' },
     ...(load === 'laden' ? [{ x0: -0.30, x1: 0.28, w: 0.62, kind: 'cargo' }, { x0: -0.22, x1: 0.20, w: 0.03, kind: 'line' }] : [])];   // statek ciężarowy: sterówka na dziobie z prawej burty, cztery ruchome obudowy (kasztele) na rogach pokładu, załadowany wiezie platformę
+  if (key === 'lngm') return [...[-0.20, -0.04, 0.12, 0.28].map((c) => ({ x0: c - 0.069, x1: c + 0.069, w: 0.82, kind: 'sphere' })), { x0: -0.43, x1: -0.31, w: 0.8, kind: 'bridge' }, { x0: -0.27, x1: 0.35, w: 0.05, kind: 'line' }];   // gazowiec Moss: cztery kule o średnicy ok. 40 m (promień = 0,069 L = 0,82 połowy szerokości), nadbudówka na rufie, pomost i rurociągi wzdłuż osi
+  if (key === 'lngq') return [{ x0: -0.30, x1: 0.41, w: 0.74, kind: 'cargo' }, { x0: -0.31, x1: 0.41, w: 0.04, kind: 'line' }, ...[-0.20, -0.03, 0.14, 0.31].map((c) => ({ x0: c - 0.016, x1: c + 0.016, w: 0.2, kind: 'sphere' })), { x0: -0.44, x1: -0.33, w: 0.8, kind: 'bridge' }];   // gazowiec Q-Flex (membrana): płaski pokład zbiorników, rurociąg wzdłuż osi, cztery kopuły zbiorników (promień ok. 5 m), nadbudówka na rufie
   if (key === 'feeder') return [...rows(-0.22, 0.34, 4, 0.62), { x0: -0.36, x1: -0.27, w: 0.8, kind: 'bridge' }];
   if (key === 'ulcc') return [{ x0: -0.42, x1: -0.34, w: 0.8, kind: 'bridge' }, { x0: -0.31, x1: 0.42, w: 0.07, kind: 'line' }, { x0: -0.015, x1: 0.015, w: 0.7, kind: 'line' }, { x0: 0.22, x1: 0.24, w: 0.5, kind: 'line' }];
   if (key === 'ulcv') return [...rows(-0.44, -0.32, 2, 0.7), ...rows(-0.20, 0.40, 8, 0.7), { x0: -0.30, x1: -0.24, w: 0.6, kind: 'bridge' }, { x0: -0.14, x1: -0.07, w: 0.8, kind: 'bridge' }];
@@ -3652,6 +3654,7 @@ function readPal() {
 const bw = (s, bx, by) => { const c = Math.cos(s.psi), sn = Math.sin(s.psi); return { x: s.y + bx * sn + by * c, y: -(s.x + bx * c - by * sn) }; };
 const bodyPts = (s, poly) => poly.map((p) => bw(s, p[0], p[1]));
 const rectBody = (s, x0, x1, y0, y1) => [bw(s, x0, y0), bw(s, x1, y0), bw(s, x1, y1), bw(s, x0, y1)];
+const discBody = (s, xc, r, n = 24) => { const o = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; o.push(bw(s, xc + r * Math.cos(a), r * Math.sin(a))); } return o; };   // wielokąt foremny (koło) o środku na osi statku
 const WX = (north, east) => ({ x: east, y: -north });
 
 function fillRectN(g, x0, x1, y0, y1) { g.fillRect(y0, -x1, y1 - y0, x1 - x0); }
@@ -4080,6 +4083,10 @@ function drawShipBody(g, ship, s, ghost) {
         g.fillStyle(pal.bridge, 1); const p = rectBody(s, d.x0 * ship.L, d.x1 * ship.L, y0, y1); g.fillPoints(p, true, true);
         g.lineStyle(px * 1.2, pal.hulledge, 0.9); g.strokePoints(p, true, true);
       }
+    } else if (d.kind === 'sphere') {                 // kula Moss: koło o promieniu z ułamka L, ograniczone do szerokości kadłuba
+      const r = Math.min((d.x1 - d.x0) / 2 * ship.L, d.w * half), pts = discBody(s, (d.x0 + d.x1) / 2 * ship.L, r);
+      g.fillStyle(look ? LOOK.white : pal.bridge, look ? 0.95 : 0.9); g.fillPoints(pts, true, true);
+      g.lineStyle(px * 1.2, look ? (isDarkSea() ? LOOK.edge : LOOK.edgeLight) : pal.hulledge, 0.9); g.strokePoints(pts, true, true);
     } else if (conts) {
       ci += drawContainers(g, ship, s, d, ci);
     } else {

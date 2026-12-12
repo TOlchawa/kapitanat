@@ -94,7 +94,7 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
 
   // 4. drabina statków
   const lad = await page.$$eval('#ladder figure.ship', (f) => f.map((x) => ({ name: x.querySelector('b').textContent, m: parseFloat(x.querySelector('span').textContent.replace(',', '.')), w: parseFloat(x.style.getPropertyValue('--w')) })));
-  ok(lad.length === 15, '15 statków w drabinie: ' + lad.map((x) => x.name).join(', ').slice(0, 90) + '…');
+  ok(lad.length === 17, '17 statków w drabinie: ' + lad.map((x) => x.name).join(', ').slice(0, 90) + '…');
   const mo = lad.find((x) => x.name === 'Motorówka'), ul = lad.find((x) => /ULCV/.test(x.name)), ve = lad.find((x) => /VLCC/.test(x.name));
   ok(Math.abs(ul.w / ul.m / (ve.w / ve.m) - 1) < 0.25 && ul.w > mo.w * 20, 'skala statków: ULCV ' + ul.w + ' px, motorówka ' + mo.w + ' px (długość 400 m i 8,5 m)');
   ok(lad.every((x) => x.m > 0 && x.w >= 14), 'każdy statek ma długość i szerokość rysunku');

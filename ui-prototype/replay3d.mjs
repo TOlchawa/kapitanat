@@ -14,6 +14,7 @@ export function shipDims(key, L, B, T, Tl) {
   let F = Math.max(0.9, (tank ? 0.026 : 0.03) * L, small ? 0.06 * L : 0);        // nadwodzie załadowanego statku
   let D = (Tl == null ? T : Tl) + F;                                              // wysokość boczna kadłuba
   if (key === 'carrier' || key === 'carrierw') { D = (Tl == null ? T : Tl) + 0.09 * L; }
+  if (key === 'lngm' || key === 'lngq') { D = 27; }                                                 // wysokość boczna z danych stoczni (gazowce Moss 289,5 m: 27 m); nadwodzie: 15,6 m załadowany, 17,5 m w balaście
   if (key === 'heavylift') { D = 15.5; }                                          // wysokość boczna z danych producenta (Vanguard: 15,5 m); nadwodzie wychodzi z zanurzenia (4,6 m załadowany, 8 m w balaście)
   F = Math.max(0.6, D - T);                                                       // w balaście kadłub wynurza się
   const cont = key === 'feeder' || key === 'panamax' || key === 'ulcv';
@@ -23,7 +24,7 @@ export function shipDims(key, L, B, T, Tl) {
     contH: Math.max(3, Math.min(22, 0.04 * L)),
     hatchH: Math.max(0.7, Math.min(2.2, 0.012 * L)),
     blockH: Math.max(4, Math.min(24, 0.1 * L)),                                   // PCTC: pudełko garażu
-    mode: key === 'pctc' ? 'block' : key === 'carrier' || key === 'carrierw' ? 'deck' : key === 'heavylift' ? 'rig' : cont ? 'cont' : tank ? 'tank' : 'hatch',
+    mode: key === 'pctc' ? 'block' : key === 'carrier' || key === 'carrierw' ? 'deck' : key === 'heavylift' ? 'rig' : key === 'lngm' ? 'sphere' : cont ? 'cont' : tank ? 'tank' : 'hatch',
   };
 }
 
@@ -96,6 +97,9 @@ export function buildShipGeo(THREE, sp, P) {
       if (L > 30 && sp.key !== 'carrier' && sp.key !== 'carrierw') box(x0 + (x1 - x0) * 0.15, x1 - (x1 - x0) * 0.15, y0 * 0.7, y1 * 0.7, Math.max(0.8, h * 0.22), C(mix(P.bridge, '#000000', 0.18)), dm.F + h);   // sterówka nad nadbudówką
     } else if (d.kind === 'line') {
       const w = d.w * half * (d.w < 0.1 ? 0.25 : 1); box(x0, x1, -w, w, dm.mode === 'tank' ? 0.9 : 0.5, C(mix(deckC, '#000000', 0.25)));
+    } else if (d.kind === 'sphere') {                                  // kula zbiornika Moss: sfera osadzona w pokładzie (wystaje ok. 0,65 średnicy)
+      const r = Math.min((x1 - x0) / 2, d.w * half), g = new THREE.SphereGeometry(r, 20, 14);
+      g.translate(0, dm.F + 0.3 * r, -(x0 + x1) / 2); addGeo(THREE, A, g, C(mix(P.bridge, '#ffffff', 0.25))); g.dispose();
     } else if (dm.mode === 'cont') {                                    // rząd ładowni: trzy stosy kontenerów w poprzek, każdy innej wysokości i barwy
       const w = d.w * half, n = 3, sw = (2 * w) / n;
       for (let i = 0; i < n; i++) {

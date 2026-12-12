@@ -157,5 +157,19 @@ t('statek ciężarowy (Vanguard): tylko wyjścia z portu na pole instalacji, z �
   assert.ok(!ports.get('gdy').fit.includes('heavylift') && ports.get('rtm').fit.includes('heavylift'), 'wejście statku ciężarowego (z holownikami) odrzucone tylko w Gdyni');
 });
 
+t('gazowiec LNG typu Moss: zwykły statek morski z ładunkiem LNG w m³; pilot nie przeprowadził go przez 5 portów', () => {
+  const js = many(1e300, 600), lg = js.filter((j) => j.k === 'lngm');
+  assert.ok(lg.length > 20, 'gazowiec dostaje misje przy wysokim prestiżu (' + lg.length + ')');
+  assert.ok(lg.some((j) => j.type === 'dock') && lg.some((j) => j.type === 'exit') && lg.some((j) => j.type === 'transit'), 'wszystkie rodzaje manewrów');
+  for (const j of lg) { if (j.ld === 'laden') assert.ok(j.cargo && /LNG/.test(j.cargo.name) && j.cargo.unit === 'm³' && j.cargo.qty >= 115000 && j.cargo.qty <= 140000, j.key + ': ładunek ' + JSON.stringify(j.cargo)); else assert.strictEqual(j.cargo, null); }
+  for (const id of ['gdn', 'gdy', 'nyc', 'jea', 'cpt']) assert.ok(!ports.get(id).fit.includes('lngm'), id + ': pilot nie przeprowadził gazowca (poza misjami tego portu)');
+  assert.ok(lg.every((j) => !['gdn', 'gdy', 'nyc', 'jea', 'cpt'].includes(j.port)), 'misje gazowca tylko w portach, które przeszedł pilot');
+  const lq = js.filter((j) => j.k === 'lngq');
+  assert.ok(lq.length > 20, 'Q-Flex dostaje misje (' + lq.length + ')');
+  assert.ok(lq.some((j) => j.type === 'dock') && lq.some((j) => j.type === 'exit') && lq.some((j) => j.type === 'transit'), 'Q-Flex: wszystkie rodzaje manewrów');
+  for (const j of lq) if (j.ld === 'laden') assert.ok(j.cargo && /LNG/.test(j.cargo.name) && j.cargo.unit === 'm³' && j.cargo.qty >= 185000 && j.cargo.qty <= 210000, j.key + ': ładunek Q-Flex ' + JSON.stringify(j.cargo)); else assert.strictEqual(j.cargo, null);
+  for (const id of ['ham', 'nyc', 'jea']) assert.ok(!ports.get(id).fit.includes('lngq') && lq.every((j) => j.port !== id), id + ': pilot nie przeprowadził Q-Flexa');
+});
+
 function near(a, b, tol, msg) { assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' oczekiwano ' + b + ' ± ' + tol + ', jest ' + a); }
 console.log('\nGotowe: ' + n + ' testów misji przeszło.');

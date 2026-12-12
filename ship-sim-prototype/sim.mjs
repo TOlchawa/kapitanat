@@ -99,6 +99,25 @@ export const SHIPS = {
     },
     tug: { n: 3, bpT: 70 },
   },
+  // --- klasa dodana 2026-12-12 (gazowiec LNG typu Moss); kalibracja: calibrate5.mjs ---
+  lngm: {   // gazowiec LNG ze zbiornikami kulistymi typu Moss, ok. 147 tys. m³ (wzory: Energy Progress/Arctic Princess, 289,5 × 49 m, turbina parowa, jedna śruba). Cztery kule wystają ok. 26 m nad pokład, więc nawiewność jest duża (Moss ma większą niż statek membranowy)
+    name: 'Gazowiec LNG typu Moss 147 000 m³', L: 289.5, B: 49.0, prop: 'FPP', powerW: 33e6, vDesignKn: 19, etaD: 0.7,
+    rudderAreaRatio: 1 / 55, thrusterW: 1.8e6, thrusterX: 0.42, xWindFrac: -0.02,
+    loading: {
+      laden: { T: 11.4, Cb: 0.72, AL: 8300, AF: 1730 },
+      ballast: { T: 9.5, Cb: 0.66, AL: 9100, AF: 1900 },
+    },
+    tug: { n: 4, bpT: 60 },
+  },
+  lngq: {   // gazowiec LNG ze zbiornikami membranowymi typu Q-Flex, ok. 211 tys. m³ (315 × 50 m, dwie powolnoobrotowe maszyny MAN B&W 6S70ME-C po 18,66 MW, dwie śruby i dwa stery). Model ma jedną śrubę i jeden ster: dwie śruby i dwa stery zastępuje większa powierzchnia steru (1/45) i dobór kalibracji. Pokład niemal płaski, więc nawiewność dużo mniejsza niż u statku z kulami
+    name: 'Gazowiec LNG typu Q-Flex 211 000 m³', L: 315, B: 50.0, prop: 'FPP', powerW: 37.32e6, vDesignKn: 19.5, etaD: 0.7,
+    rudderAreaRatio: 1 / 45, thrusterW: 2.4e6, thrusterX: 0.42, xWindFrac: -0.04,
+    loading: {
+      laden: { T: 12.0, Cb: 0.72, AL: 5700, AF: 1450 },
+      ballast: { T: 9.6, Cb: 0.67, AL: 6500, AF: 1600 },
+    },
+    tug: { n: 4, bpT: 65 },
+  },
   ulcc: {
     name: 'Supertankowiec ULCC 440 000 dwt', L: 380, B: 68.0, prop: 'FPP', powerW: 36.8e6, vDesignKn: 16.5, etaD: 0.7,
     rudderAreaRatio: 1 / 75, thrusterW: 0, thrusterX: 0.42, xWindFrac: -0.08,

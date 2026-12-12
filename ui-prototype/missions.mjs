@@ -113,6 +113,8 @@ export const CARGO = {
   panamax: [{ n: 'kontenery', u: 'TEU', q: [2400, 4300], rate: 0.12 }],
   ulcv: [{ n: 'kontenery', u: 'TEU', q: [13000, 23000], rate: 0.1 }],
   vlcc: [{ n: 'ropa naftowa', u: 't', q: [200000, 300000], rate: 0.0025 }],
+  lngm: [{ n: 'skroplony gaz ziemny (LNG)', u: 'm³', q: [115000, 140000], rate: 0.005 }],   // 147 tys. m³ pojemności, napełnienie do ok. 98,5 %; stawka tak, żeby rejs płacił jak VLCC
+  lngq: [{ n: 'skroplony gaz ziemny (LNG)', u: 'm³', q: [185000, 210000], rate: 0.004 }],   // 211 tys. m³ pojemności, napełnienie do ok. 98,5 %
   ulcc: [{ n: 'ropa naftowa', u: 't', q: [320000, 420000], rate: 0.0025 }],
   carrier: [{ n: 'grupa lotnicza (przerzut)', u: 'samolotów', q: [40, 70], rate: 2 }],
   carrierw: [{ n: 'grupa lotnicza (przerzut)', u: 'samolotów', q: [50, 90], rate: 2 }],

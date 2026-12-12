@@ -1,4 +1,4 @@
-// Kalibracja nowych klas statków (carrierw, heavylift, kuter, kabotażowiec, panamax, lotniskowiec, ULCC, a potem motorówka, holownik, barka) tą samą metodą co calibrate4.mjs
+// Kalibracja nowych klas statków (lngm, lngq, carrierw, heavylift, kuter, kabotażowiec, panamax, lotniskowiec, ULCC, a potem motorówka, holownik, barka) tą samą metodą co calibrate4.mjs
 // (Nelder–Mead po kR, kH, kappa, kz do wskaźników docelowych), z dopisaniem wyników do calib_all.json bez ruszania wcześniejszych wpisów.
 // Użycie: node calibrate5.mjs [klasa ...]
 import { SHIPS, buildShip, step, openWater } from './sim.mjs';
@@ -12,6 +12,8 @@ const TARGET = {
   ulcc:    { tdL: 5.0, advL: 4.7, zz: 8, stopL: 17.0, eng: { tDown: 100, tHold: 35, tAstUp: 70, tUp: 160 } },
   carrierw: { tdL: 3.2, advL: 3.0, zz: 7, stopL: 7.5, eng: { tDown: 30, tHold: 10, tAstUp: 30, tUp: 40 } },
   heavylift: { tdL: 3.4, advL: 3.1, zz: 6, stopL: 8.0, eng: { tDown: 60, tHold: 20, tAstUp: 40, tUp: 100 } },
+  lngm: { tdL: 3.2, advL: 3.1, zz: 7, stopL: 9.3, eng: { tDown: 60, tHold: 20, tAstUp: 40, tUp: 110 } },   // gazowiec Moss: cele z danych 135 000 m³ (średnica taktyczna 0,50 Mm = 3,2 L; hamowanie 1,46 Mm = 9,3 L); zygzak szacunkowy
+  lngq: { tdL: 3.0, advL: 2.8, zz: 6, stopL: 10.5, eng: { tDown: 60, tHold: 20, tAstUp: 40, tUp: 110 } },   // gazowiec Q-Flex: dwie śruby i dwa stery skręcają ciaśniej niż jedna śruba; wszystkie cele szacunkowe (jak Panamax: powolnoobrotowa maszyna z nawrotem)
   motorowka: { tdL: 2.2, advL: 1.9, zz: 9, stopL: 3.0, eng: { tDown: 2, tHold: 0, tAstUp: 2, tUp: 2 } },
   kuterek:  { tdL: 2.4, advL: 2.2, zz: 6, stopL: 2.6, eng: { tDown: 4, tHold: 0, tAstUp: 4, tUp: 5 } },
   holownik: { tdL: 1.4, advL: 1.2, zz: 8, stopL: 2.2, eng: { tDown: 6, tHold: 0, tAstUp: 8, tUp: 8 } },

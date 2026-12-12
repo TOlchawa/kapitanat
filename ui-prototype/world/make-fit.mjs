@@ -6,7 +6,7 @@
 import fs from 'fs';
 const FILE = new URL('./real/fit.json', import.meta.url);
 const OLD = ['feeder', 'pctc', 'ulcv', 'vlcc'];
-const NEW = ['motorowka', 'kuterek', 'holownik', 'barka', 'kuter', 'coaster', 'panamax', 'carrier', 'ulcc', 'carrierw', 'heavylift'];   // dwa ostatnie: 2026-12-11; heavylift ma tylko log wejścia pilota z holownikami (tests-e2e/route-fit.mjs ... entry assist), bo pływa wyłącznie w zadaniach wyjścia
+const NEW = ['motorowka', 'kuterek', 'holownik', 'barka', 'kuter', 'coaster', 'panamax', 'carrier', 'ulcc', 'carrierw', 'heavylift', 'lngm', 'lngq'];   // dwa ostatnie: 2026-12-11; heavylift ma tylko log wejścia pilota z holownikami (tests-e2e/route-fit.mjs ... entry assist), bo pływa wyłącznie w zadaniach wyjścia
 const ALL = [...OLD, ...NEW];
 const prev = (() => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } })();
 const by = {};

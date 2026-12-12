@@ -10,9 +10,11 @@ const fakeShips = [
   { key: 'feeder', name: 'Feeder 1000 TEU', L: 150, B: 23, vKn: 18, stopKm: 1.2 },
   { key: 'ulcc', name: 'Supertankowiec ULCC 440 000 dwt', L: 380, B: 68, vKn: 16.5, stopKm: 9 },
   { key: 'carrierw', name: 'Lotniskowiec szerokokadłubowy (koncepcyjny)', L: 333, B: 52, vKn: 31, stopKm: 2.5 },
+  { key: 'lngq', name: 'Gazowiec LNG typu Q-Flex 211 000 m³', L: 315, B: 50, vKn: 19.5, stopKm: 3.3 },
+  { key: 'lngm', name: 'Gazowiec LNG typu Moss 147 000 m³', L: 289.5, B: 49, vKn: 19, stopKm: 2.7 },
   { key: 'heavylift', name: 'Statek ciężarowy z platformą (typ Vanguard)', L: 275, B: 70, vKn: 12, stopKm: 2.2, only: ['exit'] },
 ];
-const shipMin = { 'kuter.ballast': 0.02, 'kuter.laden': 0.28, 'coaster.ballast': 2.11, 'coaster.laden': 2.58, 'feeder.ballast': 3.12, 'feeder.laden': 3.46, 'ulcc.ballast': 6.01, 'ulcc.laden': 6.73, 'carrierw.ballast': 4.7, 'carrierw.laden': 4.9, 'heavylift.ballast': 5.17, 'heavylift.laden': 5.51 };
+const shipMin = { 'lngq.ballast': 4.9, 'lngq.laden': 5.1, 'lngm.ballast': 4.7, 'lngm.laden': 4.9, 'kuter.ballast': 0.02, 'kuter.laden': 0.28, 'coaster.ballast': 2.11, 'coaster.laden': 2.58, 'feeder.ballast': 3.12, 'feeder.laden': 3.46, 'ulcc.ballast': 6.01, 'ulcc.laden': 6.73, 'carrierw.ballast': 4.7, 'carrierw.laden': 4.9, 'heavylift.ballast': 5.17, 'heavylift.laden': 5.51 };
 const ports = [
   { id: 'alg', name: 'Algeciras', country: 'Hiszpania', note: 'Zatoka Algeciras: długi falochron. Kontury z OpenStreetMap.', types: ['dock', 'exit'] },
   { id: 'sin', name: 'Singapur (Pasir Panjang)', country: 'Singapur', note: 'Terminale na półwyspach.', types: ['dock', 'exit'] },
@@ -38,6 +40,13 @@ ok(cat.find((d) => d.id === 'load:coaster') && !cat.find((d) => d.id === 'load:n
 {
   const hl = cat.find((d) => d.id === 'ship:heavylift'), cw = cat.find((d) => d.id === 'ship:carrierw');
   ok(hl && cw, 'katalog ma oba nowe statki');
+  const lg = cat.find((d) => d.id === 'ship:lngm'); ok(lg, 'katalog ma gazowiec');
+  const bl = lg.body(st(1e300));
+  ok(/Moss/.test(bl.text) && /kule/.test(bl.text) && !/wyłącznie w zadaniach/.test(bl.text), 'gazowiec: własny opis (kule Moss), bez ograniczenia rodzajów zadań');
+  ok(bl.chips.includes('szerokość 49 m'), 'plakietka z szerokością gazowca');
+  const lq = cat.find((d) => d.id === 'ship:lngq'); ok(lq, 'katalog ma gazowiec Q-Flex');
+  const bq = lq.body(st(1e300));
+  ok(/Q-Flex/.test(bq.text) && /membranowe/.test(bq.text) && bq.chips.includes('szerokość 50 m') && !/kule/.test(bq.text.replace('z kulami','')), 'gazowiec Q-Flex: własny opis (membrana, dwie śruby), plakietka z szerokością');
   const bh = hl.body(st(1e300)), bc = cw.body(st(1e300));
   ok(/Vanguard/.test(bh.text) && /szerokokadłubowy/.test(bc.text), 'opisy własne, nie ogólny tekst o nowym statku');
   ok(/wyłącznie w zadaniach typu: wyjście z portu\./.test(bh.text), 'statek ciężarowy: zdanie „tylko wyjście z portu”: ' + bh.text.slice(-70));

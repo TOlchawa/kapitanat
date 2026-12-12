@@ -213,5 +213,11 @@ const P = (id) => ports.get(id);
   ok(!V.VOY.SHIPS.includes('heavylift') && !V.VOY.DEEP.includes('heavylift') && !cs.some((c) => c.k === 'heavylift'), 'statek ciężarowy (tylko wyjście z portu) nie występuje w rejsach, kanałach ani u piratów');
   ok(cs.some((c) => c.k === 'carrierw'), 'rejsy mają kandydatów z lotniskowcem szerokokadłubowym (' + cs.filter((c) => c.k === 'carrierw').length + ')');
 }
+{   // gazowiec LNG typu Moss: statek dalekomorski jak lotniskowiec (rejsy, kanały)
+  const cs = V.candidates(ctx);
+  ok(V.VOY.DEEP.includes('lngm') && V.VOY.SHIPS.includes('lngm'), 'gazowiec jest statkiem dalekomorskim i może pływać rejsami');
+  ok(cs.some((c) => c.k === 'lngm'), 'rejsy mają kandydatów z gazowcem (' + cs.filter((c) => c.k === 'lngm').length + ')');
+  ok(V.VOY.DEEP.includes('lngq') && V.VOY.SHIPS.includes('lngq') && cs.some((c) => c.k === 'lngq'), 'Q-Flex jest statkiem dalekomorskim i ma rejsy');
+}
 console.log(fails ? '\n' + fails + ' NIEUDANYCH' : '\nwszystkie testy przeszły');
 process.exit(fails ? 1 : 0);

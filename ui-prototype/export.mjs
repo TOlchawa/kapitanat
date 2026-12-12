@@ -194,7 +194,7 @@ export function clipFacts(R, rec, times) {
 // ---------- opis sceny po angielsku (prompt) ----------
 const SHIP_EN = {
   feeder: 'a feeder container ship', ulcv: 'an ultra-large container ship', panamax: 'a Panamax container ship', vlcc: 'a VLCC crude oil tanker', ulcc: 'an ultra-large crude carrier supertanker',
-  pctc: 'a car carrier (PCTC) with a tall boxy hull', carrier: 'a grey aircraft carrier', carrierw: 'a very wide grey aircraft carrier with a broad flight deck', heavylift: 'a huge flat-decked heavy-lift ship with its accommodation at the bow', coaster: 'a small coastal cargo ship', kuter: 'a steel fishing trawler', kuterek: 'a small wooden fishing boat',
+  pctc: 'a car carrier (PCTC) with a tall boxy hull', lngm: 'an LNG carrier with four large white spherical Moss tanks standing above the deck and the accommodation at the stern', lngq: 'a very large membrane-type LNG carrier (Q-Flex) with a long flat cargo deck, four small tank domes and the accommodation at the stern', carrier: 'a grey aircraft carrier', carrierw: 'a very wide grey aircraft carrier with a broad flight deck', heavylift: 'a huge flat-decked heavy-lift ship with its accommodation at the bow', coaster: 'a small coastal cargo ship', kuter: 'a steel fishing trawler', kuterek: 'a small wooden fishing boat',
   motorowka: 'a small motor boat', holownik: 'a harbour tug', barka: 'an inland cargo barge',
 };
 const CONT = new Set(['feeder', 'ulcv', 'panamax']), TANK = new Set(['vlcc', 'ulcc']);
@@ -203,6 +203,8 @@ function loadEN(key, loading) {
   if (CONT.has(key)) return laden ? 'fully loaded with tall stacks of colourful containers' : 'lightly loaded with a few container stacks, riding high';
   if (TANK.has(key)) return laden ? 'deeply laden with very low freeboard' : 'in ballast, riding high with the red underwater hull showing';
   if (key === 'pctc') return laden ? 'fully loaded' : 'lightly loaded, riding high';
+  if (key === 'lngq') return laden ? 'fully loaded, riding deep with a long flat deck' : 'in ballast, riding high with the red underwater hull showing';
+  if (key === 'lngm') return laden ? 'fully loaded, riding deep with the four white spheres towering above the deck' : 'in ballast, riding high with the red underwater hull showing';
   if (key === 'heavylift') return laden ? 'carrying a jack-up drilling rig on deck with four raised lattice legs' : 'with an empty flat deck, riding high';
   return '';
 }

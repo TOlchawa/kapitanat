@@ -205,6 +205,17 @@ t('lotniskowiec szerokokadłubowy i statek ciężarowy: miejsce na drabinie (pla
   near(S('carrierw', 'laden'), 4.87, 0.05, 'carrierw zał.'); near(S('heavylift', 'laden'), 5.18, 0.05, 'heavylift zał.'); near(S('heavylift', 'ballast'), 4.84, 0.05, 'heavylift bal.');
   assert.ok(SHIPS.carrierw.B > SHIPS.carrier.B + 10, 'kadłub szerszy o ponad 10 m'); assert.strictEqual(SHIPS.carrierw.L, SHIPS.carrier.L);
 });
+t('gazowiec LNG typu Moss: miejsce na drabinie (2026-12-12)', () => {
+  const ref = IND[P.REF_SHIP], S = (k, ld) => M.shipS(IND[k + '.' + ld], ref, P.SHIP_ADJ[k] || 0);
+  for (const ld of ['laden', 'ballast']) assert.ok(S('lngm', ld) > S('panamax', ld) && S('lngm', ld) < S('vlcc', ld), 'gazowiec między Panamaxem a VLCC (' + ld + ')');
+  near(S('lngm', 'laden'), 4.92, 0.05, 'lngm zał.'); near(S('lngm', 'ballast'), 4.70, 0.05, 'lngm bal.');
+  near(IND['lngm.laden'].stopKm, 2.7, 0.05, 'droga hamowania 1,46 Mm z danych 135 tys. m³ (2,70 km)'); near(IND['lngm.laden'].tdL, 3.36, 0.2, 'średnica taktyczna ok. 3,2–3,4 L');
+  assert.strictEqual(M.onlyTypes('lngm'), null, 'gazowiec bez ograniczeń rodzajów manewru');
+  for (const ld of ['laden', 'ballast']) assert.ok(S('lngq', ld) > S('lngm', ld) && S('lngq', ld) < S('vlcc', ld), 'Q-Flex (większy, cięższy) trudniejszy od gazowca Moss, łatwiejszy od VLCC (' + ld + ')');
+  near(S('lngq', 'laden'), 5.00, 0.05, 'lngq zał.'); near(S('lngq', 'ballast'), 4.77, 0.05, 'lngq bal.'); near(IND['lngq.laden'].tdL, 3.05, 0.2, 'średnica taktyczna Q-Flex ok. 3 L');
+  assert.ok(SHIPS.lngq.loading.laden.AL / SHIPS.lngq.L < 0.75 * SHIPS.lngm.loading.laden.AL / SHIPS.lngm.L, 'membrana: nawiewność na metr długości wyraźnie mniejsza niż u Mossa'); assert.strictEqual(M.onlyTypes('lngq'), null);
+  assert.ok(SHIPS.lngm.loading.laden.AL > SHIPS.panamax.loading.laden.AL && SHIPS.lngm.loading.laden.AL / SHIPS.lngm.L > SHIPS.panamax.loading.laden.AL / SHIPS.panamax.L, 'nawiewność na metr długości większa niż u Panamaxa (kule Moss)');
+});
 t('ONLY_TYPES: statek ciężarowy ma tylko wyjście z portu; pozostałe statki nie są ograniczone', () => {
   assert.deepStrictEqual(M.onlyTypes('heavylift'), ['exit']); assert.strictEqual(M.onlyTypes('carrier'), null); assert.strictEqual(M.onlyTypes('carrierw'), null);
   assert.ok(M.typeAllowed('heavylift', 'exit') && !M.typeAllowed('heavylift', 'dock') && !M.typeAllowed('heavylift', 'transit'));

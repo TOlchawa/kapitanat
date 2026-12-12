@@ -358,5 +358,53 @@
     "tAstUp": 40,
     "tUp": 100,
     "astern": 0.18
+  },
+  "lngm.laden": {
+    "kR": 1.154,
+    "kH": 2.689,
+    "cd": 1.2,
+    "kappa": 0,
+    "kz": 0.3,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 110,
+    "astern": 0.496
+  },
+  "lngm.ballast": {
+    "kR": 0.811,
+    "kH": 2.652,
+    "cd": 1.2,
+    "kappa": 0.003,
+    "kz": 0.299,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 110,
+    "astern": 0.496
+  },
+  "lngq.laden": {
+    "kR": 1.273,
+    "kH": 2.334,
+    "cd": 1.2,
+    "kappa": 0,
+    "kz": 0.3,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 110,
+    "astern": 0.393
+  },
+  "lngq.ballast": {
+    "kR": 0.853,
+    "kH": 2.378,
+    "cd": 1.2,
+    "kappa": 0,
+    "kz": 0.298,
+    "tDown": 60,
+    "tHold": 20,
+    "tAstUp": 40,
+    "tUp": 110,
+    "astern": 0.393
   }
 }

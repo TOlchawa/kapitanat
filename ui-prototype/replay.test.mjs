@@ -125,4 +125,11 @@ const mk = (t) => ({ t, x: 100, y: 5 * t, psi: Math.PI / 2, u: 5, v: 0, r: 0, ru
   ok(hl.mode === 'rig' && hb.mode === 'rig' && hl.D === 15.5 && hb.D === 15.5, 'statek ciężarowy: tryb „rig”, wysokość boczna 15,5 m (dane Vanguarda)');
   ok(Math.abs(hl.F - 4.56) < 0.01 && Math.abs(hb.F - 8) < 0.01, 'nadwodzie: 4,6 m załadowany, 8 m w balaście');
 }
+{   // gazowiec Moss: tryb „sphere” (cztery kule nad pokładem), wysokość boczna 27 m z danych stoczni, nadwodzie zależy od zanurzenia
+  const lg = shipDims('lngm', 289.5, 49, 11.4, 11.4), lb = shipDims('lngm', 289.5, 49, 9.5, 11.4);
+  ok(lg.mode === 'sphere' && lb.mode === 'sphere' && lg.D === 27 && lb.D === 27, 'gazowiec Moss: tryb „sphere”, wysokość boczna 27 m');
+  ok(Math.abs(lg.F - 15.6) < 0.01 && Math.abs(lb.F - 17.5) < 0.01, 'nadwodzie gazowca: 15,6 m załadowany, 17,5 m w balaście');
+  const qf = shipDims('lngq', 315, 50, 12, 12), qb = shipDims('lngq', 315, 50, 9.6, 12);
+  ok(qf.mode === 'hatch' && qf.D === 27 && Math.abs(qf.F - 15) < 0.01 && Math.abs(qb.F - 17.4) < 0.01, 'Q-Flex: płaski pokład (tryb ładowni), wysokość boczna 27 m, nadwodzie 15 m / 17,4 m');
+}
 console.log('replay.test.mjs: ' + n + ' sprawdzeń OK');

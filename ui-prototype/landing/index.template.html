@@ -170,6 +170,7 @@ html[lang=pl] .nonpl{display:none}
 .media.duo{gap:18px;align-items:stretch}
 .media.duo .frame{flex:1}
 .media.duo .frame img{height:100%}
+.frame .inset{position:absolute;right:3.5%;bottom:5%;width:min(34%,230px);height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:center;border:3px solid rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(0,0,0,.45)}   /* lornetka jako okrągła wstawka w rogu widoku 3D */
 .phone{width:min(250px,62vw);border-radius:34px;border:9px solid #0a1820;background:#0a1820;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1.5px #2a4452;overflow:hidden;position:relative}
 .phone img,.phone video{width:100%;height:auto;aspect-ratio:480/832;object-fit:cover;border-radius:24px;background:#0b3a4c}
 .phone::before{content:"";position:absolute;top:7px;left:50%;width:70px;height:8px;border-radius:6px;background:#0a1820;transform:translateX(-50%);z-index:2}
@@ -390,12 +391,13 @@ footer p{max-width:46em}
     <div class="show rv" id="show">
       <div class="tabs" role="tablist" aria-label="Możliwości gry" aria-orientation="vertical">
         <button class="tab" role="tab" id="t0" aria-controls="p0" aria-selected="true"><span class="n">01</span><span class="t">Mapa świata i misje</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1"><span class="n">02</span><span class="t">Widok z mostka</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1"><span class="n">03</span><span class="t">Telefon i dotyk</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1"><span class="n">04</span><span class="t">Holowniki i nabrzeże</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1"><span class="n">05</span><span class="t">Powtórka w 3D</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><span class="n">06</span><span class="t">Eksport do filmu</span><i class="bar"></i></button>
-        <button class="tab" role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1"><span class="n">07</span><span class="t">Prestiż i rangi</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1"><span class="n">02</span><span class="t">Dziób zawsze u góry</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1"><span class="n">03</span><span class="t">Widok 3D z mostka</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1"><span class="n">04</span><span class="t">Telefon i dotyk</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1"><span class="n">05</span><span class="t">Holowniki i nabrzeże</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><span class="n">06</span><span class="t">Powtórka w 3D</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1"><span class="n">07</span><span class="t">Eksport do filmu</span><i class="bar"></i></button>
+        <button class="tab" role="tab" id="t7" aria-controls="p7" aria-selected="false" tabindex="-1"><span class="n">08</span><span class="t">Prestiż i rangi</span><i class="bar"></i></button>
       </div>
       <div class="stage">
 
@@ -406,36 +408,42 @@ footer p{max-width:46em}
         </div>
 
         <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
-          <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/most.webp" width="1280" height="800" alt="Widok z mostka w Gdyni: statek dziobem do góry, kontury predykcji, minimapa, przyrządy i panel sterowania" loading="lazy" decoding="async"></div></div>
+          <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/most.webp" width="1280" height="800" alt="Mapa w Gdyni z widokiem dziobem do góry: kontury predykcji, minimapa, przyrządy i panel sterowania" loading="lazy" decoding="async"></div></div>
           <div class="copy"><div class="l"><h3>Dziób zawsze u góry</h3><p>Świat obraca się wokół statku, jak na prawdziwym mostku. Predykcja pokazuje, gdzie będzie statek za 30, 60 i 90 s, a minimapa, gdzie jest cel.</p></div>
             <ul><li>Półprzezroczyste kafelki można chować (T, Y, P, I)</li><li>Wiatr przy statku liczony z osłoną brzegu</li><li>Po porcie pływają statki, holowniki i kutry ze spienionym śladem</li></ul></div>
         </div>
 
         <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2">
+          <div class="media"><div class="frame"><img src="assets/mostek-3d.webp" width="1280" height="800" alt="Widok 3D z mostka: dziób statku do przewozu samochodów, kanał portowy, nabrzeża i statki przy kei" loading="lazy" decoding="async"><img class="inset" src="assets/lornetka.webp" width="420" height="420" alt="Widok przez lornetkę 7×: okrągłe pole z podziałką, a w nim nabrzeże z kontenerami i budynkami portu" loading="lazy" decoding="async"></div></div>
+          <div class="copy"><div class="l"><h3>Wyjrzyj z mostka</h3><p>Jeden przycisk (albo klawisz U) zamienia mapę na widok 3D z oka kapitana: dziób, brzeg i inne statki. Symulacja płynie dalej, a ster i maszyna zostają pod ręką.</p></div>
+            <ul><li>Kamera stoi tam, gdzie mostek danego statku: na rufie tankowca, na dziobie PCTC, z boku lotniskowca</li><li>Rozglądasz się przeciągnięciem myszą lub palcem, a podwójne dotknięcie wraca na dziób</li><li>Lornetka (Shift+U) przybliża od 3× do 12× i zamyka się sama, gdy grozi kontakt</li></ul></div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3">
           <div class="media"><div class="phone"><img src="assets/telefon.webp" width="540" height="981" alt="Gra na telefonie w pionie: sześć przycisków steru i maszyny oraz ster dziobowy i holowniki" loading="lazy" decoding="async" style="aspect-ratio:540/981"></div></div>
           <div class="copy"><div class="l"><h3>Ster pod kciukiem</h3><p>Na telefonie gra włącza tryb dotykowy: sześć półprzezroczystych przycisków steru i maszyny, a nad nimi ster dziobowy i holowniki.</p></div>
             <ul><li>Zoom dopasowany do małych statków, np. motorówki</li><li>Płynna nastawa obrotów, żeby dobijać z prędkością kilku dziesiątych węzła</li><li>Układ w pionie i w poziomie</li></ul></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3">
+        <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4">
           <div class="media duo"><div class="frame"><img src="assets/holownik-2d.webp" width="760" height="380" alt="Mapa 2D: statek przy nabrzeżu, dwa holowniki ciągną go na linach" loading="lazy" decoding="async" style="aspect-ratio:760/380"></div><div class="frame"><img src="assets/holownik-3d.webp" width="760" height="432" alt="Powtórka 3D: te same holowniki ciągnące statek od nabrzeża" loading="lazy" decoding="async" style="aspect-ratio:760/432"></div></div>
           <div class="copy"><div class="l"><h3>Dobicie bez uderzenia</h3><p>Holowniki pchają burtę, a przy nabrzeżu ciągną na linie. Przy dobijaniu liczy się prędkość i kąt względem limitów danego statku.</p></div>
             <ul><li>Odbijanie od kei przy wietrze dociskającym: szpring i odbijacze</li><li>Holowniki i ster dziobowy tracą skuteczność przy większej prędkości, jak naprawdę</li><li>Zasięg cumy zależy od statku i wiatru</li></ul></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4">
+        <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5">
           <div class="media"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="assets/powtorka.webp" width="1100" height="688" alt="Powtórka manewru w 3D: kamera nad statkiem płynącym kanałem portowym" loading="lazy" decoding="async" style="aspect-ratio:1100/688"></div></div>
           <div class="copy"><div class="l"><h3>Obejrzyj swój manewr z góry</h3><p>Po udanym manewrze gra odtwarza całą trasę w 3D. Kamera krąży nad statkiem, a Ty widzisz, gdzie zabrakło miejsca.</p></div>
             <ul><li>Trzy wyglądy: makieta, realistyczny i techniczny</li><li>Tempo od ×1 do ×30, obrót i zoom myszą lub palcami</li><li>Three.js ładuje się dopiero, gdy otworzysz powtórkę</li></ul></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5">
+        <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6">
           <div class="media"><div class="popup-media"><img src="assets/eksport.webp" width="512" height="647" alt="Okno eksportu do filmu: tempo, format, kamera, kadr i przycisk Utwórz paczkę ZIP" loading="lazy" decoding="async" style="aspect-ratio:512/647"></div></div>
           <div class="copy"><div class="l"><h3>Z powtórki robisz film</h3><p>Powtórkę można wyeksportować jako paczkę dla własnego modelu wideo: klip, mapę głębi, pierwszą klatkę i opis sceny. Gra liczy ruch, model go tylko maluje. <a class="more" href="#film">Zobacz film z takiej paczki ↓</a></p></div>
             <ul><li>Cały manewr w odcinkach (×10 albo ×30) ze skryptem do sklejania</li><li>Gra niczego nie wysyła do sieci: paczkę wgrywasz sam</li></ul></div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6">
+        <div class="panel" role="tabpanel" id="p7" aria-labelledby="t7">
           <div class="media"><div class="popup-media"><img src="assets/gratulacje.webp" width="580" height="640" alt="Okno gratulacji po odblokowaniu nowego statku: Kabotażowiec 3000 dwt" loading="lazy" decoding="async" style="aspect-ratio:580/640"></div></div>
           <div class="copy"><div class="l"><h3>Rangi, czystość, gratulacje</h3><p>12 rang od Kadeta do Admirała floty. Gdy odblokujesz statek, port albo rejs, gra pokaże okno z gratulacjami i rysunkiem.</p></div>
             <ul><li>Czystość manewru: czas, ruchy sterami, końcówka dobicia</li><li>Ranking lokalny, w tej przeglądarce</li><li>Rejsy: krótkie, dalekie, przez kanały i z piratami</li></ul></div>

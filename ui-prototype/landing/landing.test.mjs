@@ -81,16 +81,18 @@ const hdg = (page) => page.evaluate(() => parseInt(document.getElementById('hHdg
   await page.evaluate(() => document.getElementById('show').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500);
   const sel = () => page.$$eval('.tab', (t) => t.findIndex((x) => x.getAttribute('aria-selected') === 'true'));
   const on = () => page.$$eval('.panel', (p) => p.map((x, i) => (x.classList.contains('on') ? i : -1)).filter((i) => i >= 0));
-  ok((await $count(page, '.tab')) === 7 && (await $count(page, '.panel')) === 7, '7 zakładek i 7 paneli');
-  for (const i of [3, 6, 0]) { await page.click('#t' + i); await page.waitForTimeout(150); ok((await sel()) === i && JSON.stringify(await on()) === '[' + i + ']', 'kliknięcie zakładki ' + (i + 1) + ' pokazuje tylko jej panel'); }
+  ok((await $count(page, '.tab')) === 8 && (await $count(page, '.panel')) === 8, '8 zakładek i 8 paneli');
+  for (const i of [3, 7, 2, 0]) { await page.click('#t' + i); await page.waitForTimeout(150); ok((await sel()) === i && JSON.stringify(await on()) === '[' + i + ']', 'kliknięcie zakładki ' + (i + 1) + ' pokazuje tylko jej panel'); }
+  const p3d = await page.$$eval('#p2 img', (is) => is.map((i) => i.getAttribute('src')));
+  ok(JSON.stringify(p3d) === JSON.stringify(['assets/mostek-3d.webp', 'assets/lornetka.webp']) && /3D/.test(await page.$eval('#t2 .t', (e) => e.textContent)), 'zakładka 3: widok 3D z mostka (zrzut i lornetka)', JSON.stringify(p3d));
   await page.focus('#t0'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
   ok((await sel()) === 1 && (await page.evaluate(() => document.activeElement.id)) === 't1', 'strzałka w dół przesuwa zaznaczenie i fokus (klawiatura)');
-  await page.keyboard.press('End'); ok((await sel()) === 6, 'End przechodzi do ostatniej zakładki');
+  await page.keyboard.press('End'); ok((await sel()) === 7, 'End przechodzi do ostatniej zakładki');
   await page.click('#t0'); await page.mouse.move(5, 5); await page.evaluate(() => document.activeElement.blur()); await page.mouse.move(10, 10);
   const t0 = Date.now(); while ((await sel()) === 0 && Date.now() - t0 < 15000) await page.waitForTimeout(250);
   const dt = (Date.now() - t0) / 1000; ok((await sel()) === 1 && dt > 7 && dt < 12, 'pokaz przełącza się sam po ok. 9 s (zakładka 1 → 2), gdy jest w widoku i nikt go nie dotyka (po ' + dt.toFixed(1) + ' s)', 'zaznaczona: ' + (await sel()));
   const imgs = await page.$$eval('.panel img', (is) => is.map((i) => ({ alt: i.alt.length, src: i.getAttribute('src') })));
-  ok(imgs.length >= 8 && imgs.every((i) => i.alt > 15), 'obrazy w panelach mają opisy (alt): ' + imgs.length);
+  ok(imgs.length >= 10 && imgs.every((i) => i.alt > 15), 'obrazy w panelach mają opisy (alt): ' + imgs.length);
 
   // 4. drabina statków
   const lad = await page.$$eval('#ladder figure.ship', (f) => f.map((x) => ({ name: x.querySelector('b').textContent, m: parseFloat(x.querySelector('span').textContent.replace(',', '.')), w: parseFloat(x.style.getPropertyValue('--w')) })));

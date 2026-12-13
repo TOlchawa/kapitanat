@@ -6695,7 +6695,7 @@
   "en": "Bridge view",
   "fr": "Vue depuis la passerelle",
   "de": "Brückenansicht",
-  "u": "gl"
+  "u": "g"
  },
  "<b>Kliknij kompas</b> (albo <kbd>V</kbd>): statek stoi w środku wolnej części mapy i jest zawsze skierowany dziobem do góry ekranu, a świat się obraca wokół niego, tak jak widzisz go z mostka. Drugie kliknięcie wraca do północy u góry.": {
   "en": "<b>Click the compass</b> (or <kbd>V</kbd>): the ship stands in the middle of the free part of the map and always points its bow to the top of the screen, while the world rotates around it, just as you see it from the bridge. A second click returns to north up.",
@@ -8274,7 +8274,8 @@
   "en": "The bridge view in Gdynia: the ship bow up, prediction outlines, minimap, instruments and the control panel",
   "fr": "Vue depuis la passerelle à Gdynia : navire étrave en haut, contours de prévision, minicarte, instruments et panneau de commande",
   "de": "Die Brückenansicht in Gdynia: Schiff mit dem Bug nach oben, Vorhersagekonturen, Minikarte, Instrumente und Bedienfeld",
-  "u": "l"
+  "u": "",
+  "old": true
  },
  "Własna fizyka": {
   "en": "Custom physics",
@@ -9223,5 +9224,59 @@
   "fr": "Jumelles",
   "de": "Fernglas",
   "u": "g"
+ },
+ "Jeden przycisk (albo klawisz U) zamienia mapę na widok 3D z oka kapitana: dziób, brzeg i inne statki. Symulacja płynie dalej, a ster i maszyna zostają pod ręką.": {
+  "en": "One button (or the U key) swaps the map for a 3D view from the captain's eye: the bow, the shore and other ships. The simulation keeps running, and the rudder and engine stay within reach.",
+  "fr": "Un bouton (ou la touche U) remplace la carte par une vue 3D à hauteur des yeux du capitaine : l'étrave, la côte et les autres navires. La simulation continue, et la barre et la machine restent à portée de main.",
+  "de": "Ein Knopf (oder die Taste U) ersetzt die Karte durch eine 3D-Ansicht aus den Augen des Kapitäns: Bug, Ufer und andere Schiffe. Die Simulation läuft weiter, und Ruder und Maschine bleiben griffbereit.",
+  "u": "l"
+ },
+ "Kamera stoi tam, gdzie mostek danego statku: na rufie tankowca, na dziobie PCTC, z boku lotniskowca": {
+  "en": "The camera sits where the ship's bridge is: at the stern of a tanker, at the bow of a PCTC, on the side of an aircraft carrier",
+  "fr": "La caméra se place là où se trouve la passerelle du navire : à l'arrière d'un pétrolier, à l'avant d'un PCTC, sur le côté d'un porte-avions",
+  "de": "Die Kamera steht dort, wo die Brücke des jeweiligen Schiffes ist: am Heck eines Tankers, am Bug eines PCTC, seitlich bei einem Flugzeugträger",
+  "u": "l"
+ },
+ "Lornetka (Shift+U) przybliża od 3× do 12× i zamyka się sama, gdy grozi kontakt": {
+  "en": "Binoculars (Shift+U) zoom from 3× to 12× and close by themselves when contact is imminent",
+  "fr": "Les jumelles (Shift+U) grossissent de 3× à 12× et se referment d'elles-mêmes quand un contact est imminent",
+  "de": "Das Fernglas (Shift+U) vergrößert 3× bis 12× und schließt sich von selbst, wenn ein Kontakt droht",
+  "u": "l"
+ },
+ "Mapa w Gdyni z widokiem dziobem do góry: kontury predykcji, minimapa, przyrządy i panel sterowania": {
+  "en": "Map in Gdynia with the bow pointing up: prediction outlines, minimap, instruments and the control panel",
+  "fr": "Carte à Gdynia avec l'étrave vers le haut : contours de prévision, minicarte, instruments et panneau de commande",
+  "de": "Karte in Gdynia mit dem Bug nach oben: Vorhersagekonturen, Minikarte, Instrumente und Bedienfeld",
+  "u": "l"
+ },
+ "Rozglądasz się przeciągnięciem myszą lub palcem, a podwójne dotknięcie wraca na dziób": {
+  "en": "You look around by dragging with the mouse or a finger, and a double tap returns to the bow",
+  "fr": "Vous regardez autour de vous en faisant glisser la souris ou le doigt, et un double appui ramène vers l'étrave",
+  "de": "Du schaust dich um, indem du mit Maus oder Finger ziehst, und ein Doppeltippen führt zurück zum Bug",
+  "u": "l"
+ },
+ "Widok 3D z mostka": {
+  "en": "3D view from the bridge",
+  "fr": "Vue 3D depuis la passerelle",
+  "de": "3D-Blick von der Brücke",
+  "u": "l"
+ },
+ "Widok 3D z mostka: dziób statku do przewozu samochodów, kanał portowy, nabrzeża i statki przy kei": {
+  "en": "3D view from the bridge: the bow of a car carrier, a harbour channel, quays and ships alongside",
+  "fr": "Vue 3D depuis la passerelle : l'étrave d'un transporteur de véhicules, un chenal portuaire, des quais et des navires à quai",
+  "de": "3D-Blick von der Brücke: der Bug eines Autotransporters, eine Hafenfahrrinne, Kais und Schiffe am Liegeplatz",
+  "u": "l"
+ },
+ "Widok przez lornetkę 7×: okrągłe pole z podziałką, a w nim nabrzeże z kontenerami i budynkami portu": {
+  "en": "View through 7× binoculars: a round field with a scale, showing a quay with containers and port buildings",
+  "fr": "Vue dans des jumelles 7× : un champ rond gradué, où l'on voit un quai avec des conteneurs et des bâtiments portuaires",
+  "de": "Blick durch ein 7×-Fernglas: ein rundes Sichtfeld mit Skala, darin ein Kai mit Containern und Hafengebäuden",
+  "u": "l"
+ },
+ "Wyjrzyj z mostka": {
+  "en": "Look out from the bridge",
+  "fr": "Regardez depuis la passerelle",
+  "de": "Schau von der Brücke aus",
+  "u": "l"
  }
 }

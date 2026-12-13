@@ -20,6 +20,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 | [holowniki.md](holowniki.md) | Holowniki (2026-12-08): ukrywanie wygaszonych (przy ok. 5,8 kn i bez miejsca), ciągnięcie na linie zamiast pchania przy nabrzeżu (próg 33 m, powrót po 45 m, 85 % siły), obchodzenie statku, zapis i powtórka 3D, realia żeglugi, testy, słabości |
 | [dzwiek.md](dzwiek.md) | Dźwięk w grze (2026-12-11): silnik od obrotów śruby, fale i wiatr, mewy, holowniki, inne statki; tylko w tempie ×1; próbki CC0 z `ui-prototype/audio/` (źródła w `LICENCJE.md`), okno z suwakami, ograniczenia (nie odsłuchano) |
 | [eksport-do-filmu.md](eksport-do-filmu.md) | Eksport powtórki do filmu (2026-12-08): paczka ZIP dla modelu wideo (klip WebM, głębia, pierwsza klatka, prompt po angielsku, scene.json), także cały manewr w odcinkach ×10/×30 ze skryptem sklejania, opcje okna, jak użyć w ComfyUI i usługach w chmurze, jak to działa, testy, słabości, przykładowa paczka |
+| [widok-z-mostka.md](widok-z-mostka.md) | Widok 3D z mostka (plan, 2026-12-13): kamera pierwszoosobowa na statek i okolicę w tempie ×1, położenie mostka jako parametr 17 statków (rufa, dziób, wyspa z boku, wysokość oka, ślepy sektor SOLAS), warianty techniczne, układ na telefonie pionowo i poziomo oraz na komputerze, wydajność, etapy i szacunek |
 | [`../ui-prototype/README.md`](../ui-prototype/README.md) | Opis prototypu UI mostka: pliki, build, model prestiżu, misje, rejsy, testy |
 | [`../ui-prototype/tests-e2e/README.md`](../ui-prototype/tests-e2e/README.md) | Testy przeglądarkowe (Playwright) i ich uruchamianie |
 
@@ -31,6 +32,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 - Prestiż i ranking, projekt modelu: https://claude.ai/artifact/G1jGBrX5bHLNmpfrpEz1Sg
 - NPC i ślady na wodzie, slajdy z wariantami (wybór: A, pianka, średnio): https://claude.ai/artifact/8KjYmEzoNRLEW6f21sgBq2
 - Cztery znaczniki statku z daleka (strona porównawcza ze zrzutami): https://claude.ai/artifact/SYRzjYaRDmCsaaJ5UmQhQy
+- Plan widoku 3D z mostka (statki, rozglądanie, szkice układu, etapy): https://claude.ai/artifact/RZpiiPMPn4nauSV8wU3wVQ
 
 ## Zasada
 

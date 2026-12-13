@@ -22,7 +22,7 @@ Kolor wybiera `drawShipBody` po `isDarkSea()`. Grubość bez zmian (`0,016·L` w
 
 Przycisk oka (`#btnAll`, klawisz `I`, „sama mapa”) istniał, ale leżał jako pierwszy w kolumnie przycisków mapy, daleko od zoomu, więc łatwo go było nie zauważyć. Teraz jest w grupie zoomu (`#zoomctl`): trzy przyciski w rzędzie, **oko, +, −**, w prawym górnym rogu mapy. Stoi tam w pełnym interfejsie i w trybie samej mapy, więc jedno miejsce służy do schowania i do przywrócenia interfejsu. Gdy interfejs jest schowany, oko jest wciśnięte (kolor akcentu) i przekreślone (`.eyeoff`).
 
-Co chowa tryb „sama mapa”: pasek u góry, przyrządy, predykcję, kartę dobijania, minimapę i panel sterowania (od punktu 3 nie chowa już kompasu). Zostają: kompas, zoom, oko, kamera za statkiem, sterowanie dotykiem, cały port, skala.
+Co chowa tryb „sama mapa”: pasek u góry, przyrządy, predykcję, kartę dobijania, minimapę i panel sterowania (od punktu 3 nie chowa już kompasu). Zostają: kompas, zoom, oko, kamera za statkiem, sterowanie dotykiem, cały port, skala, a podczas ataku piratów zwarty przycisk armatek wodnych pod kompasem ([armatki-sama-mapa.md](armatki-sama-mapa.md)).
 
 | Komputer, pełny interfejs | Komputer, sama mapa |
 |---|---|

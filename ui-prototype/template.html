@@ -459,6 +459,25 @@ select option:disabled{color:var(--muted)}
   .pirbox .btn{grid-column:2;grid-row:2/span 3;width:auto;height:auto;min-height:48px;margin:0;padding:4px 6px;font-size:12px;line-height:1.2;white-space:normal}
   .pirbox .fc{display:none}
 }
+/* ---- piraci w trybie samej mapy: pełny kafelek siedzi w karcie dobijania, a ta jest tu ukryta, więc armatki mają zwarty przycisk pod kompasem ---- */
+.pirmini{display:none;left:max(8px,env(safe-area-inset-left,0px));top:calc(var(--cmp-b,var(--oy)) + 6px);width:54px;height:52px;padding:5px 6px 6px;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;color:var(--fg);font:inherit;background:var(--tile);-webkit-backdrop-filter:blur(8px) saturate(1.15);backdrop-filter:blur(8px) saturate(1.15);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.14);pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.pirmini[hidden]{display:none}
+:root[data-ui="min"] .pirmini:not([hidden]){display:flex}
+.pirmini .pm-ic{display:block;width:24px;height:24px;flex:none}
+.pirmini .pm-bar{display:block;flex:none;width:100%;height:5px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;box-sizing:border-box}
+.pirmini .pm-bar b{display:block;height:100%;width:0;background:var(--accent)}
+.pirmini .pm-bar.danger{background:color-mix(in srgb,var(--danger) 16%,var(--panel2))}   /* pusty pasek i tak mówi, co mierzy: czerwonawy to abordaż, niebieskawy to woda */
+.pirmini .pm-bar.water{background:color-mix(in srgb,#4aa3df 18%,var(--panel2))}
+.pirmini .pm-bar.danger b{background:var(--danger)}
+.pirmini .pm-bar.water b{background:#4aa3df}
+.pirmini .pm-n{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--danger);color:var(--bg);font:600 11px/19px var(--font-mono);text-align:center}
+.pirmini[data-tone="warn"]{border-color:var(--predict)}
+.pirmini[data-tone="bad"]{border-color:var(--danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 45%,transparent)}
+.pirmini[aria-pressed="true"]{background:#4aa3df;color:#fff;border-color:#4aa3df}
+.pirmini[aria-pressed="true"] .pm-bar{background:rgba(6,38,58,.5);border-color:rgba(255,255,255,.6)}   /* na niebieskim tle woda jest biała, żeby nie zniknęła */
+.pirmini[aria-pressed="true"] .pm-bar.water b{background:#fff}
+.pirmini[aria-pressed="true"] .pm-bar.danger b{background:#ff7a70}
+.pirmini:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* ---- rejsy (zadania złożone) ---- */
 .voy-h{margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .voy-h h3{margin:0 0 4px;font:600 16px var(--font-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -804,6 +823,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
         </svg>
         <div class="wt num" id="windTxt"><span id="windTxtV">cisza</span><span class="wdir" id="windTxtD"></span></div>
       </div>
+      <button type="button" class="ov pirmini" id="pirMini" hidden aria-pressed="false" data-tone="ok"><svg class="pm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5l6-6" stroke-width="3.6"/><path d="M11.5 9c2.6-2.8 5.6-4 9-3.8M12 11.4c3.4-1.2 6.6-1.2 9.5.2M11.5 13.6c3 .4 5.4 1.6 7.6 3.8"/><circle cx="20.6" cy="5.2" r=".9" fill="currentColor" stroke="none"/></svg><span class="pm-n num" id="pirMiniN"></span><i class="pm-bar danger"><b id="pirMiniBoard"></b></i><i class="pm-bar water"><b id="pirMiniWater"></b></i></button>
       <div class="ov minimap" id="minimap">
         <canvas id="mmCv" width="184" height="132" role="img" aria-label="Minimapa portu: statek, kontury predykcji i kadr głównej mapy. Dotknięcie przesuwa mapę."></canvas>
         <button class="btn mmx" id="mmClose" type="button" aria-label="Ukryj minimapę" title="Ukryj minimapę (O)">×</button>
@@ -2995,6 +3015,7 @@ function buildUI() {
 
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'g') pirCannon(false); });
+  pirHold($('#pirMini'));
   window.addEventListener('blur', () => pirCannon(false));
 }
 
@@ -3226,6 +3247,7 @@ function layoutTiles() {
   let side = 0;                                   // kolumna kompasu i przycisków mapy przy prawej krawędzi (poza pionowym telefonem, gdzie stoją po lewej)
   if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
   R.style.setProperty('--ctl-w', side + 'px');
+  const cmp = $('#compass'); R.style.setProperty('--cmp-b', min && cmp && cmp.offsetParent !== null ? Math.ceil(cmp.getBoundingClientRect().bottom) + 'px' : '0px');     // sama mapa: zwarty przycisk armatek stoi pod kompasem
   // przyciski dotykowe stoją przy dolnej krawędzi, więc wszystko, co jest u dołu (panel, predykcja, karta dobijania, skala, kamera), leży nad nimi
   // (wysokość bierzemy z samych bloków ster / maszyna, bez rzędów pomocy bocznej, które stoją nad maszyną po prawej)
   const pads = R.dataset.touch === 'on' && R.dataset.ended !== 'on' ? [...document.querySelectorAll('#touch .tpad')] : [];     // buttons are hidden while the result window is shown
@@ -5380,7 +5402,13 @@ function pirStep(dt) {
   if (r.captured) pirEnd(true);
   else if (r.gone >= P.sk.length || P.t >= VY.PIR.EVENT_T) pirEnd(false);
 }
-function pirCannon(on) { const P = app.pir; if (!P || P.done) return; P.cannon = !!on; const b = $('#pirCannon'); if (b) b.setAttribute('aria-pressed', String(!!on)); }
+function pirCannon(on) { const P = app.pir; if (!P || P.done) return; P.cannon = !!on; for (const q of ['#pirCannon', '#pirMini']) { const b = $(q); if (b) b.setAttribute('aria-pressed', String(!!on)); } }
+function pirHold(b) {                                       // przytrzymanie przycisku = strumienie wody (pełny kafelek i zwarty przycisk w trybie samej mapy)
+  const up = () => pirCannon(false);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* bez przechwytu */ } pirCannon(true); });
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());       // długie przytrzymanie na telefonie nie otwiera menu
+}
 function pirEnd(captured) {
   const P = app.pir; if (!P || P.done) return;
   P.done = true; P.cannon = false; setPaused(true);
@@ -5418,14 +5446,13 @@ function pirContinue() {                                   // statek wraca na ku
 // (przycisk musi przetrwać odświeżenia, bo trzyma się go palcem), potem odświeżają się tylko wartości.
 function pirTile() {                                       // wołane z updateHud: zwraca, czy kafelek jest potrzebny
   const box = $('#pirBox'); if (!box) return false;
-  const on = !!app.pir && !app.pir.done;
+  const on = !!app.pir && !app.pir.done, mini = $('#pirMini');
+  if (mini && mini.hidden === on) { mini.hidden = !on; if (!on) mini.setAttribute('aria-pressed', 'false'); }       // zwarty przycisk (tryb samej mapy) stoi, dopóki trwa zdarzenie
   if (box.hidden === on) box.hidden = !on;
   if (!on) { box._built = false; return false; }
   if (!box._built) {
     box.innerHTML = __('<h3 id="pirH"></h3><p class="verdict" id="pirV"></p><div class="pb danger"><span>Abordaż</span><i><b id="pirBoard"></b></i></div><div class="pb water"><span>Woda w armatkach</span><i><b id="pirWater"></b></i></div><button class="btn" id="pirCannon" type="button" aria-pressed="false" title="Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. {0} m od burty">Armatki wodne (G)</button><p class="fc" id="pirF"></p>', VY.PIR.CANNON_R);
-    const b = $('#pirCannon'), up = () => pirCannon(false);
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* bez przechwytu */ } pirCannon(true); });
-    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    pirHold($('#pirCannon'));
     box._built = true;
   }
   const P = app.pir, sk = P.sk, live = sk.filter((k) => k.state !== 'gone').length, along = P.stat ? P.stat.alongside : 0, maxP = Math.max(0, ...sk.map((k) => k.p));
@@ -5433,6 +5460,15 @@ function pirTile() {                                       // wołane z updateHu
   const v = $('#pirV'); v.textContent = __('Łodzie: {0} z {1}{2}', live, sk.length, along ? __(' · przy burcie: {0}', along) : ''); v.dataset.tone = maxP > 0.5 ? 'bad' : along ? 'warn' : 'ok';
   $('#pirBoard').style.width = Math.round(Math.min(1, maxP) * 100) + '%'; $('#pirWater').style.width = Math.round(Math.max(0, P.water / VY.PIR.CANNON_S) * 100) + '%';
   $('#pirF').textContent = __('Prędkość powyżej 19 kn albo skręt ≥ 0,7°/s zrzuca łódź od burty. Do końca: {0}.', fmtT(Math.max(0, VY.PIR.EVENT_T - P.t)));
+  if (mini && document.documentElement.dataset.ui === 'min') {            // te same wartości w zwartej postaci: liczba łodzi, abordaż, woda; ramka jak ocena w kafelku (ok, uwaga, groźnie)
+    const wp = Math.round(Math.max(0, P.water / VY.PIR.CANNON_S) * 100), bp = Math.round(Math.min(1, maxP) * 100), key = live + '|' + along + '|' + wp + '|' + bp;
+    $('#pirMiniN').textContent = live; $('#pirMiniBoard').style.width = bp + '%'; $('#pirMiniWater').style.width = wp + '%'; mini.dataset.tone = v.dataset.tone;
+    if (mini._k !== key) {
+      mini._k = key;
+      const line = [__('Armatki wodne (G)'), v.textContent, __('Woda w armatkach') + ' ' + wp + ' %', __('Abordaż') + ' ' + bp + ' %'].join(' · ');
+      mini.setAttribute('aria-label', line); mini.title = __('Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. {0} m od burty', VY.PIR.CANNON_R) + '\n' + line;
+    }
+  }
   return true;
 }
 

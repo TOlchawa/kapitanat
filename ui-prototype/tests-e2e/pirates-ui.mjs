@@ -206,5 +206,103 @@ for (const [T, w, h] of [['telefon 360×654', 360, 654], ['telefon poziom 704×2
   ok(e2.length === 0, T + ': brak błędów w konsoli', e2.join(' | '));
   await browser.close();
 }
+// Scena piratów od zera (poziom odblokowania, rejs z atakiem na ostatnim odcinku, „Do stanowisk”): wspólny start dla sekcji 10.
+async function pirScene(page) {
+  await page.waitForTimeout(600);
+  const lv = await K(page, () => window.__kap.voyLevels());
+  await K(page, (lv) => { const k = window.__kap; k.Career.d.prestige = k.M.threshold(lv.pirates) * 1.02; k.Career.save(); k.ensureBoard(); k.refreshLocks(); k.renderCareer(); }, lv);
+  await calm(page);
+  await K(page, () => {
+    const k = window.__kap; let v = null;
+    for (let i = 0; i < 200 && !v; i++) { k.rerollVoyages(); v = k.Career.d.voyages.find((x) => x.k === 'pctc' && x.stages.findIndex((s) => s.ev) === x.stages.length - 2); }
+    k.startVoyage(v); const V = k.Career.d.voy; V.i = V.v.stages.findIndex((x) => x.ev); V.roll[V.i] = 0.5; k.Career.save(); k.voyContinue();
+  });
+  await page.waitForTimeout(500);
+  await K(page, () => window.__kap.sailSkip()); await page.waitForTimeout(400);
+  await calm(page);
+  await page.click('#sailPirates'); await page.waitForTimeout(1500);
+  await calm(page); await page.waitForTimeout(300);
+}
+// ---------- 10. tryb samej mapy (oko, klawisz I): armatki zostają jako zwarty przycisk pod kompasem ----------
+// Pełny kafelek zdarzenia siedzi w karcie dobijania, a ta jest w tym trybie ukryta (razem z armatkami), więc przycisk stoi osobno: ikona armatki,
+// liczba łodzi, pasek abordażu i pasek wody. Przytrzymanie działa jak w kafelku i jak klawisz G.
+for (const [T, w, h, touch] of [['komputer 1440×900', 1440, 900, false], ['telefon 360×654', 360, 654, true], ['telefon poziom 704×285', 704, 285, true]]) {
+  const { browser, page, logs } = await open({ w, h, dsf: 1, scheme: 'light', world: true, unlock: false, ctxOptions: touch ? { hasTouch: true, isMobile: true } : {} });
+  await pirScene(page);
+  const st = () => K(page, () => {
+    const k = window.__kap, A = k.app, P = A.pir, m = document.querySelector('#pirMini'), cs = m && getComputedStyle(m), $ = (q) => document.querySelector(q);
+    const rect = (e) => { if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom } : null; };
+    return { ui: document.documentElement.dataset.ui || '', shown: !!m && cs.display !== 'none', hidden: !!m && m.hidden, rect: rect(m), pressed: m && m.getAttribute('aria-pressed'), cannon: P && P.cannon,
+      n: m && $('#pirMiniN').textContent, board: m && $('#pirMiniBoard').style.width, water: m && $('#pirMiniWater').style.width, tone: m && m.dataset.tone, title: m && m.title, label: m && m.getAttribute('aria-label'),
+      berthShown: rect($('#berth')) !== null, pirBoxShown: rect($('#pirBox')) !== null, compass: rect($('#compass')), zoom: rect($('#zoomctl')), mapctl: rect($('.mapctl')), scale: rect($('#scale')),
+      pads: [...document.querySelectorAll('#touch .tpad')].map(rect).filter(Boolean), tugs: rect($('#tugs')), vw: innerWidth, vh: innerHeight, scrollW: document.documentElement.scrollWidth,
+      live: P ? P.sk.filter((q) => q.state !== 'gone').length : -1, maxP: P ? Math.max(0, ...P.sk.map((q) => q.p)) : 0, waterS: P ? P.water : 0 };
+  });
+  // pełny interfejs: kafelek zdarzenia widać, zwarty przycisk jest schowany
+  let a = await st();
+  ok(a.ui !== 'min' && a.pirBoxShown && !a.shown && !a.hidden, T + ': pełny interfejs: kafelek zdarzenia widoczny, zwarty przycisk schowany', JSON.stringify({ ui: a.ui, box: a.pirBoxShown, shown: a.shown, hidden: a.hidden }));
+  // sama mapa
+  await page.click('#btnAll'); await page.waitForTimeout(900);
+  a = await st();
+  ok(a.ui === 'min' && !a.berthShown && !a.pirBoxShown, T + ': sama mapa: karta dobijania z kafelkiem zdarzenia jest ukryta', JSON.stringify({ ui: a.ui, berth: a.berthShown }));
+  ok(a.shown && !!a.rect, T + ': sama mapa: zwarty przycisk armatek jest widoczny');
+  const R = a.rect;
+  ok(R && R.w >= 44 && R.h >= 44 && R.w <= 64 && R.h <= 64, T + ': przycisk jest zwarty, ale do trafienia palcem (≥ 44 px, ≤ 64 px): ' + (R && Math.round(R.w) + '×' + Math.round(R.h)));
+  ok(R && R.x >= 0 && R.r <= a.vw && R.y >= 0 && R.b <= a.vh && a.scrollW <= a.vw, T + ': przycisk mieści się na ekranie, strona się nie przewija');
+  ok(R && a.compass && R.y >= a.compass.b - 1 && R.x < a.compass.r && R.r > a.compass.x, T + ': przycisk stoi pod kompasem w lewej kolumnie: ' + JSON.stringify({ kompas: a.compass && Math.round(a.compass.b), przycisk: R && Math.round(R.y) }));
+  const hit = (X, Y, q) => X >= q.x && X <= q.r && Y >= q.y && Y <= q.b;
+  const inter = (p, q) => Math.min(p.r, q.r) - Math.max(p.x, q.x) > 2 && Math.min(p.b, q.b) - Math.max(p.y, q.y) > 2;
+  const others = { zoom: a.zoom, mapctl: a.mapctl, scale: a.scale, tugs: a.tugs }; a.pads.forEach((q, i) => { others['pad' + i] = q; });
+  const clash = Object.keys(others).filter((k) => others[k] && R && inter(R, others[k]));
+  ok(clash.length === 0, T + ': przycisk nie nakłada się na zoom, przyciski mapy, skalę, przyciski dotykowe ani rzędy pomocy bocznej', clash.join(', '));
+  const sp = await K(page, () => { const K = window.__kap, v = K.view, dpr = Math.min(window.devicePixelRatio || 1, 2), s = K.app.s, map = document.querySelector('#map').getBoundingClientRect(); return [((s.y - v.cx) * v.zoom + map.width * dpr / 2 + v.ox) / dpr, ((-s.x - v.cy) * v.zoom + map.height * dpr / 2 + v.oy) / dpr]; });
+  ok(R && !hit(sp[0], sp[1], R) && sp[0] > 0 && sp[0] < a.vw && sp[1] > 0 && sp[1] < a.vh, T + ': statek widać i nie jest pod przyciskiem', JSON.stringify(sp.map(Math.round)));
+  ok(a.n === String(a.live) && a.n === '2' && /Armatki wodne/.test(a.label || '') && /Przytrzymaj/.test(a.title || '') && /Łodzie: 2 z 2/.test(a.label || ''), T + ': liczba łodzi i opis (tytuł, etykieta dla czytnika): ' + a.n + ' · ' + a.label);
+  ok(a.water === '100%' && a.board === '0%' && a.tone === 'ok', T + ': na starcie woda 100 %, abordaż 0 %, ocena „ok”', JSON.stringify([a.water, a.board, a.tone]));
+  // przytrzymanie myszą albo palcem: strumienie lecą, woda ubywa, pasek wody maleje; puszczenie wyłącza
+  const cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+  await K(page, () => { const k = window.__kap, A = k.app; A.paused = false; A.timeScale = 1; A.tel = 8; k.setTel(8); });
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  await K(page, () => { const k = window.__kap; for (let i = 0; i < 80; i++) k.advance(0.1); }); await page.waitForTimeout(300);
+  a = await st();
+  ok(a.cannon === true && a.pressed === 'true', T + ': przytrzymanie przycisku włącza armatki i pokazuje stan wciśnięty', JSON.stringify([a.cannon, a.pressed]));
+  ok(a.waterS < 150 - 5 && parseInt(a.water, 10) <= 97 && Math.abs(parseInt(a.water, 10) - Math.round(a.waterS / 150 * 100)) <= 1, T + ': woda ubywa, pasek zgodny ze stanem gry: ' + a.water + ' (' + a.waterS.toFixed(1) + ' s z 150)');
+  await page.mouse.up(); await page.waitForTimeout(150);
+  a = await st();
+  ok(a.cannon === false && a.pressed === 'false', T + ': puszczenie przycisku wyłącza armatki', JSON.stringify([a.cannon, a.pressed]));
+  // klawisz G działa także w trybie samej mapy i pokazuje to na przycisku
+  await page.keyboard.down('g'); await page.waitForTimeout(150); a = await st();
+  const gOn = a.cannon === true && a.pressed === 'true';
+  await page.keyboard.up('g'); await page.waitForTimeout(150); a = await st();
+  ok(gOn && a.cannon === false && a.pressed === 'false', T + ': klawisz G w trybie samej mapy włącza i wyłącza armatki, przycisk to pokazuje');
+  // statek stoi: łodzie wchodzą na pokład, przycisk robi się „groźny”, pasek abordażu rośnie
+  await K(page, () => { const k = window.__kap, A = k.app, P = A.pir; A.tel = 4; k.setTel(4); A.s.u = 0; for (let i = 0; i < 3000 && !P.done && !(Math.max(0, ...P.sk.map((q) => q.p)) > 0.55); i++) k.advance(0.1); });
+  await page.waitForTimeout(400); a = await st();
+  ok(a.maxP > 0.5 && a.tone === 'bad' && Math.abs(parseInt(a.board, 10) - Math.round(Math.min(1, a.maxP) * 100)) <= 1, T + ': abordaż rośnie: pasek zgodny ze stanem (' + a.board + ' przy ' + a.maxP.toFixed(2) + '), ocena „groźnie”', JSON.stringify([a.tone, a.board, a.maxP]));
+  ok(/Abordaż \d+ %/.test(a.label || '') && /Woda w armatkach \d+ %/.test(a.label || ''), T + ': opis przycisku podaje wodę i abordaż: ' + a.label);
+  await page.screenshot({ path: OUT + '/p_min_' + w + 'x' + h + '.png' });
+  // powrót do pełnego interfejsu klawiszem I: zwarty przycisk znika, kafelek wraca; ponownie sama mapa: przycisk wraca
+  await page.keyboard.press('i'); await page.waitForTimeout(500); a = await st();
+  ok(a.ui !== 'min' && a.pirBoxShown && !a.shown, T + ': klawisz I wraca do pełnego interfejsu: kafelek zdarzenia jest, zwarty przycisk schowany');
+  await page.keyboard.press('i'); await page.waitForTimeout(500); a = await st();
+  ok(a.ui === 'min' && a.shown && !a.pirBoxShown, T + ': klawisz I ponownie: sama mapa i zwarty przycisk');
+  // koniec zdarzenia: przycisk znika (nie stoi bez piratów), nic nie zostaje wciśnięte
+  await K(page, () => { const k = window.__kap; k.pirCannon(true); k.pirEnd(false); }); await page.waitForTimeout(500); a = await st();
+  ok(!a.shown && a.hidden && a.pressed === 'false', T + ': po zdarzeniu zwarty przycisk znika i nie zostaje wciśnięty', JSON.stringify([a.shown, a.hidden, a.pressed]));
+  const e3 = logs.filter((l) => (l.startsWith('error') || l.startsWith('PAGEERROR')) && !noise(l));
+  ok(e3.length === 0, T + ': brak błędów w konsoli', e3.join(' | '));
+  await browser.close();
+}
+// opis zwartego przycisku jest tłumaczony (tytuł i etykieta dla czytnika ekranu składają się z kluczy słownika)
+{
+  const { browser, page, logs } = await open({ w: 1440, h: 900, dsf: 1, scheme: 'light', world: true, unlock: false, ctxOptions: { locale: 'de-DE' } });
+  await pirScene(page);
+  await page.click('#btnAll'); await page.waitForTimeout(700);
+  const t = await K(page, () => { const m = document.querySelector('#pirMini'); return { shown: getComputedStyle(m).display !== 'none', label: m.getAttribute('aria-label'), title: m.title }; });
+  ok(t.shown && /Wasserwerfer \(G\)/.test(t.label) && /Wasser in den Werfern \d+ %/.test(t.label) && /Entern \d+ %/.test(t.label) && /Gedrückt halten/.test(t.title) && !/Armatki|Abordaż|Przytrzymaj/.test(t.label + t.title), 'niemiecki: opis zwartego przycisku jest przetłumaczony: ' + t.label);
+  const e4 = logs.filter((l) => (l.startsWith('error') || l.startsWith('PAGEERROR')) && !noise(l));
+  ok(e4.length === 0, 'niemiecki: brak błędów w konsoli', e4.join(' | '));
+  await browser.close();
+}
 console.log(bad ? '\nBŁĘDY: ' + bad : '\nWszystko zaliczone');
 process.exit(bad ? 1 : 0);

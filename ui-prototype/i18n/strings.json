@@ -9097,5 +9097,29 @@
   "fr": "Conduisez des navires vers les ports, hors des ports et à travers les canaux. 18 ports issus de vraies cartes, 17 navires, du vent, des remorqueurs, une rediffusion en 3D.",
   "de": "Führe Schiffe in Häfen hinein, aus Häfen heraus und durch Kanäle. 18 Häfen nach echten Karten, 17 Schiffe, Wind, Schlepper, 3D-Wiederholung.",
   "u": "l"
+ },
+ "Armatki wodne (G)": {
+  "en": "Water cannons (G)",
+  "fr": "Lances à eau (G)",
+  "de": "Wasserwerfer (G)",
+  "u": "g"
+ },
+ "Woda w armatkach": {
+  "en": "Water in the cannons",
+  "fr": "Eau dans les lances",
+  "de": "Wasser in den Werfern",
+  "u": "g"
+ },
+ "Abordaż": {
+  "en": "Boarding",
+  "fr": "Abordage",
+  "de": "Entern",
+  "u": "g"
+ },
+ "Przytrzymaj: strumienie wody (klawisz G). Zasięg ok. {0} m od burty": {
+  "en": "Hold: jets of water (key G). Range about {0} m from the side",
+  "fr": "Maintenir : jets d'eau (touche G). Portée d'environ {0} m depuis le bord",
+  "de": "Gedrückt halten: Wasserstrahlen (Taste G). Reichweite etwa {0} m von der Bordwand",
+  "u": "g"
  }
 }

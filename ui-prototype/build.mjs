@@ -1,6 +1,6 @@
 // Składa pojedynczy plik HTML: wstawia rdzeń symulatora (sim.mjs, bez zmian poza usunięciem słowa `export`),
 // kalibrację (calib_all.json), uproszczone lądy świata (world/world-land.json) i mapy portów (world/ports.json) w szablon interfejsu.
-// Dźwięk: moduł audio.mjs i próbki z folderu audio/ (base64). Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs), odblokowania z oknem gratulacji (unlocks.mjs) oraz powtórkę manewru (replay.mjs zapis, replay3d.mjs scena Three.js, export.mjs paczka do generowania filmu), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
+// Dźwięk: moduł audio.mjs i próbki z folderu audio/ (base64). Dodatkowo: model prestiżu (prestige.mjs), misje (missions.mjs), rejsy (voyages.mjs), ilustracje (art.mjs), odblokowania z oknem gratulacji (unlocks.mjs) oraz powtórkę manewru (replay.mjs zapis, replay3d.mjs scena Three.js, export.mjs paczka do generowania filmu), widok 3D z mostka (bridge.mjs), każdy owinięty w funkcję, żeby nie kolidował z nazwami rdzenia, wskaźniki statków (ship-indicators.json) i miary portów (world/difficulty.json).
 // Użycie: node build.mjs [sim.mjs] [calib_all.json] [wyjście.html] [world-land.json] [ports.json]
 import fs from 'fs';
 import { runtimeSource } from './i18n/dict.mjs';
@@ -34,7 +34,7 @@ const out = tpl.replace('/*@@I18N@@*/', () => runtimeSource('g')).replace('/*@@C
   .replace('/*@@UNLOCKS@@*/', () => wrapMod('./unlocks.mjs'))
   .replace('/*@@TUGS@@*/', () => wrapMod('./tugs.mjs'))
   .replace('/*@@AUDIO@@*/', () => wrapMod('./audio.mjs')).replace('/*@@SOUNDS@@*/', () => sounds())
-  .replace('/*@@REPLAY@@*/', () => wrapMod('./replay.mjs')).replace('/*@@REPLAY3D@@*/', () => wrapMod('./replay3d.mjs')).replace('/*@@EXPORT@@*/', () => wrapMod('./export.mjs'))
+  .replace('/*@@BRIDGE@@*/', () => wrapMod('./bridge.mjs')).replace('/*@@REPLAY@@*/', () => wrapMod('./replay.mjs')).replace('/*@@REPLAY3D@@*/', () => wrapMod('./replay3d.mjs')).replace('/*@@EXPORT@@*/', () => wrapMod('./export.mjs'))
   .replace('/*@@IND@@*/', () => json(new URL('../ship-sim-prototype/ship-indicators.json', dir).pathname)).replace('/*@@DIFF@@*/', () => json(new URL('./world/difficulty.json', dir).pathname)).replace('/*@@CALIB@@*/', () => json(calibPath))
   .replace('/*@@VESSELS@@*/', () => json(new URL('./world/vessels.json', dir).pathname)).replace('/*@@WORLD@@*/', () => json(worldPath)).replace('/*@@PORTS@@*/', () => json(portsPath));
 fs.writeFileSync(outPath, out);

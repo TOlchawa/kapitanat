@@ -9121,5 +9121,107 @@
   "fr": "Maintenir : jets d'eau (touche G). Portée d'environ {0} m depuis le bord",
   "de": "Gedrückt halten: Wasserstrahlen (Taste G). Reichweite etwa {0} m von der Bordwand",
   "u": "g"
+ },
+ "Wróć do mapy (U)": {
+  "en": "Back to the map (U)",
+  "fr": "Retour à la carte (U)",
+  "de": "Zurück zur Karte (U)",
+  "u": "g"
+ },
+ "Widok z mostka: zamienia mapę na widok z oka kapitana (U)": {
+  "en": "View from the bridge: replaces the map with the captain's view (U)",
+  "fr": "Vue depuis la passerelle : remplace la carte par la vue du capitaine (U)",
+  "de": "Blick von der Brücke: ersetzt die Karte durch die Sicht des Kapitäns (U)",
+  "u": "g"
+ },
+ "Widok z mostka jest niedostępny na morzu otwartym i przy piratach": {
+  "en": "The view from the bridge is not available on the open sea or during a pirate attack",
+  "fr": "La vue depuis la passerelle n’est pas disponible en haute mer ni pendant une attaque de pirates",
+  "de": "Der Blick von der Brücke ist auf offener See und bei Piratenangriffen nicht verfügbar",
+  "u": "g"
+ },
+ "Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i spróbuj ponownie.": {
+  "en": "Could not load the 3D library (Three.js from jsDelivr). Check your internet connection and try again.",
+  "fr": "Impossible de charger la bibliothèque 3D (Three.js depuis jsDelivr). Vérifiez votre connexion internet et réessayez.",
+  "de": "Die 3D-Bibliothek (Three.js von jsDelivr) konnte nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
+  "u": "g"
+ },
+ "Widok z mostka jest niedostępny na morzu otwartym i przy piratach.": {
+  "en": "The view from the bridge is not available on the open sea or during a pirate attack.",
+  "fr": "La vue depuis la passerelle n’est pas disponible en haute mer ni pendant une attaque de pirates.",
+  "de": "Der Blick von der Brücke ist auf offener See und bei Piratenangriffen nicht verfügbar.",
+  "u": "g"
+ },
+ "Lornetka wyłączona: statek zetknął się z przeszkodą.": {
+  "en": "Binoculars off: the ship has touched an obstacle.",
+  "fr": "Jumelles désactivées : le navire a touché un obstacle.",
+  "de": "Fernglas aus: Das Schiff hat ein Hindernis berührt.",
+  "u": "g"
+ },
+ "Lornetka wyłączona: zadanie zakończone.": {
+  "en": "Binoculars off: the task is finished.",
+  "fr": "Jumelles désactivées : la tâche est terminée.",
+  "de": "Fernglas aus: Die Aufgabe ist beendet.",
+  "u": "g"
+ },
+ "Lornetka wyłączona: prognoza pokazuje kontakt w ciągu 20 s.": {
+  "en": "Binoculars off: the forecast shows contact within 20 s.",
+  "fr": "Jumelles désactivées : la prévision annonce un contact dans les 20 s.",
+  "de": "Fernglas aus: Die Vorhersage zeigt einen Kontakt innerhalb von 20 s.",
+  "u": "g"
+ },
+ "kurs {0}° · {1} kn": {
+  "en": "heading {0}° · {1} kn",
+  "fr": "cap {0}° · {1} nds",
+  "de": "Kurs {0}° · {1} kn",
+  "u": "g"
+ },
+ "kurs {0}° · {1} kn · do celu {2}": {
+  "en": "heading {0}° · {1} kn · {2} to target",
+  "fr": "cap {0}° · {1} nds · objectif à {2}",
+  "de": "Kurs {0}° · {1} kn · Ziel in {2}",
+  "u": "g"
+ },
+ "Przeglądarka zwolniła kontekst WebGL. Wróć do mapy i otwórz widok z mostka ponownie.": {
+  "en": "The browser released the WebGL context. Go back to the map and open the bridge view again.",
+  "fr": "Le navigateur a libéré le contexte WebGL. Revenez à la carte et rouvrez la vue depuis la passerelle.",
+  "de": "Der Browser hat den WebGL-Kontext freigegeben. Gehe zurück zur Karte und öffne den Blick von der Brücke erneut.",
+  "u": "g"
+ },
+ "Widok z mostka: statek i okolica z oka kapitana. Przeciągnij, żeby się rozejrzeć.": {
+  "en": "View from the bridge: the ship and its surroundings from the captain's eye. Drag to look around.",
+  "fr": "Vue depuis la passerelle : le navire et ses abords vus par le capitaine. Faites glisser pour regarder autour.",
+  "de": "Blick von der Brücke: das Schiff und seine Umgebung aus Sicht des Kapitäns. Ziehe, um dich umzusehen.",
+  "u": "g"
+ },
+ "Wyjdź z lornetki (Esc)": {
+  "en": "Leave the binoculars (Esc)",
+  "fr": "Quitter les jumelles (Échap)",
+  "de": "Fernglas verlassen (Esc)",
+  "u": "g"
+ },
+ "Wyjdź z lornetki": {
+  "en": "Leave the binoculars",
+  "fr": "Quitter les jumelles",
+  "de": "Fernglas verlassen",
+  "u": "g"
+ },
+ "Widok z mostka albo mapa": {
+  "en": "View from the bridge or map",
+  "fr": "Vue depuis la passerelle ou carte",
+  "de": "Blick von der Brücke oder Karte",
+  "u": "g"
+ },
+ "Lornetka: zoom bez sterowania, tylko patrzenie (Shift+U)": {
+  "en": "Binoculars: zoom without controls, just looking (Shift+U)",
+  "fr": "Jumelles : zoom sans commandes, regarder seulement (Maj+U)",
+  "de": "Fernglas: Zoom ohne Steuerung, nur schauen (Umschalt+U)",
+  "u": "g"
+ },
+ "Lornetka": {
+  "en": "Binoculars",
+  "fr": "Jumelles",
+  "de": "Fernglas",
+  "u": "g"
  }
 }

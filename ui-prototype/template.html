@@ -616,6 +616,28 @@ select:disabled{opacity:.6;cursor:not-allowed}
 :root[data-ui="min"] .mapctl{top:calc(var(--oy) + 40px);left:auto;right:calc(var(--dock-r,0px) + 8px)}   /* sama mapa: zoom w rogu, pod nim przyciski mapy */
 :root[data-ui="min"] .compass{top:var(--oy);left:max(8px,env(safe-area-inset-left,0px));right:auto}   /* sama mapa: kompas (północ i wiatr) zostaje w lewym górnym rogu; stoi po przycisku widoku z mostka, więc nadal go przełącza */
 @media (max-height:520px){:root[data-ui="min"] .mapctl{top:calc(var(--oy) + 34px)}}
+/* ---- widok 3D z mostka (2026-12-13, docs/widok-z-mostka.md): zastępuje obszar mapy, kafelki (pasek, panel, przyciski dotykowe) zostają nad nim ---- */
+.bv{position:absolute;inset:0;z-index:2;background:var(--sea);touch-action:none;overflow:hidden;cursor:grab;-webkit-user-select:none;user-select:none}
+.bv:active{cursor:grabbing}
+.bv[hidden]{display:none}
+.bv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bv-info{position:absolute;bottom:calc(var(--touch-b,0px) + 10px);left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);padding:5px 12px;border-radius:8px;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:600 13px/1.25 var(--font-mono);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bv-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(88%,420px);margin:0;padding:10px 14px;border-radius:8px;background:var(--tile);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-align:center;font-size:13.5px;line-height:1.35;color:var(--fg);pointer-events:none}
+.bv-msg[data-tone="bad"]{color:var(--danger)}
+.bv-msg[data-tone="warn"]{background:var(--danger);color:#fff}
+.bv-bino{position:absolute;inset:0;pointer-events:none;--r:300px}
+.bv-bino[hidden]{display:none}
+.bv-mask{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 6px),#000 var(--r))}
+.bv-ret{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2);height:calc(var(--r) * 2);transform:translate(-50%,-50%);opacity:.85;filter:drop-shadow(0 0 1px rgba(255,255,255,.7))}
+.bv-zoom{position:absolute;left:50%;bottom:calc(50% - var(--r) + 10px);transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:600 14px/1.3 var(--font-mono)}
+.bv-x{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;cursor:pointer;pointer-events:auto}
+.mapctl .btn.bvonly{display:none}
+:root[data-bv="on"] .mapctl .btn:not(.bvk){display:none}
+:root[data-bv="on"] .mapctl .btn.bvonly{display:inline-flex}
+:root[data-bv="on"] #hud,:root[data-bv="on"] #pred,:root[data-bv="on"] #berth,:root[data-bv="on"] #compass,:root[data-bv="on"] #minimap,:root[data-bv="on"] #scale,:root[data-bv="on"] #zoomctl,:root[data-bv="on"] #pirMini,:root[data-bv="on"] .labels,:root[data-bv="on"] #tugs,:root[data-bv="on"] #secShip,:root[data-bv="on"] #secAssist,:root[data-bv="on"] #secWind,:root[data-bv="on"] .panel .why{display:none !important}
+:root[data-bino="on"] .hdr,:root[data-bino="on"] .panel,:root[data-bino="on"] .touch,:root[data-bino="on"] .mapctl,:root[data-bino="on"] #bvInfo{display:none !important}
+@media (prefers-reduced-motion:reduce){.bv-msg{transition:none}}
+
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* ---- okno gratulacji po odblokowaniu (sekcja 10c): rysunek statku, portu albo rangi, napis i plakietki ---- */
 #unlock{--gold:#e0a526;--gold-ink:color-mix(in srgb,var(--gold) 62%,var(--fg));position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 28%,rgba(12,52,78,.55),rgba(0,6,12,.78));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -783,6 +805,17 @@ select:disabled{opacity:.6;cursor:not-allowed}
   <div class="main">
     <section class="map" id="map" aria-label="Port widziany z góry, północ u góry">
       <div class="labels" id="labels"></div>
+      <div class="bv" id="bv" hidden>
+        <canvas id="bvCv" role="img" aria-label="Widok z mostka: statek i okolica z oka kapitana. Przeciągnij, żeby się rozejrzeć."></canvas>
+        <div class="bv-info num" id="bvInfo" aria-live="off"></div>
+        <p class="bv-msg" id="bvMsg" hidden role="status"></p>
+        <div class="bv-bino" id="bvBino" hidden>
+          <div class="bv-mask"></div>
+          <svg class="bv-ret" viewBox="-50 -50 100 100" aria-hidden="true"><g stroke="#000" stroke-width=".35" fill="none"><path d="M-46 0H-4M4 0H46M0 -46V-4M0 4V46"/><path d="M-30 -1.5V1.5M-20 -1.5V1.5M-10 -1.5V1.5M10 -1.5V1.5M20 -1.5V1.5M30 -1.5V1.5M-1.5 -30H1.5M-1.5 -20H1.5M-1.5 -10H1.5M-1.5 10H1.5M-1.5 20H1.5M-1.5 30H1.5"/></g></svg>
+          <span class="bv-zoom num" id="bvZoom" translate="no">7×</span>
+          <button type="button" class="bv-x" id="bvExit" aria-label="Wyjdź z lornetki" title="Wyjdź z lornetki (Esc)">✕</button>
+        </div>
+      </div>
       <dl class="ov hud" id="hud" aria-label="Przyrządy">
         <div><dt>Prędkość</dt><dd><span id="hSog">0,0</span> <small>kn</small> <span class="tag" id="hAst" hidden>WSTECZ</span></dd></div>
         <div><dt>Kurs</dt><dd><span id="hHdg">000</span><small>°</small></dd></div>
@@ -829,7 +862,9 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn mmx" id="mmClose" type="button" aria-label="Ukryj minimapę" title="Ukryj minimapę (O)">×</button>
       </div>
       <div class="ov mapctl">
-        <button class="btn" id="btnTop" aria-pressed="true" aria-label="Pasek u góry: pokaż lub ukryj" title="Pasek u góry (statek, scenariusz, czas): pokaż lub ukryj (T)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="5" rx="1.5"/><path d="M3 12.5h12M3 15.5h8"/></svg></button>
+        <button class="btn bvk" id="btnBridge" aria-pressed="false" aria-label="Widok z mostka albo mapa" title="Widok z mostka: zamienia mapę na widok z oka kapitana (U)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h13l-1.3 9H3.8z"/><path d="M2.5 9h13M9 4.5V9"/></svg></button>
+        <button class="btn bvk bvonly" id="btnBino" aria-pressed="false" aria-label="Lornetka" title="Lornetka: zoom bez sterowania, tylko patrzenie (Shift+U)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="13" cy="12" r="3"/><path d="M5 9V4h3v5M13 9V4h-3v5M8 6.5h2"/></svg></button>
+        <button class="btn bvk" id="btnTop" aria-pressed="true" aria-label="Pasek u góry: pokaż lub ukryj" title="Pasek u góry (statek, scenariusz, czas): pokaż lub ukryj (T)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="5" rx="1.5"/><path d="M3 12.5h12M3 15.5h8"/></svg></button>
         <button class="btn" id="btnHud" aria-pressed="true" aria-label="Przyrządy i predykcja: pokaż lub ukryj" title="Przyrządy (prędkość, kurs, zwrot) i tabela predykcji: pokaż lub ukryj (Y)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13a6.5 6.5 0 1 1 13 0"/><path d="M9 13l3-4.5"/><circle cx="9" cy="13" r="1"/></svg></button>
         <button class="btn" id="btnPanel" aria-pressed="false" aria-label="Panel sterowania: pełny, kompaktowy albo ukryty" title="Panel sterowania: pełny → kompaktowy → ukryty (P)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M11.5 3v12"/></svg></button>
         <button class="btn" id="btnMini" aria-pressed="true" aria-label="Minimapa: pokaż lub ukryj" title="Minimapa portu (statek, predykcja, kadr mapy): pokaż lub ukryj (O)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M5 12 L8 8 L10 10 L13 6"/><rect x="9.5" y="9.5" width="4.5" height="3.5" rx=".6" fill="currentColor" stroke="none"/></svg></button>
@@ -839,7 +874,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
         <button class="btn" id="btnTouch" aria-pressed="false" aria-label="Sterowanie dotykiem: przyciski nad mapą" title="Sterowanie dotykiem: półprzezroczyste przyciski steru i maszyny nad mapą (K)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2h4v5h5v4h-5v5H7v-5H2V7h5z"/></svg></button>
         <button class="btn" id="btnFit" aria-label="Cały port" title="Pokaż cały port (H)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
         <button class="btn" id="btnTheme" aria-pressed="false" aria-label="Motyw: jasny albo ciemny"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
-        <button class="btn" id="btnMute" aria-pressed="true" aria-label="Dźwięk: włącz albo wycisz" title="Dźwięk włączony. Kliknij, żeby wyciszyć (D)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.2h2.6L9 4.2v9.6l-3.4-3H3z"/><path class="sw" d="M11.6 6.6c1 .7 1.5 1.5 1.5 2.4s-.5 1.7-1.5 2.4M13.4 4.6c1.7 1.2 2.6 2.7 2.6 4.4s-.9 3.2-2.6 4.4"/><path class="sx" d="M11.5 6.5l4.5 5M16 6.5l-4.5 5"/></svg></button>
+        <button class="btn bvk" id="btnMute" aria-pressed="true" aria-label="Dźwięk: włącz albo wycisz" title="Dźwięk włączony. Kliknij, żeby wyciszyć (D)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.2h2.6L9 4.2v9.6l-3.4-3H3z"/><path class="sw" d="M11.6 6.6c1 .7 1.5 1.5 1.5 2.4s-.5 1.7-1.5 2.4M13.4 4.6c1.7 1.2 2.6 2.7 2.6 4.4s-.9 3.2-2.6 4.4"/><path class="sx" d="M11.5 6.5l4.5 5M16 6.5l-4.5 5"/></svg></button>
       </div>
       <div class="ov zoomctl" id="zoomctl" role="group" aria-label="Zoom mapy">
         <button class="btn" id="btnAll" aria-pressed="false" aria-label="Sama mapa: ukryj wszystkie kafelki" title="Sama mapa na cały ekran: ukryj wszystkie kafelki, drugie kliknięcie je przywraca (I)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9S4.5 3.5 9 3.5 16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/><circle cx="9" cy="9" r="2.3"/><path class="eyeoff" d="M2.5 15.5L15.5 2.5"/></svg></button>
@@ -918,7 +953,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <div class="readrow"><span>Zadany <b id="rudOrdTxt">0°</b></span><span>Rzeczywisty <b id="rudActTxt">0,0°</b></span></div>
         </section>
 
-        <section class="sec ctl">
+        <section class="sec ctl" id="secAssist">
           <h2>Pomoc boczna <small>nie obraca przy dużej prędkości</small></h2>
           <div class="force" id="fThr">
             <div class="force-h"><button type="button" class="icbtn" data-zero="thr" title="Ster dziobowy: kliknij, aby wyzerować" aria-label="Zeruj: ster dziobowy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5C15.5 6.5 16.5 10 16.5 14V21.5H7.5V14C7.5 10 8.5 6.5 12 2.5Z"/><path d="M2 9h20M5 6.5L2 9l3 2.5M19 6.5L22 9l-3 2.5" class="aa"/></svg></button><strong id="thrTitle">Ster dziobowy</strong><span class="num" id="thrTxt">0 %</span></div>
@@ -940,7 +975,7 @@ select:disabled{opacity:.6;cursor:not-allowed}
           <p class="note" id="tugEff"></p>
         </section>
 
-        <section class="sec">
+        <section class="sec" id="secWind">
           <h2>Wiatr <small>środowisko</small></h2>
           <div class="wind">
             <label for="windSpd"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h10.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.8 2.8 0 1 1-2.8 2.8M3 17.5h6"/></svg><span class="lt">Na morzu</span><span class="num" id="windSpdTxt"></span></label>
@@ -1273,6 +1308,7 @@ const VY = /*@@VOYAGES@@*/;   // rejsy (zadania złożone): etapy, trasy, kanał
 const ART = /*@@ART@@*/;       // ilustracje SVG: statki, porty, plakaty (art.mjs)
 const UL = /*@@UNLOCKS@@*/;   // odblokowania i okno gratulacji: katalog, kolejka, rangi (unlocks.mjs)
 const RP = /*@@REPLAY@@*/;       // powtórka manewru: zapis przebiegu i interpolacja (replay.mjs)
+const BVM = /*@@BRIDGE@@*/;     // widok 3D z mostka: czyste funkcje (bridge.mjs)
 const RP3 = /*@@REPLAY3D@@*/;     // powtórka manewru: scena 3D Three.js, ładowanego leniwie (replay3d.mjs)
 const EX = /*@@EXPORT@@*/;        // eksport powtórki do filmu: ZIP z klipem, głębią, opisem sceny (export.mjs)
 const TG = /*@@TUGS@@*/;          // holowniki: tryb pracy (pchanie, ciągnięcie na linie, brak miejsca), wygaszenie, stan wizualny (tugs.mjs)
@@ -1517,7 +1553,7 @@ const app = {
   follow: true, headUp: false,
   portId: 'cw', mission: null, missionDone: false, job: null, worldOpen: false, berthIdx: -1,
   lines: [], lineMsg: null, pir: null, sunk: new Set(),
-  rec: null, replayOpen: false,   // zapis przebiegu do powtórki 3D (replay.mjs) i znacznik otwartej nakładki
+  rec: null, replayOpen: false, bridgeOpen: false,   // zapis przebiegu do powtórki 3D (replay.mjs) i znacznik otwartej nakładki
   moorT0: null, moorQ: -1,      // początek nieprzerwanego podawania lin (czas symulacji) i ostatnia ćwiartka sekundy, w której je sprawdzono
 };
 const env = { depth: () => 1e4, banks: bankDist, current: () => [0, 0], wind: (x, y) => [app.windFrom, app.windSpd * windFactor(x, y)], ext: (s, ship) => extForces(s, ship) };
@@ -3198,14 +3234,14 @@ function initTouch() {
 
 const UI = { top: true, hud: true, min: false, mini: true };
 const PANEL_MODES = ['full', 'compact', 'hidden'];
-function setPanel(mode) {
+function setPanel(mode, save = true) {
   if (mode === true) mode = 'compact'; else if (mode === false) mode = 'full';          // zgodność ze starym wywołaniem
   if (!PANEL_MODES.includes(mode)) mode = 'full';
   document.documentElement.dataset.panel = mode;
   const b = $('#btnPanel');
   b.setAttribute('aria-pressed', String(mode !== 'hidden'));
   b.title = mode === 'full' ? __('Panel sterowania jest pełny: kliknij, żeby zwinąć do wersji kompaktowej (P)') : mode === 'compact' ? __('Panel sterowania jest kompaktowy: kliknij, żeby go ukryć (P)') : __('Panel sterowania jest ukryty: kliknij, żeby go pokazać (P)');
-  try { localStorage.setItem('kap.panel', mode); } catch (e) { /* bez zapamiętania */ }
+  if (save) { try { localStorage.setItem('kap.panel', mode); } catch (e) { /* bez zapamiętania */ } }
   layoutTiles();
 }
 const cyclePanel = () => setPanel(PANEL_MODES[(PANEL_MODES.indexOf(document.documentElement.dataset.panel) + 1) % PANEL_MODES.length]);
@@ -3245,7 +3281,7 @@ function layoutTiles() {
   const portrait = vw < 640, small = portrait || vh < 520;
   const hb = !min && R.dataset.top !== 'off' ? Math.ceil(hdr.getBoundingClientRect().bottom) : 0;
   R.style.setProperty('--hdr-h', hb + 'px');
-  const hud = $('#hud'), hv = !min && R.dataset.hud !== 'off' && hud, hudB = hv ? Math.ceil(hud.getBoundingClientRect().bottom) + 6 : hb + 8;
+  const hud = $('#hud'), hv = !min && R.dataset.hud !== 'off' && R.dataset.bv !== 'on' && hud, hudB = hv ? Math.ceil(hud.getBoundingClientRect().bottom) + 6 : hb + 8;
   R.style.setProperty('--hud-b', hudB + 'px');
   let side = 0;                                   // kolumna kompasu i przycisków mapy przy prawej krawędzi (poza pionowym telefonem, gdzie stoją po lewej)
   if (!portrait && !min) for (const e of [$('#compass'), $('.mapctl')]) if (e && e.offsetParent !== null) side = Math.max(side, Math.ceil(e.getBoundingClientRect().width) + 8);
@@ -3390,6 +3426,7 @@ function onKey(e) {
   if (Snd && !$('#sndDlg').hidden && e.key === 'Escape') { setSoundDlg(false); return; }
   if (Unlocks.isOpen()) { Unlocks.key(e); return; }
   if (RPL.open) { rpKey(e); return; }
+  if (BV.open && bvKey(e)) return;
   if (!$('#rank').hidden) { if (e.key === 'Escape') closeRank(); return; }
   if (app.worldOpen) { if (e.key === 'Escape') closeWorld(); return; }
   const t = e.target;
@@ -3421,6 +3458,7 @@ function onKey(e) {
   else if (k === 't') { UI.top = !UI.top; applyUi(); }
   else if (k === 'y') { UI.hud = !UI.hud; applyUi(); }
   else if (k === 'o') { UI.mini = !UI.mini; applyUi(); }
+  else if (k === 'u') bvToggle();
   else if (k === 'j') cycleTraffic();
   else if (k === 'l') toggleTrafficLook();
   else if (k === 'd') toggleSound();
@@ -4434,7 +4472,7 @@ function updateMinimap() {
 let hudAt = 0;
 function updateHud(now) {
   if (now - hudAt < 70) return; hudAt = now;
-  updateMinimap();
+  if (app.bridgeOpen) bvInfo(); else updateMinimap();
   const s = app.s, ship = app.ship;
   const sog = Math.hypot(s.u, s.v) / KN;
   const astern = s.u < -0.05;                           // ruch wstecz: składowa wzdłużna ujemna
@@ -4585,7 +4623,9 @@ function startPhaser() {
       advance(dt);
       const now = performance.now();
       if (app.contact) app.pred = null;               // po zetknięciu statek stoi, predykcja nie ma sensu
+      else if (app.bridgeOpen && !BV.bino) { /* widok z mostka: prognozy nie widać, więc jej nie liczymy (oszczędność na telefonie); w lornetce liczymy, bo od niej zależy samoczynne wyjście */ }
       else if (app.predDirty || now - app.predAt > 90) { app.pred = predict(); app.predDirty = false; app.predAt = now; }
+      if (app.bridgeOpen) { bvFrame(now); updateHud(now); return; }      // widok z mostka zastępuje mapę: nie rysujemy 2D
       if (view.fitShip) { fitShip(); view.fitShip = false; view.fitT = now; }
       else if (view.fitT && now - view.fitT < 900 && view.zoom === view.fitZoom && (freeSize()[0] !== view.fitFree[0] || freeSize()[1] !== view.fitFree[1])) fitShip();   // kafelki (karta dobijania, przyciski) układają się dopiero po pierwszej klatce: dopasuj kadr do ostatecznego wolnego obszaru, o ile gracz nie ruszył zoomu
       view.px = dpr / view.zoom;
@@ -5812,11 +5852,12 @@ function rpTug(i) {
 }
 const rpCmd = () => ({ tugBow: app.tugBow, tugStern: app.tugStern, thr: app.thr, tp: [rpTug(0), rpTug(1)] });
 function rpStart() {                                              // nowy zapis przy każdym załadowaniu scenariusza (też „Od nowa”)
-  if (!PORT || PORT.id === 'sea' || app.pir || !app.s) { app.rec = null; return; }
+  if (!PORT || PORT.id === 'sea' || app.pir || !app.s) { app.rec = null; bvOnScenario(); return; }
   const m = app.mission || {};
   app.rec = RP.newRec({ port: PORT.id, portName: PORT.name, scen: app.scen, shipKey: app.shipKey, loading: app.loading, shipName: SHIP_NAMES[app.shipKey], ship: app.ship,
     mission: { type: m.type, berth: m.berth != null ? m.berth : -1, gate: m.gate || null }, wind: [app.windFrom, app.windSpd] });
   RP.recSample(app.rec, app.s, rpCmd());
+  bvOnScenario();
 }
 function rpTick() {                                               // po każdym kroku fizyki; zapisuje tylko co 0,1 s czasu symulacji
   const r = app.rec; if (!r || r.done) return;
@@ -5860,6 +5901,7 @@ function loadThree() {                                            // leniwie, ra
 }
 async function openReplay() {
   const rec = app.rec; if (!rec || !rec.done || RPL.open) return;
+  if (BV.open) bvClose();                                           // dwa widoki 3D naraz to dwa konteksty WebGL: powtórka zamyka widok z mostka
   RPL.open = true; app.replayOpen = true; RPL.rec = rec; RPL.err = null;
   const root = $('#rp'); root.hidden = false; root.focus({ preventScroll: true });
   const m = rec.meta;
@@ -5876,15 +5918,23 @@ async function openReplay() {
     if (RPL.open) rpMsg(RPL.three ? __('Ta przeglądarka nie udostępnia WebGL, więc nie pokażę widoku 3D.') : __('Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i otwórz powtórkę ponownie.'), 'bad');
   }
 }
-function rpBuild(THREE) {
-  const rec = RPL.rec, m = rec.meta, P = preparePort(PORTS.find((q) => q.id === m.port) || PORTS[0]), ship = m.ship, root = $('#rp'), cv = rpFreshCanvas(), g = tugGroups(ship);
-  const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight;
-  RPL.ctl = RP3.createReplay3D(THREE, cv, {
+// Konfiguracja sceny 3D dla zapisu: port, statek gracza, jednostki ruchu, holowniki, misja i paleta. Wspólna dla powtórki (rpBuild) i widoku z mostka (bvBuild); `more` nadpisuje pola,
+// a `more.live` (zapis jeszcze powstaje) każe zbudować cały obszar danych portu zamiast drogi z zapisu.
+function rpSceneCfg(rec, w, h, more = {}) {
+  const m = rec.meta, P = preparePort(PORTS.find((q) => q.id === m.port) || PORTS[0]), ship = m.ship, g = tugGroups(ship);
+  const cfg = {
     R: RP, rec, port: P, kindAt: (n, e) => exactKind(P, n, e), KV: K_VESSEL,
     ship: { key: m.shipKey, L: ship.L, B: ship.B, T: ship.T, Tl: ship.spec.loading.laden.T, outline: ship.outline, decor: ship.decor },
     vesselSpec: rpVesselSpec, npcSpec: rpNpcSpec, tugSpec: rpTugSpec(), tugs: { nF: g.nF, nA: g.nA, hw: [tvHw(ship, 0), tvHw(ship, 1)], len: TG.TUG.LEN, spacing: TG.TUG.SPACING }, mission: m.mission,
     look: RPL.look, css: rpCss(), dark: rpDark(), dpr: Math.min(dpr, 2), w, h,
-  });
+  };
+  if (more.live && P.ext) cfg.bounds = P.ext;
+  return Object.assign(cfg, more);
+}
+function rpBuild(THREE) {
+  const rec = RPL.rec, root = $('#rp'), cv = rpFreshCanvas();
+  const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight;
+  RPL.ctl = RP3.createReplay3D(THREE, cv, rpSceneCfg(rec, w, h));
   RPL.ctl.setChase(RPL.chase); $('#rpChase').setAttribute('aria-pressed', String(RPL.chase));
   RPL.t = RP.recStart(rec); RPL.playing = true; RPL.dirty = true; RPL.last = performance.now(); rpMsg('');
   rpSyncPlay();
@@ -6156,6 +6206,192 @@ function initReplay() {
 }
 
 /* ============================================================
+   10e. WIDOK 3D Z MOSTKA (plan: docs/widok-z-mostka.md, czyste funkcje: bridge.mjs)
+   Przycisk w kolumnie przycisków mapy albo klawisz U zamienia mapę na widok z oka kapitana: ta sama scena Three.js co powtórka, kamera w sterówce statku gracza (jedno miejsce,
+   zależne od statku), dane z końca zapisu `app.rec`, który gra i tak prowadzi cały czas. Widok zajmuje obszar mapy; zostaje ster i obroty (przyciski dotykowe albo panel), jedna linia
+   odczytu, pauza, wyciszenie i lornetka. Lornetka (Shift+U) to zoom 3×–12× z maską; nie ma w niej sterowania, tylko rozglądanie i wyjście, a kończy się sama przy kontakcie.
+   Symulacja idzie dalej (`advance` stoi tylko przy powtórce 3D, więc widok nie ustawia `replayOpen`, tylko własne `bridgeOpen`); nie rysujemy mapy 2D i nie liczymy prognozy, której nie widać.
+   Widoku nie ma na morzu otwartym i przy piratach (tam gra nie prowadzi zapisu); wraca po załadowaniu portu.
+   ============================================================ */
+const BV = { open: false, bino: false, ctl: null, look: { yaw: 0, pitch: -6 }, zoom: BVM.BV.ZOOM.def, vfov: 70, eye: null, dirty: true, t: -1, last: 0, prev: null, ptr: new Map(), pd: 0, tapAt: 0, tapX: 0, tapY: 0, cvUsed: false, ro: null, tmr: 0, err: null, frames: 0 };
+const BV_PITCH0 = -6;                                                     // domyślnie patrzymy lekko w dół: widać dziób i pokład, horyzont w górnej połowie
+const bvAvailable = () => !!(app.rec && app.s && PORT && PORT.id !== 'sea' && !app.pir);
+const bvSmall = () => Math.min(window.innerWidth, window.innerHeight) < 600;
+const bvPhone = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) && bvSmall();
+const bvFov = () => (BV.bino ? BVM.binoFov(BV.vfov, BV.zoom) : BV.vfov);
+function bvMsg(txt, tone, ms) {
+  const m = $('#bvMsg'); clearTimeout(BV.tmr); m.hidden = !txt; if (txt) { m.textContent = txt; m.dataset.tone = tone || 'info'; }
+  if (txt && ms) BV.tmr = setTimeout(() => { m.hidden = true; }, ms);
+}
+function bvSync() {
+  const b = $('#btnBridge'); if (!b) return;
+  const av = bvAvailable();
+  b.disabled = !av && !BV.open;
+  b.setAttribute('aria-pressed', String(BV.open));
+  b.title = BV.open ? __('Wróć do mapy (U)') : av ? __('Widok z mostka: zamienia mapę na widok z oka kapitana (U)') : __('Widok z mostka jest niedostępny na morzu otwartym i przy piratach');
+  const bb = $('#btnBino'); if (bb) bb.setAttribute('aria-pressed', String(BV.bino));
+}
+function bvToggle() { if (BV.open) bvClose(); else bvOpen(); }
+async function bvOpen() {
+  if (BV.open || app.replayOpen || app.worldOpen || !app.s) return;
+  if (!bvAvailable()) { bvSync(); return; }
+  const R = document.documentElement;
+  BV.open = true; app.bridgeOpen = true; BV.err = null;
+  BV.prev = { panel: R.dataset.panel, touch: R.dataset.touch };
+  R.dataset.bv = 'on'; $('#bv').hidden = false;
+  if (bvPhone()) { if (R.dataset.touch !== 'on') setTouch(true, false); setPanel('hidden', false); }      // telefon: ster i obroty na przyciskach dotykowych, panel schowany
+  else if (R.dataset.panel === 'full') setPanel('compact', false);                                              // komputer: panel zwarty (sama maszyna i ster)
+  else layoutTiles();
+  if (scene && scene.sys && scene.sys.setVisible) scene.sys.setVisible(false);                                   // Phaser przestaje rysować, symulacja (update) idzie dalej
+  bvMsg(__('Ładuję widok 3D…')); bvSync(); bvInfo();
+  try { const THREE = await loadThree(); if (!BV.open) return; bvBuild(THREE); }
+  catch (err) {
+    BV.err = err; console.error(err);
+    if (BV.open) bvMsg(RPL.three ? __('Ta przeglądarka nie udostępnia WebGL, więc nie pokażę widoku 3D.') : __('Nie udało się wczytać biblioteki 3D (Three.js z jsDelivr). Sprawdź połączenie z internetem i spróbuj ponownie.'), 'bad');
+  }
+}
+function bvFreshCanvas() {                                                // po zamknięciu kontekst WebGL ginie, więc przy każdym otwarciu nowy canvas (jak w powtórce)
+  const old = $('#bvCv');
+  if (!BV.cvUsed) { BV.cvUsed = true; return old; }
+  const nu = old.cloneNode(false); old.replaceWith(nu); bvBindCanvas(nu); return nu;
+}
+function bvBuild(THREE) {
+  const r = app.rec; if (!r) { bvClose(); return; }
+  const root = $('#bv'), cv = bvFreshCanvas(), w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, m = r.meta, ship = m.ship;
+  const dm = RP3.shipDims(m.shipKey, ship.L, ship.B, ship.T, ship.spec.loading.laden.T);
+  BV.eye = BVM.eyeFor(m.shipKey, ship.L, ship.B, dm, ship.decor); BV.vfov = BVM.fovFor(w, h);
+  BV.ctl = RP3.createReplay3D(THREE, cv, rpSceneCfg(r, w, h, { live: true, look: 'maket', dpr: Math.min(dpr, bvPhone() ? 1.5 : 2), eye: { ...BV.eye, yaw: BV.look.yaw, pitch: BV.look.pitch, fov: bvFov() } }));
+  BV.dirty = true; BV.t = -1; BV.last = 0; bvMsg('');
+  bvMask(); bvInfo(); bvSync(); bvFrame(performance.now() + 1e6); BV.last = 0;      // pierwsza klatka od razu (sztuczny czas omija ogranicznik klatek)
+}
+function bvClose(msg) {
+  if (!BV.open) return;
+  const R = document.documentElement;
+  if (BV.bino) bvBino(false);
+  BV.open = false; app.bridgeOpen = false; BV.ptr.clear();
+  if (BV.ctl) { BV.ctl.dispose(); BV.ctl = null; }
+  delete R.dataset.bv; $('#bv').hidden = true; bvMsg('');
+  if (BV.prev) {                                                          // układ sprzed widoku (zapis w localStorage się nie zmienił)
+    if (BV.prev.touch !== R.dataset.touch) setTouch(BV.prev.touch === 'on', false);
+    if (BV.prev.panel !== R.dataset.panel) setPanel(BV.prev.panel, false); else layoutTiles();
+    BV.prev = null;
+  } else layoutTiles();
+  if (scene && scene.sys && scene.sys.setVisible) scene.sys.setVisible(true);
+  app.predDirty = true; view.snapNext = true;                             // mapa: świeża prognoza i kadr od razu przy statku
+  bvSync();
+  if (msg) showToastBv(msg);
+}
+function showToastBv(msg) { const b = $('#bump'); if (b) { b.textContent = msg; b.hidden = false; setTimeout(() => { if (b.textContent === msg) b.hidden = true; }, 4000); } }
+function bvOnScenario() {                                                 // nowy zapis (załadowanie scenariusza, port, „od nowa”): widok na żywo ma nowy zapis, port i statek
+  if (!BV.open) { bvSync(); return; }
+  if (!bvAvailable()) { bvClose(__('Widok z mostka jest niedostępny na morzu otwartym i przy piratach.')); return; }
+  if (!BV.ctl) { bvSync(); return; }                                      // jeszcze się ładuje: bvBuild weźmie nowy zapis
+  const THREE = RPL.three; if (BV.bino) bvBino(false);
+  BV.ctl.dispose(); BV.ctl = null; BV.look = { yaw: 0, pitch: BV_PITCH0 };
+  if (THREE) bvBuild(THREE); bvSync();
+}
+function bvResize() {
+  if (!BV.open || !BV.ctl) return;
+  const root = $('#bv'), w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+  BV.vfov = BVM.fovFor(w, h);
+  BV.ctl.resize(w, h, Math.min(dpr, bvPhone() ? 1.5 : 2)); BV.ctl.eyeView({ fov: bvFov() });
+  bvMask(); BV.dirty = true;
+}
+function bvMask() {                                                       // maska lornetki: okrąg o promieniu ok. 47 % krótszego boku
+  const root = $('#bv'), r = Math.round(Math.min(root.clientWidth, root.clientHeight) * 0.47);
+  $('#bvBino').style.setProperty('--r', r + 'px'); $('#bvZoom').textContent = f0.format(BV.zoom) + '×';
+}
+function bvLookTo(yaw, pitch) {
+  BV.look = { yaw: BVM.clampYaw(yaw), pitch: BVM.clampPitch(pitch) };
+  if (BV.ctl) BV.ctl.eyeView({ yaw: BV.look.yaw, pitch: BV.look.pitch, fov: bvFov() });
+  BV.dirty = true;
+}
+const bvCenter = () => bvLookTo(0, BV_PITCH0);
+function bvZoomTo(z) { BV.zoom = BVM.clampZoom(z); bvMask(); if (BV.ctl) BV.ctl.eyeView({ fov: bvFov() }); BV.dirty = true; }
+// czy lornetka wolno włączyć albo musi się teraz skończyć (kontakt, koniec zadania, prognoza kontaktu w ciągu 20 s)
+const bvAutoState = () => ({ contact: !!app.contact, done: !!(app.rec && app.rec.done), predT: app.pred && app.pred.contact ? app.pred.contact.t : null });
+const bvWhy = (w) => (w === 'contact' ? __('Lornetka wyłączona: statek zetknął się z przeszkodą.') : w === 'done' ? __('Lornetka wyłączona: zadanie zakończone.') : w === 'pred' ? __('Lornetka wyłączona: prognoza pokazuje kontakt w ciągu 20 s.') : '');
+function bvBino(on, why) {
+  if (!BV.open || BV.bino === on) return;
+  const R = document.documentElement;
+  if (on) { if (!BV.ctl || BVM.binoAutoExit({ ...bvAutoState(), predT: null })) return; }
+  BV.bino = on; R.dataset.bino = on ? 'on' : 'off'; if (!on) delete R.dataset.bino;
+  $('#bvBino').hidden = !on; BV.ptr.clear();
+  if (on) { BV.pitch0 = BV.look.pitch; if (BV.look.pitch < 0) bvLookTo(BV.look.yaw, 0); app.pred = null; app.predDirty = true; bvMask(); bvMsg(''); }       // lornetka patrzy na horyzont, nie w pokład                  // w lornetce liczymy prognozę od nowa (od niej zależy samoczynne wyjście)
+  else { app.predDirty = true; if (BV.pitch0 != null) bvLookTo(BV.look.yaw, BV.pitch0); BV.pitch0 = null; }
+  if (BV.ctl) BV.ctl.eyeView({ fov: bvFov() });
+  BV.dirty = true; bvSync(); layoutTiles();
+  if (!on && why && bvWhy(why)) bvMsg(bvWhy(why), 'warn', 4500);
+}
+const BV_STEP = 5;                                                        // krok klawiszy rozglądania [°]
+function bvKey(e) {
+  const a = BVM.keyAction(e.key, e.shiftKey, { open: BV.open, bino: BV.bino });
+  if (!a) { if (BV.bino && !(e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta')) { e.preventDefault(); return true; } return false; }   // w lornetce żadnego sterowania
+  const st = BV.bino ? bvFov() / 6 : BV_STEP;
+  if (a === 'swap') bvClose();
+  else if (a === 'bino') bvBino(true);
+  else if (a === 'exitBino') bvBino(false);
+  else if (a === 'zoomIn') bvZoomTo(BV.zoom * 1.25);
+  else if (a === 'zoomOut') bvZoomTo(BV.zoom / 1.25);
+  else if (a === 'lookL') bvLookTo(BV.look.yaw - st, BV.look.pitch);
+  else if (a === 'lookR') bvLookTo(BV.look.yaw + st, BV.look.pitch);
+  else if (a === 'lookU') bvLookTo(BV.look.yaw, BV.look.pitch + st);
+  else if (a === 'lookD') bvLookTo(BV.look.yaw, BV.look.pitch - st);
+  else if (a === 'center') bvCenter();
+  e.preventDefault(); return true;
+}
+// Jedna linia odczytu: kurs, prędkość i odległość do celu zadania (nabrzeże albo bramka); bez celu tylko kurs i prędkość.
+function bvInfo() {
+  const s = app.s, el = $('#bvInfo'); if (!s || !el || !PORT) return;
+  const hdg = String(Math.round(wrap360(s.psi / DEG)) % 360).padStart(3, '0'), sp = (s.u < -0.05 ? '−' : '') + f1.format(Math.hypot(s.u, s.v) / KN), ms = app.mission;
+  let d = null;
+  if (ms && ms.type === 'berth' && PORT.berths && PORT.berths[ms.berth]) { const b = PORT.berths[ms.berth]; d = Math.hypot((b.a[0] + b.b[0]) / 2 - s.x, (b.a[1] + b.b[1]) / 2 - s.y); }
+  else if (ms && ms.type === 'gate' && ms.gate) d = Math.hypot((ms.gate[0][0] + ms.gate[1][0]) / 2 - s.x, (ms.gate[0][1] + ms.gate[1][1]) / 2 - s.y);
+  el.textContent = d == null ? __('kurs {0}° · {1} kn', hdg, sp) : __('kurs {0}° · {1} kn · do celu {2}', hdg, sp, d >= 1000 ? f1.format(d / 1000) + ' km' : f0.format(d) + ' m');
+}
+// Klatka widoku: czas = koniec zapisu − 0,1 s; tempo ×1 i ×2 pełne (60 kl./s komputer, 30 telefon), powyżej ×2 przyspieszony obraz 20 kl./s; bez zmiany czasu i kamery nie rysujemy.
+function bvFrame(now) {
+  const c = BV.ctl, r = app.rec; if (!c || !r || app.worldOpen) return;
+  if (BV.bino) { const why = BVM.binoAutoExit(bvAutoState()); if (why) bvBino(false, why); }
+  const fps = app.timeScale > 2 ? 20 : bvPhone() ? 30 : 60;
+  if (now - BV.last < 1000 / fps - 3) return;
+  const t = BVM.liveTime(RP.recStart(r), RP.recEnd(r));
+  if (t === BV.t && !BV.dirty) return;
+  BV.last = now; BV.t = t; BV.dirty = false; BV.frames++;
+  c.setTime(t); c.render();
+}
+function bvPtrDist() { const p = [...BV.ptr.values()]; return p.length < 2 ? 0 : Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+function bvBindCanvas(cv) {
+  cv.addEventListener('pointerdown', (e) => {
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* bez przechwytu */ }
+    BV.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (BV.ptr.size === 2) BV.pd = bvPtrDist();
+    if (BV.ptr.size === 1) {                                              // podwójne dotknięcie wraca na dziób
+      const now = performance.now();
+      if (now - BV.tapAt < 320 && Math.hypot(e.clientX - BV.tapX, e.clientY - BV.tapY) < 28) { bvCenter(); BV.tapAt = 0; } else { BV.tapAt = now; BV.tapX = e.clientX; BV.tapY = e.clientY; }
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = BV.ptr.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (BV.ptr.size >= 2) { if (BV.bino) { const d = bvPtrDist(); if (BV.pd) bvZoomTo(BV.zoom * d / BV.pd); BV.pd = d; } return; }       // szczypanie zmienia zoom tylko w lornetce
+    const l = BVM.dragLook(BV.look, dx, dy, bvFov(), $('#bv').clientHeight || 1); bvLookTo(l.yaw, l.pitch);
+  });
+  const up = (e) => { BV.ptr.delete(e.pointerId); BV.pd = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); if (BV.bino) bvZoomTo(BV.zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  cv.addEventListener('dblclick', bvCenter);
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); bvMsg(__('Przeglądarka zwolniła kontekst WebGL. Wróć do mapy i otwórz widok z mostka ponownie.'), 'bad'); });
+}
+function initBridge() {
+  $('#btnBridge').onclick = bvToggle; $('#btnBino').onclick = () => bvBino(!BV.bino); $('#bvExit').onclick = () => bvBino(false);
+  bvBindCanvas($('#bvCv'));
+  if (window.ResizeObserver) { BV.ro = new ResizeObserver(() => bvResize()); BV.ro.observe($('#bv')); }
+  window.addEventListener('resize', bvResize);
+  bvSync();
+}
+
+/* ============================================================
    11. START
    ============================================================ */
 function boot() {
@@ -6163,7 +6399,7 @@ function boot() {
   Unlocks.register(VY.voyageUnlocks(VOY_CTX, VOY_MU0));     // okna gratulacji: rejsy krótkie, dalekie, kanały, piraci
   Unlocks.init(); Unlocks.check();
   buildUI();
-  initRank(); initReplay();
+  initRank(); initReplay(); initBridge();
   setPort('cw');
   loadScenario();
   if (touchAuto) { touchAuto = false; touchPanel(); }
@@ -6176,7 +6412,7 @@ function boot() {
     mapEl.appendChild(d); console.error(err);
   }
   openWorld('jobs');
-  window.__kap = { Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, setTheme, themeDark, LOOK, GHOST, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
+  window.__kap = { BV, BVM, bvOpen, bvClose, bvToggle, bvBino, bvInfo, bvAvailable, bvLookTo, bvZoomTo, Snd, SNDMOD, soundSnap, toggleSound, TG, tvOf, tvStep, tvSeed, tvHw, tvLand, setMark, setLook, drawContainers, setTheme, themeDark, LOOK, GHOST, updateHud, berthStatus, moorTick, MM, updateMinimap, setHeadUp, worldToCss, camCenter, viewRot, get cam() { return scene && scene.cameras.main; }, get dpr() { return dpr; }, setPort, startPort, openWorld, closeWorld, selectPort, PORTS, landKind, berthMetrics, activeBerth, get port() { return PORT; }, get world() { return world; }, app, predict, advance, step, getShip, makeCtl, detectContact, cloneState, loadScenario, setTel, setNu, stepTel, zoomBy, maxZoomCss, toggleTouch, setRudder, setSteerMode, steerProf, setThr, setTug, rewind, get view() { return view; }, TELE, env, DT,
     windFactor, windPress, reachEff, limOf, WIND, Career, CAT, SHIP_MIN, SHIP_LIST, KapServer, M, DIFF, IND, completeRun, shipOpen, manOpen, playable, openShips, openCount, openRank, renderCareer, refreshLocks, renderCard,
     J, ENTRIES, JOB_CTX, ensureBoard, rerollBoard, startJob, renderJobs, setSideTab, focusJob, jobValid, abandonJob,
     VY, ART, VOY_CTX, voyLevels, voyTierOpen, ensureVoyages, rerollVoyages, startVoyage, voyContinue, abandonVoyage, voyFail, voyStage, resetScene, voyStageJob, focusVoyage, sailSkip, sailArrive, renderSail, lanePts, startPirates, pirCannon, pirEnd, pirContinue, SEA,

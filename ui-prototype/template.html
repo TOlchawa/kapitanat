@@ -1753,7 +1753,7 @@ function berthHtml(m, P, name) {
 // próbę kończy dopiero uderzenie mocniejsze niż FENDER.soft albo inny brzeg niż nabrzeże (i zawsze przy zadaniu typu dobijanie).
 // Szpring to jednostronna sprężyna (lina) między kluczem na dziobie lub rufie a pachołkiem na nabrzeżu: ciągnie tylko wtedy, gdy jest naprężona,
 // ma tłumienie. Liny nie pękają (założenie gry); wytrzymałość służy tylko do pokazania obciążenia w procentach. Siły wchodzą do kroku fizyki przez env.ext (sim.mjs), więc predykcja liczy je tak samo jak gra.
-const FENDER = { omega: 1.2, zeta: 0.8, nRef: 8, mu: 0.3, soft: 0.4, maxPen: 1.2 };
+const FENDER = { omega: 1.2, zeta: 0.8, nRef: 8, mu: 0.3, soft: 0.4, maxPen: 1.2, tol: 1.0, cap: 3 };   // tol: do tylu metrów za linią kei odbijacz działa bez sprawdzania lądu (rozbieżność geometrii); cap: największe ściśnięcie liczone w sile [m]
 const LINE = { mblPerKg: 0.08 * 9.81, mblMax: 2.5e6, strain: 0.06, atWork: 0.3, zeta: 0.3, along: 0.5 };
 const lineMbl = (ship) => Math.min(LINE.mblMax, LINE.mblPerKg * ship.disp);
 // Najbliższe nabrzeże w zasięgu statku (indeks w PORT.qsegs albo −1); wynik trzyma stan i odświeża go co 0,5 s symulacji.
@@ -1779,9 +1779,12 @@ function fenderForces(s, ship, q, out) {
     if (d >= 0) continue;
     const t = (n - q.a[0]) * q.t[0] + (e - q.a[1]) * q.t[1];
     if (t < -1 || t > q.len + 1) continue;
+    // Płaszczyzna odcinka kei sięga dalej niż ląd: przy końcu kei albo rogu pirsu punkt kadłuba może leżeć setki metrów „za linią” w zwykłej wodzie. To nie jest kontakt
+    // (siła proporcjonalna do tej głębokości rzucała statkiem z prędkością ponad 100 m/s), więc poza tolerancją liczy się tylko punkt, który naprawdę leży w lądzie.
+    if (d < -FENDER.tol && !shoreKind(n, e)) continue;
     const ub = s.u - s.r * by, vb = s.v + s.r * bx, vN = ub * c - vb * sn, vE = ub * sn + vb * c;
     const vin = -(vN * q.w[0] + vE * q.w[1]), vt = vN * q.t[0] + vE * q.t[1];
-    const Fn = kp * (-d) + cp * Math.max(vin, 0), Ff = -FENDER.mu * Fn * Math.tanh(vt / 0.05);
+    const Fn = kp * Math.min(-d, FENDER.cap) + cp * Math.max(vin, 0), Ff = -FENDER.mu * Fn * Math.tanh(vt / 0.05);
     sum += Fn;
     if (out) out.push({ x: bx, y: by, fn: Fn * q.w[0] + Ff * q.t[0], fe: Fn * q.w[1] + Ff * q.t[1] });
   }

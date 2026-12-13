@@ -6,6 +6,7 @@ Repozytorium trzyma kod; opisy decyzji i analizy są tu i w artefaktach projektu
 
 | Dokument | Treść |
 |---|---|
+| [odbijacze-w-wodzie.md](odbijacze-w-wodzie.md) | Błąd odbijaczy (2026-12-13): siła od kei liczona dla punktów kadłuba w zwykłej wodzie za płaszczyzną odcinka kei (koniec pirsu, długi statek) rzucała statkiem z prędkością ponad 100 m/s; przyczyna, poprawka (`FENDER.tol`, `FENDER.cap`, sprawdzenie lądu), test `fender-ui.mjs` |
 | [znacznik-statku.md](znacznik-statku.md) | Znacznik statku przy dużym oddaleniu i neutralne wektory ruchu (2026-12-02): problem, zasady wspólne, cztery propozycje A–D z kodem i zrzutami, wybór D |
 | [npc-i-slady.md](npc-i-slady.md) | Ruch na wodzie (NPC) i ślady piany (2026-12-03; od 2026-12-09 stała populacja z celami i zderzenie z małą jednostką): zasady, silnik, widoczność śladu w pikselach, przełączniki J i L, wybrany wariant (A, pianka, średnio), odrzucone warianty z kodem i zrzutami, testy, słabości |
 | [wyglad-z-landingu.md](wyglad-z-landingu.md) | Wygląd statku gracza i konturów prognozy 30/60/90 s jak w animacji na stronie startowej (2026-12-11): stonowana obwódka (od 2026-12-12 nie czerwona), kontenery, biała nadbudówka, złote przerywane kontury, kropkowany tor (ślad na wodzie zostaje „pianką”); liczby, kod, zrzuty przed i po, testy, słabości |

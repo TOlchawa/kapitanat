@@ -164,6 +164,27 @@ for (const [name, w, h] of VIEWS) {
   const sv = await page.evaluate(() => window.__kap.cam && window.__kap.cam.scene && window.__kap.cam.scene.sys.settings.visible);
   ok(sv !== false, tag + ': Phaser znów rysuje mapę');
 
+  // ---- tryb samej mapy („oczko”): przełącznik widoku z mostka stoi obok oka, w górnym rzędzie
+  {
+    const rowB = () => page.evaluate(() => {
+      const r = (q) => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+      return { br: r('#btnBridgeEye'), eye: r('#btnAll'), zin: r('#btnZin'), zout: r('#btnZout'), col: r('#btnBridge'), ui: document.documentElement.dataset.ui || null, pressed: document.querySelector('#btnBridgeEye').getAttribute('aria-pressed'), colPressed: document.querySelector('#btnBridge').getAttribute('aria-pressed') };
+    });
+    let E = await rowB();
+    ok(!E.br && !!E.col && E.ui !== 'min', tag + ': przy pełnym interfejsie przełącznik stoi tylko w kolumnie mapy ' + JSON.stringify([!!E.br, !!E.col, E.ui]));
+    await page.click('#btnAll'); await page.waitForTimeout(500); E = await rowB();
+    ok(E.ui === 'min' && !!E.br && !E.col, tag + ': w trybie samej mapy przełącznik jest obok oka, a z kolumny mapy zniknął ' + JSON.stringify([E.ui, !!E.br, !!E.col]));
+    ok(!!E.br && !!E.eye && !!E.zin && !!E.zout && Math.abs(E.br.y - E.eye.y) < 1 && Math.abs(E.zin.y - E.eye.y) < 1 && Math.abs(E.zout.y - E.eye.y) < 1 && E.br.r <= E.eye.x + 1 && E.eye.x - E.br.r <= 12, tag + ': przełącznik, oko, + i − stoją w jednym rzędzie, przełącznik tuż przed okiem ' + JSON.stringify(E));
+    ok(!!E.br && E.br.w >= 28 && E.br.h >= 28 && E.br.x >= 0 && E.br.r <= w && E.br.y >= 0, tag + ': przełącznik obok oka ma co najmniej 28 × 28 px i mieści się w oknie');
+    await page.click('#btnBridgeEye'); await waitCtl(page); s = await st(page); E = await rowB();
+    ok(s.open && s.ctl && s.bv === 'on' && s.bridgeOpen, tag + ': przycisk obok oka otwiera widok z mostka');
+    ok(!E.br && !!E.col && E.colPressed === 'true' && E.ui === 'min', tag + ': w widoku zostaje przełącznik w kolumnie mapy (wciśnięty), a rząd oka jest ukryty ' + JSON.stringify([!!E.br, !!E.col, E.colPressed]));
+    await page.click('#btnBridge'); await page.waitForTimeout(400); s = await st(page); E = await rowB();
+    ok(!s.open && !s.bv && !!E.br && !E.col && E.ui === 'min' && E.pressed === 'false', tag + ': powrót do mapy zostawia tryb samej mapy i przełącznik obok oka (niewciśnięty)');
+    await page.click('#btnAll'); await page.waitForTimeout(400); E = await rowB();
+    ok(E.ui !== 'min' && !E.br && !!E.col, tag + ': wyjście z trybu samej mapy przywraca przełącznik do kolumny mapy');
+  }
+
   // ---- ponowne otwarcie (nowy canvas), nowy scenariusz przy otwartym widoku
   await key(page, 'u', 50); await waitCtl(page); s = await st(page); ok(s.open && s.ctl && s.frames > 2, tag + ': drugie otwarcie działa');
   const id1 = await page.evaluate(() => window.__kap.BV.ctl.renderer.domElement.__id = Math.random());

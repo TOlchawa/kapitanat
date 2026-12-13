@@ -3384,7 +3384,7 @@ function shipDims(key, L, B, T, Tl) {
   const small = L < 40, tank = key === 'vlcc' || key === 'ulcc' || key === 'tanker';
   let F = Math.max(0.9, (tank ? 0.026 : 0.03) * L, small ? 0.06 * L : 0);        // nadwodzie załadowanego statku
   let D = (Tl == null ? T : Tl) + F;                                              // wysokość boczna kadłuba
-  if (key === 'carrier' || key === 'carrierw') { D = (Tl == null ? T : Tl) + 0.09 * L; }
+  if (key === 'carrier' || key === 'carrierw') { D = (Tl == null ? T : Tl) + 0.06 * L; }                // pokład lotniczy ok. 20 m nad wodą (65 stóp, SlashGear; 2026-12-13); wcześniej 0,09 L = 30 m
   if (key === 'lngm' || key === 'lngq') { D = 27; }                                                 // wysokość boczna z danych stoczni (gazowce Moss 289,5 m: 27 m); nadwodzie: 15,6 m załadowany, 17,5 m w balaście
   if (key === 'heavylift') { D = 15.5; }                                          // wysokość boczna z danych producenta (Vanguard: 15,5 m); nadwodzie wychodzi z zanurzenia (4,6 m załadowany, 8 m w balaście)
   F = Math.max(0.6, D - T);                                                       // w balaście kadłub wynurza się

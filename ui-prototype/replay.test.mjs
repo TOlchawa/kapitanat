@@ -120,7 +120,8 @@ const mk = (t) => ({ t, x: 100, y: 5 * t, psi: Math.PI / 2, u: 5, v: 0, r: 0, ru
 }
 {   // nowe statki (plan 2026-12-11): szeroki lotniskowiec ma pokład lotniczy jak dzisiejszy, statek ciężarowy ma własny tryb „rig” (platforma z nogami na płaskim pokładzie)
   const cw = shipDims('carrierw', 333, 52, 12, 12), c = shipDims('carrier', 333, 41, 11.3, 11.3);
-  ok(cw.mode === 'deck' && c.mode === 'deck' && Math.abs(cw.D - c.D - 0.7) < 1e-9, 'lotniskowiec szerokokadłubowy: tryb pokładu, wysokość boczna z długości (0,09 L nad zanurzeniem)');
+  ok(cw.mode === 'deck' && c.mode === 'deck' && Math.abs(cw.D - c.D - 0.7) < 1e-9, 'lotniskowiec szerokokadłubowy: tryb pokładu, wysokość boczna z długości (0,06 L nad zanurzeniem)');
+  ok(Math.abs(cw.F - 0.06 * 333) < 1e-9 && cw.F > 19 && cw.F < 21, 'pokład lotniskowca ok. 20 m nad wodą (65 stóp), nie 30 m');
   const hl = shipDims('heavylift', 275, 70, 10.94, 10.94), hb = shipDims('heavylift', 275, 70, 7.5, 7.5);
   ok(hl.mode === 'rig' && hb.mode === 'rig' && hl.D === 15.5 && hb.D === 15.5, 'statek ciężarowy: tryb „rig”, wysokość boczna 15,5 m (dane Vanguarda)');
   ok(Math.abs(hl.F - 4.56) < 0.01 && Math.abs(hb.F - 8) < 0.01, 'nadwodzie: 4,6 m załadowany, 8 m w balaście');

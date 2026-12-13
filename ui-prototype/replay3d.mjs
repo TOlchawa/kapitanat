@@ -2,6 +2,8 @@
 // canvas, zapis przebiegu (replay.mjs) i opis portu, a oddaje sterownik sceny (czas, kamera, rysowanie). Świat gry: x = północ, y = wschód [m], kurs ψ zgodnie z ruchem wskazówek.
 // Świat 3D: X = wschód, Y = w górę, Z = −północ (północ jest „w głąb ekranu”), woda na Y = 0, górna krawędź nabrzeża na Y = QUAY_H.
 // Wygląd: trzy wersje do wyboru (docs/powtorka-3d.md): `maket` (płaskie kolory z palety gry, domyślny), `real` (słońce, cienie, mgła) i `tech` (rysunek techniczny z konturami).
+// Ta sama scena służy też widokowi z mostka (docs/widok-z-mostka.md, bridge.mjs): `cfg.eye` albo `setEye` ustawia kamerę w oku kapitana na statku gracza (bez rysowania domu, w którym stoi),
+// a `cfg.bounds` mówi, jaki obszar portu budować, gdy zapis dopiero powstaje (na żywo droga statku jest jeszcze krótka).
 
 export const QUAY_H = 2.2;
 const XF = 150000;                       // o ile przedłużamy wodę poza brzeg okna danych portu (jak w 2D: morze i ujścia ciągną się dalej)
@@ -75,7 +77,7 @@ function finish(THREE, A) {
 }
 
 // ---------- bryła statku ----------
-// sp: { key, L, B, T, Tl, outline: [[bx, by]…] (dziób = +bx, prawa burta = +by), decor: [{ x0, x1, w, kind, y0?, y1? }…], variant, player }
+// sp: { key, L, B, T, Tl, outline: [[bx, by]…] (dziób = +bx, prawa burta = +by), decor: [{ x0, x1, w, kind, y0?, y1? }…], variant, player, hideBridge? (indeks wpisu decor pominięty przy rysowaniu) }
 // Zwraca BufferGeometry w układzie statku (dziób w −Z, prawa burta w +X, woda na Y = 0) z kolorami wierzchołków.
 export function buildShipGeo(THREE, sp, P) {
   const { L, B, T } = sp, dm = shipDims(sp.key, L, B, T, sp.Tl), A = acc(), C = (h) => new THREE.Color(h), half = B / 2;
@@ -90,6 +92,7 @@ export function buildShipGeo(THREE, sp, P) {
   };
   const dec = sp.decor || [];
   dec.forEach((d, k) => {
+    if (k === sp.hideBridge) return;                                   // widok z mostka: dom, w którym stoi kamera, nie jest rysowany
     const x0 = d.x0 * L, x1 = d.x1 * L;
     if (d.kind === 'bridge') {
       const y0 = d.y0 != null ? d.y0 * half : -d.w * half, y1 = d.y1 != null ? d.y1 * half : d.w * half, h = dm.bridgeH * (sp.key === 'carrier' || sp.key === 'carrierw' ? 1.5 : sp.key === 'heavylift' && d.x0 < 0.3 ? 0.5 : 1);   // statek ciężarowy: niskie kasztele na rogach pokładu, wysoka nadbudówka tylko na dziobie
@@ -214,14 +217,14 @@ function fillWake(w, pts, L, B, tNow, life, foam) {
 
 // ---------- scena ----------
 // cfg: { R (replay.mjs), rec, port, kindAt(n, e), KV, ship: { key, L, B, T, Tl, outline, decor }, vesselSpec(v) → { key, L, B, T, outline, decor, variant }, tugs: { nF, nA, bx },
-//        mission: { type, berth, gate }, look, css, dark, dpr, w, h }
+//        mission: { type, berth, gate }, look, css, dark, dpr, w, h, bounds?: [n0, n1, e0, e1] (obszar do zbudowania zamiast drogi z zapisu), eye?: { x, y, h, house, yaw, pitch, fov } (kamera w oku, patrz setEye) }
 export function createReplay3D(THREE, canvas, cfg) {
   const R = cfg.R, rec = cfg.rec, P = cfg.port, ship = cfg.ship, t0 = performance.now();
   let look = cfg.look || 'maket', dark = !!cfg.dark, pal = paletteFor(look, cfg.css, dark), W = cfg.w || 800, H = cfg.h || 600, dpr = Math.min(cfg.dpr || 1, 2);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 2, powerPreference: 'high-performance', alpha: false });
   renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
   const camera = new THREE.PerspectiveCamera(50, W / H, 0.5, 1e5);
-  const Lmax = ship.L, bounds = R.recBounds(rec);
+  const Lmax = ship.L, bounds = cfg.bounds || R.recBounds(rec);
   const span = Math.max(bounds[1] - bounds[0], bounds[3] - bounds[2]);
   const cam = { yaw: 0, pitch: 38 * Math.PI / 180, dist: 0, tx: 0, tz: 0, chase: false, dMin: Math.max(8, 0.7 * Lmax), dMax: Math.min(6000, Math.max(500, 60 * Lmax, 1.6 * span)) };
   cam.dist = Math.max(cam.dMin * 1.5, Math.min(cam.dMax, 3.2 * Lmax + 25));
@@ -229,6 +232,7 @@ export function createReplay3D(THREE, canvas, cfg) {
   let terr = null, scene = null, light = null, sun = null, water = null, landTex = null, waterTex = null, landTop = null;
   let playerObj = null, tugObjs = [], statics = null, wakes = [], npcObjs = new Map(), lineObjs = [], marks = [], disposeList = [];
   let curT = rec.n ? R.recStart(rec) : 0, stats = { tris: 0, terrainMs: 0, edges: 0, statics: 0 };
+  let eye = cfg.eye ? { x: 0, y: 0, h: 3, house: -1, yaw: 0, pitch: 0, fov: 70, ...cfg.eye } : null, sky = null;     // widok z mostka: oko w układzie statku (x dziób +, y prawa burta +, h nad wodą [m]), kąty w stopniach
 
   const col = (h) => new THREE.Color(h);
   const mat = (color, o = {}) => {
@@ -248,7 +252,7 @@ export function createReplay3D(THREE, canvas, cfg) {
 
   function placeVessel(obj, n, e, psi) { obj.position.set(e, 0, -n); obj.rotation.y = -psi; }
   function makeVessel(spec, player) {
-    const g = buildShipGeo(THREE, { ...spec, player }, pal);
+    const g = buildShipGeo(THREE, { ...spec, player, hideBridge: player && eye && eye.house >= 0 ? eye.house : undefined }, pal);
     const m = own(mat(0xffffff, { vertexColors: look !== 'tech', transparent: !player, polygonOffset: look === 'tech', polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
     if (look === 'tech') m.color.set(player ? pal.player : pal.hull);
     const mesh = new THREE.Mesh(g, m); own(g);
@@ -275,6 +279,7 @@ export function createReplay3D(THREE, canvas, cfg) {
     pal = paletteFor(look, cfg.css, dark);
     scene = new THREE.Scene();
     scene.background = col(pal.bg);
+    sky = null;
     const fogFar = Math.max(2500, cam.dMax * 1.7); scene.fog = new THREE.Fog(pal.fog, fogFar * 0.3, fogFar); cam.fogFar = fogFar;
     renderer.shadowMap.enabled = look === 'real'; renderer.shadowMap.type = THREE.PCFShadowMap;
     // światła
@@ -345,6 +350,7 @@ export function createReplay3D(THREE, canvas, cfg) {
       const m = own(new THREE.MeshBasicMaterial({ color: pal.mark, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })); const gm = new THREE.Mesh(own(g), m); scene.add(gm); marks.push(gm);
       for (const q of [A, Bq]) { const pg = new THREE.CylinderGeometry(0.7, 0.7, hgt, 8); pg.translate(q[0], hgt / 2, q[1]); const pm = new THREE.Mesh(own(pg), own(new THREE.MeshBasicMaterial({ color: pal.mark }))); scene.add(pm); marks.push(pm); }
     }
+    if (eye) addSky();
     setTime(curT);
   }
 
@@ -400,7 +406,47 @@ export function createReplay3D(THREE, canvas, cfg) {
   }
   const dm0 = shipDims(ship.key, ship.L, ship.B, ship.T, ship.Tl);
 
+  // ---------- widok z mostka: kamera w oku kapitana i niebo ----------
+  // Niebo to duża kula z kolorami wierzchołków (horyzont w kolorze mgły, wyżej ciemniejszy błękit), idzie za kamerą; bez niej za horyzontem byłby jednolity kolor tła.
+  function addSky() {
+    const g = new THREE.SphereGeometry(1, 28, 14), pos = g.attributes.position, c = new Float32Array(pos.count * 3), h = col(pal.fog), z = col(mix(pal.fog, dark ? '#05101a' : '#2f6faa', 0.55)), k = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { const e = Math.max(0, Math.min(1, pos.getY(i))); k.copy(h).lerp(z, Math.pow(e, 0.6)); c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    sky = new THREE.Mesh(own(g), own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })));
+    sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+  }
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  function updateEye() {
+    const root = playerObj.root, D = Math.PI / 180, yw = eye.yaw * D, pt = eye.pitch * D, cp = Math.cos(pt);
+    root.updateMatrixWorld(true);
+    _v.set(eye.y, eye.h, -eye.x); root.localToWorld(_v);                                                                 // oko: dziób to −Z statku, prawa burta +X
+    _w.set(eye.y + Math.sin(yw) * cp * 100, eye.h + Math.sin(pt) * 100, -eye.x - Math.cos(yw) * cp * 100); root.localToWorld(_w);
+    const far = cam.fogFar * 1.4;
+    if (camera.fov !== eye.fov || camera.near !== 0.3 || camera.far !== far) { camera.fov = eye.fov; camera.near = 0.3; camera.far = far; camera.updateProjectionMatrix(); }
+    camera.position.copy(_v); camera.lookAt(_w);
+    if (water) { const S = TILE; water.position.set(Math.round(_v.x / S) * S, 0, Math.round(_v.z / S) * S); }
+    if (sun) { sun.target.position.set(_v.x, 0, _v.z); sun.position.set(_v.x - 200, 320, _v.z + 140); sun.target.updateMatrixWorld(); }
+    if (sky) { sky.position.copy(_v); sky.scale.setScalar(far * 0.85); }
+  }
+  function swapPlayerGeo() {                                          // kadłub gracza z domem albo bez niego (przy zmianie trybu bez przebudowy sceny)
+    const g = buildShipGeo(THREE, { ...ship, player: true, hideBridge: eye && eye.house >= 0 ? eye.house : undefined }, pal), old = playerObj.mesh.geometry;
+    playerObj.mesh.geometry = own(g); old.dispose();
+  }
+  function setEye(on, o = {}) {
+    if (!on) {
+      if (!eye) return;
+      eye = null; swapPlayerGeo(); if (sky) { scene.remove(sky); sky = null; }
+      camera.fov = 50; camera.near = 0.5; camera.far = 1e5; camera.updateProjectionMatrix(); updateCamera(); return;
+    }
+    const was = !!eye;
+    eye = { x: 0, y: 0, h: 3, house: -1, yaw: 0, pitch: 0, fov: 70, ...(was ? eye : {}), ...o };
+    if (!was) { swapPlayerGeo(); if (!sky) addSky(); }
+    updateCamera();
+  }
+  function eyeView(o) { if (!eye) return; if (o.yaw != null) eye.yaw = o.yaw; if (o.pitch != null) eye.pitch = o.pitch; if (o.fov != null) eye.fov = o.fov; updateEye(); }
+
   function updateCamera() {
+    if (eye) { updateEye(); return; }
     const yaw = cam.yaw + (cam.chase ? -view.psi : 0), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const tx = view.x + cam.tx, tz = view.z + cam.tz, ty = Math.max(0, dm0.F * 0.5);
     applyCam(tx + cam.dist * cp * Math.sin(yaw), ty + cam.dist * sp, tz + cam.dist * cp * Math.cos(yaw), tx, ty, tz, cam.dist);
@@ -496,7 +542,7 @@ export function createReplay3D(THREE, canvas, cfg) {
   // sterowanie kamerą
   const clampCam = () => { cam.pitch = Math.max(6 * Math.PI / 180, Math.min(88 * Math.PI / 180, cam.pitch)); cam.dist = Math.max(cam.dMin, Math.min(cam.dMax, cam.dist)); };
   const api = {
-    cam, stats, get look() { return look; }, get time() { return curT; }, THREE, renderer, camera,
+    cam, stats, get look() { return look; }, get time() { return curT; }, get eyeOn() { return !!eye; }, THREE, renderer, camera, setEye, eyeView,
     dbgMarks: () => marks.map((m) => m.visible), setTime, render, resize, exportBegin, exportPlan, exportFrame, exportEnd, exportPreview,
     orbit(dyaw, dpitch) { cam.yaw += dyaw; cam.pitch += dpitch; clampCam(); updateCamera(); },
     zoom(k) { cam.dist *= k; clampCam(); updateCamera(); },

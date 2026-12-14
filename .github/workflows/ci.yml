@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game and landing page
+        working-directory: ui-prototype
+        run: |
+          node build.mjs
+          node make-site.mjs
+          node landing/build.mjs
+          test -s site/index.html
+          test -s site/start/index.html
+      - name: Test prestige model
+        working-directory: ui-prototype
+        run: node prestige.test.mjs
+      - name: Test missions
+        working-directory: ui-prototype
+        run: node missions.test.mjs
+      - name: Test voyages
+        working-directory: ui-prototype
+        run: node voyages.test.mjs
+      - name: Test replay integrity
+        working-directory: ui-prototype
+        run: node replay.test.mjs
